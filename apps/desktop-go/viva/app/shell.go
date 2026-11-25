@@ -65,6 +65,7 @@ type Host struct {
 func (h *Host) Show() {
 	h.win.Show()
 	if h.root != nil {
+		h.root.notifyForegroundRestore()
 		h.root.windowShown()
 	}
 }

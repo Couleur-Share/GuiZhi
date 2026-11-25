@@ -1,7 +1,9 @@
 package island
 
 import (
+	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -26,12 +28,44 @@ const gpuCompositingOff = "--disable-gpu-compositing"
 // Escape hatch: set to "1" to keep GPU compositing.
 const islandGPUCompositingEnv = "GUIZHI_ISLAND_GPU_COMPOSITING"
 
-// islandBrowserArgs 返回岛 Open 期间追加的浏览器参数：默认 W1 + 关 GPU 合成；逃生开关为 "1" 时仅 W1。
-func islandBrowserArgs() string {
-	if strings.TrimSpace(os.Getenv(islandGPUCompositingEnv)) == "1" {
-		return componentUpdateOff
+// V8 老生代堆软封顶：防止超大网页快照或复杂 ECharts 主题页让 V8 堆无限扩张。
+// Soft cap on the V8 old-space heap (MB) so huge snapshots / heavy chart pages cannot grow it unbounded.
+const (
+	defaultV8MaxOldSpaceMB = 128
+	minV8MaxOldSpaceMB     = 32
+	maxV8MaxOldSpaceMB     = 4096
+)
+
+// islandV8HeapEnv 是 V8 堆上限的开关：空取默认 128；"0" 或 "off" 关闭封顶；
+// 32–4096 的整数为自定义 MB；其他非法值回退默认（fail-safe）。
+// Overrides the V8 heap cap: empty = default, "0"/"off" = no cap, 32–4096 = custom MB, anything else = default.
+const islandV8HeapEnv = "GUIZHI_ISLAND_V8_HEAP_MB"
+
+// islandV8HeapArg 返回 --js-flags 参数；返回空串表示不封顶。
+// 值内不带空格与引号，避免 Chromium 按空白拆词。
+func islandV8HeapArg() string {
+	mb := defaultV8MaxOldSpaceMB
+	raw := strings.TrimSpace(os.Getenv(islandV8HeapEnv))
+	if raw == "0" || strings.EqualFold(raw, "off") {
+		return ""
 	}
-	return componentUpdateOff + " " + gpuCompositingOff
+	if n, err := strconv.Atoi(raw); err == nil && n >= minV8MaxOldSpaceMB && n <= maxV8MaxOldSpaceMB {
+		mb = n
+	}
+	return fmt.Sprintf("--js-flags=--max-old-space-size=%d", mb)
+}
+
+// islandBrowserArgs 返回岛 Open 期间追加的浏览器参数：
+// 默认 W1 + 关 GPU 合成 + V8 堆软封顶；各自的环境变量逃生开关见对应常量。
+func islandBrowserArgs() string {
+	args := []string{componentUpdateOff}
+	if strings.TrimSpace(os.Getenv(islandGPUCompositingEnv)) != "1" {
+		args = append(args, gpuCompositingOff)
+	}
+	if v8 := islandV8HeapArg(); v8 != "" {
+		args = append(args, v8)
+	}
+	return strings.Join(args, " ")
 }
 
 // openMu 串行化「设置环境变量 → Open → 还原」：环境变量是进程级的，

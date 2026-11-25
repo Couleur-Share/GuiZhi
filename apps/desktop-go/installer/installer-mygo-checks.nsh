@@ -50,7 +50,46 @@
       Abort
     ${endif}
 
-    ; 2) 覆盖安装前提示备份：已登记过安装位置（含旧的 Electron 版）就提醒一次，可取消；应用内更新（--updated）不提示
+    ; 2) guizhi-mcp.exe 占用检查：用户常在 Cursor / T3 Code / Codex 等 AI 客户端里长期常驻 MCP 进程，
+    ;    electron-builder 模板只检查 GuiZhi.exe，不会发现它，覆盖时就会因文件被占用而失败或要求重启。
+    ;    手动覆盖安装与非静默的应用内更新都要查（应用内更新时 GuiZhi.exe 已退出，但 MCP 进程往往还在）。
+    ;    探测方式：以独占写（dwShareMode=0）打开 exe，不改文件内容；运行中的 exe 会返回
+    ;    ERROR_SHARING_VIOLATION(32)。只认 32 才算「被占用」：per-machine 安装在 customInit 阶段尚未提权时
+    ;    会得到 ERROR_ACCESS_DENIED(5)，那是权限问题而不是程序在运行，不能误报，直接放行。
+    ;    待检查目录取 $INSTDIR（customInit 已写入既有安装路径），为空再回退 $R0 / $R1；这里不改 $R0/$R1，下面的备份提示要用。
+    StrCpy $R4 "$INSTDIR"
+    ${if} $R4 == ""
+      StrCpy $R4 "$R0"
+    ${endif}
+    ${if} $R4 == ""
+      StrCpy $R4 "$R1"
+    ${endif}
+    ${if} $R4 != ""
+    ${andIf} ${FileExists} "$R4\guizhi-mcp.exe"
+      ${do}
+        ; ?e 把 GetLastError 压栈，比事后再调 GetLastError 可靠（System 插件自身的调用可能覆盖错误码）
+        System::Call 'kernel32::CreateFileW(w "$R4\guizhi-mcp.exe", i 0x40000000, i 0, p 0, i 3, i 0x80, p 0) p .R5 ?e'
+        Pop $R6
+        ; 句柄有效：立即关闭并放行。INVALID_HANDLE_VALUE 在 32 位 NSIS 里可能表现为 -1 或 4294967295
+        ${if} $R5 != -1
+        ${andIf} $R5 != 4294967295
+        ${andIf} $R5 != 0
+        ${andIf} $R5 != "error"
+          System::Call 'kernel32::CloseHandle(p $R5)'
+          ${exitDo}
+        ${endif}
+        ; 打不开但不是共享冲突（权限不足、文件消失等）：不是 MCP 占用，不拦截
+        ${if} $R6 != 32
+          ${exitDo}
+        ${endif}
+        ; 被占用：重试则重新探测，取消则中止安装。用 ${Cmd} 把 MessageBox 的跳转交给 LogicLib，避免相对偏移跳错
+        ${ifNot} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "检测到 guizhi-mcp.exe 正在运行（通常是 Cursor、T3 Code、Codex 等 AI 工具保持着归知 MCP 连接），它会导致安装时文件被占用。$\r$\n$\r$\n请先在这些 AI 工具中暂停或关闭归知 MCP 连接，然后点击「重试」；点击「取消」将中止安装。" IDRETRY`
+          Abort
+        ${endif}
+      ${loop}
+    ${endif}
+
+    ; 3) 覆盖安装前提示备份：已登记过安装位置（含旧的 Electron 版）就提醒一次，可取消；应用内更新（--updated）不提示
     ${ifNot} ${isUpdated}
     ${if} $R0 != ""
     ${orIf} $R1 != ""

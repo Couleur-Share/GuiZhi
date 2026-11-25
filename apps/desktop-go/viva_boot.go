@@ -274,7 +274,14 @@ func runViva(vb vivaBoot) error {
 		Appearance:      appearance,
 		ReaderMedia:     readerMedia(vb.lib.paths),
 		// 收托盘 / 最小化过久释放了阅读岛与壁纸缓存之后，回收语义缓存与引擎并归还内存；MinimizeIdleDelay 留零值取默认 30 秒。
-		OnHiddenTrim: func() { vb.lib.TrimMemory("hidden") },
+		// 同时让进程进入 Windows 11 后台模式（EcoQoS 效率模式 + 极低内存优先级）；窗口回到前台立即恢复常态（GUIZHI_DISABLE_BG_QOS=1 关闭）。
+		OnHiddenTrim: func() {
+			vb.lib.TrimMemory("hidden")
+			setProcessBackgroundMode(true)
+		},
+		OnForegroundRestore: func() {
+			setProcessBackgroundMode(false)
+		},
 	}
 	var vs *vivaShell
 	var persist *vivaWindowStatePersister

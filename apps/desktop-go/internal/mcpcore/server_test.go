@@ -6,7 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestInitializeAndToolsList(t *testing.T) {
@@ -295,6 +297,160 @@ func TestLastLineWithoutNewline(t *testing.T) {
 	if out.String() != `{"jsonrpc":"2.0","id":1,"result":{}}`+"\n" {
 		t.Errorf("得到 %q", out.String())
 	}
+}
+
+// shrinkProbe 记录空闲收缩触发次数（server.onIdleShrink 的测试探针）。
+type shrinkProbe struct {
+	mu   sync.Mutex
+	n    int
+	errs []error
+}
+
+func (p *shrinkProbe) hook(err error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.n++
+	p.errs = append(p.errs, err)
+}
+
+func (p *shrinkProbe) count() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.n
+}
+
+func waitShrinkCount(t *testing.T, p *shrinkProbe, want int) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for p.count() < want {
+		if time.Now().After(deadline) {
+			t.Fatalf("等待空闲收缩超时：已触发 %d 次，想要 %d", p.count(), want)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func toolCall(t *testing.T, srv *server, name string, args map[string]any) {
+	t.Helper()
+	if _, rpcErr := srv.callTool(context.Background(), name, args, true); rpcErr != nil {
+		t.Fatalf("callTool：%v", rpcErr)
+	}
+}
+
+// 工具调用结束后经过空闲时长触发一次收缩；之后没有新调用就不再重复触发。
+func TestIdleShrinkFiresAfterToolCall(t *testing.T) {
+	dir := seedStandardFixture(t)
+	probe := &shrinkProbe{}
+	srv := &server{dataDir: dir, version: "t", idleShrinkDelay: 20 * time.Millisecond, onIdleShrink: probe.hook}
+	defer srv.close()
+
+	toolCall(t, srv, "search_knowledge", map[string]any{"query": "检索"})
+	waitShrinkCount(t, probe, 1)
+	if probe.errs[0] != nil {
+		t.Errorf("shrinkMemory 不应出错：%v", probe.errs[0])
+	}
+	time.Sleep(100 * time.Millisecond)
+	if n := probe.count(); n != 1 {
+		t.Errorf("没有新调用时不应重复收缩：%d 次", n)
+	}
+	// 再来一次调用，再次计时并触发
+	toolCall(t, srv, "read_item", map[string]any{"id": "a1"})
+	waitShrinkCount(t, probe, 2)
+}
+
+// 返回错误文本的调用（条目不存在）只要库已打开，同样重新计时。
+func TestIdleShrinkFiresAfterToolErrorResult(t *testing.T) {
+	dir := seedStandardFixture(t)
+	probe := &shrinkProbe{}
+	srv := &server{dataDir: dir, version: "t", idleShrinkDelay: 20 * time.Millisecond, onIdleShrink: probe.hook}
+	defer srv.close()
+	toolCall(t, srv, "read_item", map[string]any{"id": "no-such-item"})
+	waitShrinkCount(t, probe, 1)
+}
+
+// 库没打开（找不到文件）时不建定时器，也不会误触发。
+func TestIdleShrinkNotArmedWithoutStore(t *testing.T) {
+	probe := &shrinkProbe{}
+	srv := &server{dataDir: t.TempDir(), version: "t", idleShrinkDelay: 10 * time.Millisecond, onIdleShrink: probe.hook}
+	defer srv.close()
+	toolCall(t, srv, "search_knowledge", map[string]any{"query": "x"})
+	time.Sleep(80 * time.Millisecond)
+	if n := probe.count(); n != 0 {
+		t.Errorf("库未打开不应收缩：%d 次", n)
+	}
+}
+
+// 连续调用期间（间隔小于空闲时长）不会收缩：每次调用都撤销旧计时。
+func TestIdleShrinkResetsOnActivity(t *testing.T) {
+	dir := seedStandardFixture(t)
+	probe := &shrinkProbe{}
+	srv := &server{dataDir: dir, version: "t", idleShrinkDelay: 150 * time.Millisecond, onIdleShrink: probe.hook}
+	defer srv.close()
+	for i := 0; i < 5; i++ {
+		toolCall(t, srv, "read_item", map[string]any{"id": "a1"})
+		time.Sleep(30 * time.Millisecond)
+	}
+	if n := probe.count(); n != 0 {
+		t.Errorf("持续活动期间不应收缩：%d 次", n)
+	}
+	waitShrinkCount(t, probe, 1)
+}
+
+// 有调用在途时回调让路；close() 之后不再触发。
+func TestIdleShrinkSkipsInFlightAndStopsAfterClose(t *testing.T) {
+	dir := seedStandardFixture(t)
+	probe := &shrinkProbe{}
+	srv := &server{dataDir: dir, version: "t", idleShrinkDelay: 150 * time.Millisecond, onIdleShrink: probe.hook}
+	toolCall(t, srv, "read_item", map[string]any{"id": "a1"})
+
+	// 模拟在途调用：直接以当前代号触发回调，应因 inFlight>0 放弃
+	srv.beginCall()
+	srv.idleShrink(srv.idleGen)
+	srv.idleShrink(srv.idleGen - 1)
+	if n := probe.count(); n != 0 {
+		t.Fatalf("在途调用时不应收缩：%d 次", n)
+	}
+	srv.endCall() // 重新计时，随后触发
+	waitShrinkCount(t, probe, 1)
+
+	// 重新计时后立刻 close：定时器被停掉，已排队的回调也因 closed 放弃
+	toolCall(t, srv, "read_item", map[string]any{"id": "a1"})
+	srv.close()
+	time.Sleep(300 * time.Millisecond)
+	if n := probe.count(); n != 1 {
+		t.Errorf("close() 之后不应再收缩：共 %d 次", n)
+	}
+	srv.idleShrink(srv.idleGen) // 直接调用回调也应因 closed 放弃
+	if n := probe.count(); n != 1 {
+		t.Errorf("close() 之后回调不应执行：共 %d 次", n)
+	}
+	// close 之后的调用（理论上不会发生）不得重新建定时器
+	srv.beginCall()
+	srv.endCall()
+	if srv.idleTimer != nil {
+		t.Error("close() 之后不应再建定时器")
+	}
+}
+
+// 并发调用 + 空闲收缩 + close 竞态（配合 -race）。
+func TestIdleShrinkConcurrentWithCallsAndClose(t *testing.T) {
+	dir := seedStandardFixture(t)
+	srv := &server{dataDir: dir, version: "t", idleShrinkDelay: time.Millisecond}
+	var wg sync.WaitGroup
+	for i := 0; i < 4; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 20; j++ {
+				_, _ = srv.callTool(context.Background(), "search_knowledge", map[string]any{"query": "检索"}, true)
+				time.Sleep(time.Millisecond)
+			}
+		}()
+	}
+	wg.Wait()
+	time.Sleep(20 * time.Millisecond)
+	srv.close()
+	srv.close() // 重复关闭无害
 }
 
 func TestDefaultServerVersion(t *testing.T) {

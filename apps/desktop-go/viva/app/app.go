@@ -86,6 +86,10 @@ type Options struct {
 	// OnHiddenTrim 在窗口收到托盘、或最小化过久（MinimizeIdleDelay）释放了只读阅读岛与壁纸缓存之后被调用，
 	// 外壳可借此裁剪进程内存（工作集、Go 堆）。在独立的后台 goroutine 里调用，不阻塞窗口线程。可为空。
 	OnHiddenTrim func()
+	// OnForegroundRestore 与 OnHiddenTrim 成对：进入过后台裁剪（收托盘、最小化过久）之后，窗口再次显示或被激活时调用一次，
+	// 外壳借此把进程从后台模式（效率模式、低内存优先级）切回常态。没进入过后台裁剪时不会调用。
+	// 在独立的 goroutine 里调用，不阻塞窗口线程。可为空。
+	OnForegroundRestore func()
 	// MinimizeIdleDelay 是窗口最小化多久之后自动释放只读阅读岛（含图片查看岛）与壁纸缓存：
 	// 0 取默认 30 秒，小于 0 关闭这项释放（编辑态的阅读岛无论如何都不会被释放）。窗口恢复时取消等待。
 	MinimizeIdleDelay time.Duration
@@ -134,6 +138,7 @@ func Run(opts Options) error {
 		config.Origin, config.OnFrameChange = opts.Origin, opts.OnFrameChange
 		config.OnMaximize, config.OnFullscreen = opts.OnMaximize, opts.OnFullscreen
 		config.OnMinimize = root.OnMinimize // 最小化过久时释放只读阅读岛与壁纸缓存（root_shell.go）
+		config.OnActivate = root.OnActivate // 窗口被激活时若处于后台裁剪态则通知外壳恢复常态（root_shell.go）
 		// 外壳任务在 OnWake 里排空：窗口隐藏（收在托盘）时 Viva 仍会在重绘之前调用它，托盘的创建与销毁不会卡在隐藏的窗口里。
 		prevWake := config.OnWake
 		config.OnWake = func() {

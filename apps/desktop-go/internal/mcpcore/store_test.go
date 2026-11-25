@@ -20,11 +20,11 @@ func TestReadOnlyDSN(t *testing.T) {
 			t.Errorf("路径部分不应含未转义的 %q：%s", bad, dsn)
 		}
 	}
-	if !strings.HasSuffix(dsn, "?mode=ro&_pragma=busy_timeout(8000)") {
-		t.Errorf("缺少只读与 busy_timeout：%s", dsn)
+	if !strings.HasSuffix(dsn, "?mode=ro&_pragma=busy_timeout(8000)&_pragma=cache_size(-2000)") {
+		t.Errorf("缺少只读、busy_timeout 或 cache_size：%s", dsn)
 	}
 	if runtime.GOOS == "windows" {
-		if got := readOnlyDSN(`C:\Users\a b\knowledge.db`); got != "file:///C:/Users/a%20b/knowledge.db?mode=ro&_pragma=busy_timeout(8000)" {
+		if got := readOnlyDSN(`C:\Users\a b\knowledge.db`); got != "file:///C:/Users/a%20b/knowledge.db?mode=ro&_pragma=busy_timeout(8000)&_pragma=cache_size(-2000)" {
 			t.Errorf("盘符路径：%s", got)
 		}
 		_ = abs
@@ -56,6 +56,37 @@ func TestOpenStoreWithAwkwardPath(t *testing.T) {
 	// 只读：写入必须失败
 	if _, err := st.db.Exec("DELETE FROM collections"); err == nil {
 		t.Errorf("只读连接不应允许写入")
+	}
+}
+
+// 只读打开后页缓存上限生效（-2000 KiB），且 shrinkMemory 在只读连接上可执行、不影响后续查询。
+func TestOpenStoreCapsCacheAndShrinks(t *testing.T) {
+	dir := seedStandardFixture(t)
+	st, err := openStore(context.Background(), filepath.Join(dir, "data", "knowledge.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.close()
+	ctx := context.Background()
+	var size int
+	if err := st.db.QueryRowContext(ctx, "PRAGMA cache_size").Scan(&size); err != nil || size != cacheSizeKiB {
+		t.Fatalf("cache_size = %d（err=%v），想要 %d", size, err, cacheSizeKiB)
+	}
+	if err := st.shrinkMemory(ctx); err != nil {
+		t.Fatalf("shrinkMemory：%v", err)
+	}
+	if cols, err := st.collections(ctx); err != nil || len(cols) != 3 {
+		t.Errorf("收缩后查询异常：%v %v", cols, err)
+	}
+	// 连接上的 PRAGMA 设置不应因收缩而丢失
+	if err := st.db.QueryRowContext(ctx, "PRAGMA cache_size").Scan(&size); err != nil || size != cacheSizeKiB {
+		t.Errorf("收缩后 cache_size = %d（err=%v）", size, err)
+	}
+	// 已取消的 ctx 立即返回错误，不阻塞
+	cctx, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := st.shrinkMemory(cctx); err == nil {
+		t.Error("已取消的 ctx 应返回错误")
 	}
 }
 

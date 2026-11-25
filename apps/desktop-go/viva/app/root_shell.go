@@ -37,6 +37,10 @@ type shellState struct {
 	minGen       uint64      // 每次最小化状态变化或关根时递增：过期的定时器据此作废
 	minTimer     *time.Timer // 等待中的释放定时器；nil 表示没有
 	minRootClose bool        // 根已关闭：不再启动定时器
+
+	// bgTrimmed 表示已进入后台裁剪态（notifyHiddenTrim 置位）：窗口回到前台时只有它为真才通知 OnForegroundRestore，
+	// 平时切窗、点击触发的 OnActivate 不会重复调用恢复回调。
+	bgTrimmed atomic.Bool
 }
 
 // minimizeDelay 是最小化多久后释放只读岛与壁纸缓存；负数表示不释放。
@@ -61,9 +65,14 @@ func (r *Root) OnMinimize(minimized bool) {
 	}
 	r.minMu.Unlock()
 	if !minimized {
+		r.notifyForegroundRestore()
 		r.wake()
 	}
 }
+
+// OnActivate 是 Config.OnActivate（窗口线程）：窗口成为活动窗口时，若此前进入过后台裁剪态就通知外壳恢复常态；
+// 否则什么也不做（用户平时切窗不会反复触发）。
+func (r *Root) OnActivate() { r.notifyForegroundRestore() }
 
 // stopMinimizeTimerLocked 取消等待中的定时器并让已经触发、尚未执行的回调作废（minMu 已持有）。
 func (r *Root) stopMinimizeTimerLocked() {
@@ -107,7 +116,9 @@ func (r *Root) minimizeIdle(gen uint64) {
 }
 
 // notifyHiddenTrim 在后台 goroutine 里调用 OnHiddenTrim（外壳裁剪内存可能较慢，不能卡住窗口线程）。
+// 同时标记进入后台裁剪态（bgTrimmed），窗口回到前台时据此通知 OnForegroundRestore。
 func (r *Root) notifyHiddenTrim() {
+	r.bgTrimmed.Store(true)
 	if fn := r.opts.OnHiddenTrim; fn != nil {
 		log := r.opts.Services.Log
 		go func() {
@@ -117,8 +128,40 @@ func (r *Root) notifyHiddenTrim() {
 				}
 			}()
 			fn()
+			// 裁剪较慢：若它还没跑完窗口就回到了前台，恢复回调可能抢在 fn 里「进入后台」之前执行，
+			// 导致进程停在后台模式。这里补发一次恢复（外壳的切换按状态去重，重复调用无副作用）。
+			if !r.bgTrimmed.Load() {
+				r.runForegroundRestore()
+			}
 		}()
 	}
+}
+
+// notifyForegroundRestore 在窗口回到前台（显示、取消最小化、被激活）时调用：仅当此前进入过后台裁剪态才在后台 goroutine 里
+// 调用 OnForegroundRestore，避免普通切窗反复触发；回调不阻塞窗口线程，panic 被接住并留痕。
+func (r *Root) notifyForegroundRestore() {
+	if !r.bgTrimmed.CompareAndSwap(true, false) {
+		return
+	}
+	if r.opts.OnForegroundRestore != nil {
+		go r.runForegroundRestore()
+	}
+}
+
+// runForegroundRestore 同步调用 OnForegroundRestore，并接住 panic（日志动作名是诊断用的英文标识）。
+func (r *Root) runForegroundRestore() {
+	fn := r.opts.OnForegroundRestore
+	if fn == nil {
+		return
+	}
+	defer func() {
+		if rec := recover(); rec != nil {
+			if log := r.opts.Services.Log; log != nil {
+				log.AppError("native", "memory-qos", fmt.Sprintf("panic: %v", rec))
+			}
+		}
+	}()
+	fn()
 }
 
 // wake 请求重绘（也就是请求一次 OnWake）。

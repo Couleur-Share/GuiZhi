@@ -209,6 +209,7 @@ func main() {
 		log.Printf("[db] 打开只读连接失败，读查询回落到读写连接：%v", roErr)
 		roDB = nil
 	}
+	configureSQLiteMemory(ctx, db, roDB) // 页缓存封顶（读写 ~4 MiB / 只读 ~2 MiB），失败只记日志
 	// 干净退出但距上次校验超过一周：不阻塞启动，窗口出现并等启动期查询跑完后在后台复检（db_integrity_bg.go）。
 	// 自动化实例（截图/对拍/基准）不跑，保持结果确定。
 	var bgIntegrity *integrityBackground

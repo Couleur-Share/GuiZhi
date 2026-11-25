@@ -389,17 +389,20 @@ type idleRig struct {
 	host   *reader.Host
 	opener *idleOpener
 	trims  chan struct{}
+	// restores 记录 OnForegroundRestore 的调用。
+	restores chan struct{}
 }
 
 func openIdleRig(t *testing.T, delay time.Duration) *idleRig {
 	t.Helper()
-	ir := &idleRig{bg: &servicestest.BackgroundImagesFake{}, opener: &idleOpener{}, trims: make(chan struct{}, 8)}
+	ir := &idleRig{bg: &servicestest.BackgroundImagesFake{}, opener: &idleOpener{}, trims: make(chan struct{}, 8), restores: make(chan struct{}, 8)}
 	ir.bg.Put("wall.png", wallpaperPNG(t, color.NRGBA{B: 255, A: 255}))
 	ir.f = openRoot(t, func(o *Options) {
 		o.Services.Library = &servicestest.Library{}
 		o.Services.BackgroundImages = ir.bg
 		o.MinimizeIdleDelay = delay
 		o.OnHiddenTrim = func() { ir.trims <- struct{}{} }
+		o.OnForegroundRestore = func() { ir.restores <- struct{}{} }
 	})
 	ir.host = reader.New(reader.Options{Opener: ir.opener})
 	ir.f.root.library.SetReader(ir.host)
@@ -645,5 +648,165 @@ func TestHostHideWithoutTrimCallback(t *testing.T) {
 	f.root.notifyHiddenTrim()
 	if want := []string{"hide"}; !slices.Equal(trace.calls, want) {
 		t.Errorf("调用次序 %v，期望 %v", trace.calls, want)
+	}
+}
+
+// awaitRestore 排空界面线程任务，直到 OnForegroundRestore 被调用一次。
+func (ir *idleRig) awaitRestore(t *testing.T) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		ir.f.root.DrainShell()
+		select {
+		case <-ir.restores:
+			return
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("等待 OnForegroundRestore 超时")
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
+// expectNoRestore 在 d 时长内持续排空任务，期间 OnForegroundRestore 不应被调用。
+func (ir *idleRig) expectNoRestore(t *testing.T, d time.Duration) {
+	t.Helper()
+	deadline := time.Now().Add(d)
+	for time.Now().Before(deadline) {
+		ir.f.root.DrainShell()
+		select {
+		case <-ir.restores:
+			t.Fatal("不应调用 OnForegroundRestore")
+		default:
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// settleTrim 等后台裁剪 goroutine 收尾（OnHiddenTrim 返回后它还会核对一次前后台状态），避免测试里的恢复动作与之交叠。
+func settleTrim() { time.Sleep(50 * time.Millisecond) }
+
+// Host.Hide → Host.Show：收托盘触发 OnHiddenTrim，再显示触发恰好一次 OnForegroundRestore；之后再激活不重复触发。
+func TestHostShowAfterHideRestoresForegroundOnce(t *testing.T) {
+	ir := openIdleRig(t, -1)
+	trace := &hostTrace{}
+	host := &Host{app: &fakeHostApp{trace}, win: &fakeHostWindow{trace: trace}, root: ir.f.root}
+
+	host.Hide()
+	ir.awaitTrim(t)
+	settleTrim()
+	ir.expectNoRestore(t, 50*time.Millisecond) // 隐藏期间不恢复
+
+	host.Show()
+	ir.awaitRestore(t)
+	ir.expectNoRestore(t, 80*time.Millisecond) // 只触发一次
+
+	ir.f.root.OnActivate()
+	ir.f.root.OnActivate()
+	host.Show()
+	ir.expectNoRestore(t, 80*time.Millisecond)
+}
+
+// 最小化超时挂起 → OnMinimize(false) 恢复：触发一次 OnForegroundRestore；随后的 OnActivate 不重复。
+func TestRootOnMinimizeRestoreTriggersForegroundRestore(t *testing.T) {
+	ir := openIdleRig(t, 15*time.Millisecond)
+	ir.f.root.OnMinimize(true)
+	ir.awaitTrim(t)
+	settleTrim()
+	ir.expectNoRestore(t, 50*time.Millisecond) // 仍最小化：不恢复
+
+	ir.f.root.OnMinimize(false)
+	ir.awaitRestore(t)
+	ir.f.root.OnActivate()
+	ir.expectNoRestore(t, 80*time.Millisecond)
+}
+
+// 最小化超时挂起 → 直接 OnActivate（例如从任务栏点开）：同样触发一次，之后的 OnMinimize(false) 不重复。
+func TestRootOnActivateAfterMinimizeIdleTriggersForegroundRestore(t *testing.T) {
+	ir := openIdleRig(t, 15*time.Millisecond)
+	ir.f.root.OnMinimize(true)
+	ir.awaitTrim(t)
+	settleTrim()
+
+	ir.f.root.OnActivate()
+	ir.awaitRestore(t)
+	ir.f.root.OnMinimize(false)
+	ir.expectNoRestore(t, 80*time.Millisecond)
+}
+
+// 没进入过后台裁剪时：Show、OnActivate、短暂最小化后恢复都不误触发 OnForegroundRestore。
+func TestRootForegroundRestoreNotTriggeredWithoutBackgroundTrim(t *testing.T) {
+	ir := openIdleRig(t, 80*time.Millisecond)
+	trace := &hostTrace{}
+	host := &Host{app: &fakeHostApp{trace}, win: &fakeHostWindow{trace: trace}, root: ir.f.root}
+
+	host.Show()
+	ir.f.root.OnActivate()
+	ir.f.root.OnMinimize(true)
+	ir.f.root.OnMinimize(false) // 超时前恢复：从未进入后台
+	ir.f.root.OnActivate()
+	ir.expectNoRestore(t, 200*time.Millisecond)
+}
+
+// 没有 OnForegroundRestore 回调：进入后台再回前台不出错，并复位后台标记。
+func TestRootForegroundRestoreWithoutCallback(t *testing.T) {
+	f := openRoot(t, nil)
+	f.root.notifyHiddenTrim()
+	if !f.root.bgTrimmed.Load() {
+		t.Fatal("进入后台裁剪应标记 bgTrimmed")
+	}
+	f.root.OnActivate()
+	if f.root.bgTrimmed.Load() {
+		t.Error("回到前台应复位 bgTrimmed")
+	}
+}
+
+// 裁剪还没跑完窗口就回到了前台：恢复回调先于「进入后台」执行会让进程停在后台模式，所以裁剪收尾时补发一次恢复。
+func TestRootForegroundRestoreReissuedWhenTrimFinishesAfterRestore(t *testing.T) {
+	gate, entered := make(chan struct{}), make(chan struct{})
+	var mu sync.Mutex
+	var seq []string
+	record := func(s string) { mu.Lock(); seq = append(seq, s); mu.Unlock() }
+	f := openRoot(t, func(o *Options) {
+		o.OnHiddenTrim = func() { close(entered); <-gate; record("background") }
+		o.OnForegroundRestore = func() { record("foreground") }
+	})
+	f.root.notifyHiddenTrim()
+	<-entered
+	f.root.OnActivate() // 裁剪仍在进行
+	waitUntil(t, "第一次恢复", func() bool { mu.Lock(); defer mu.Unlock(); return len(seq) == 1 })
+	close(gate)
+	waitUntil(t, "裁剪收尾后补发恢复", func() bool { mu.Lock(); defer mu.Unlock(); return len(seq) == 3 })
+	mu.Lock()
+	defer mu.Unlock()
+	if want := []string{"foreground", "background", "foreground"}; !slices.Equal(seq, want) {
+		t.Errorf("调用次序 %v，期望 %v（最后一次必须是恢复）", seq, want)
+	}
+}
+
+// OnForegroundRestore panic：被接住并写日志（动作名是英文诊断标识），不拖垮进程；之后仍可再次进入后台并恢复。
+func TestRootForegroundRestorePanicIsRecovered(t *testing.T) {
+	log := &servicestest.Logger{}
+	calls := make(chan struct{}, 4)
+	f := openRoot(t, func(o *Options) {
+		o.Services.Log = log
+		o.OnForegroundRestore = func() { calls <- struct{}{}; panic("boom") }
+	})
+	for i := 0; i < 2; i++ {
+		f.root.notifyHiddenTrim()
+		f.root.OnActivate()
+		select {
+		case <-calls:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("第 %d 次：OnForegroundRestore 未被调用", i+1)
+		}
+		want := i + 1
+		waitUntil(t, "panic 日志", func() bool { return len(log.Entries()) == want })
+	}
+	for _, e := range log.Entries() {
+		if e.Scope != "native" || e.Action != "memory-qos" || e.Message != "panic: boom" {
+			t.Errorf("日志不对：%+v", e)
+		}
 	}
 }

@@ -10,14 +10,26 @@ package main
 // Runtime memory tuning for the desktop shell: default GC target / soft limit and active trimming when idle.
 
 import (
+	"context"
+	"log"
 	"os"
 	"runtime"
 	"runtime/debug"
+	"strconv"
 	"sync"
 	"time"
+
+	"github.com/egoist/mygo/plugins/sqlite"
 )
 
 const (
+	// sqliteRWCacheSizeKiB 是读写连接的页缓存上限（负数 = KiB，约 4 MiB）。
+	sqliteRWCacheSizeKiB = -4000
+	// sqliteROCacheSizeKiB 是只读连接的页缓存上限（约 2 MiB）。
+	sqliteROCacheSizeKiB = -2000
+	// sqliteShrinkTimeout 是单条 PRAGMA shrink_memory 的等待上限：连接正忙时放弃，不阻塞托盘裁剪。
+	sqliteShrinkTimeout = 2 * time.Second
+
 	// memDefaultGCPercent 是未设置 GOGC 时的 GC 目标百分比。
 	memDefaultGCPercent = 60
 	// memDefaultSoftLimit 是未设置 GOMEMLIMIT 时的软内存上限（160 MiB）。
@@ -106,13 +118,53 @@ func trimProcessMemory(reason string) bool {
 	return defaultMemTrimmer.trim()
 }
 
+// configureSQLiteMemory 给主进程的读写 / 只读连接设置页缓存上限，避免 FTS 检索与后台完整性检查后页缓存无限滞留。
+// 任一连接为 nil 即跳过；失败只记日志，绝不阻断启动。日志只含 PRAGMA 与错误文本，不含库路径。
+// Caps the SQLite page cache per connection; failures are logged and never block startup.
+func configureSQLiteMemory(ctx context.Context, rw, ro *sqlite.DB) {
+	for _, c := range []struct {
+		db   *sqlite.DB
+		kind string
+		kib  int
+	}{{rw, "读写", sqliteRWCacheSizeKiB}, {ro, "只读", sqliteROCacheSizeKiB}} {
+		if c.db == nil {
+			continue
+		}
+		if _, err := c.db.Execute(ctx, "PRAGMA cache_size = "+strconv.Itoa(c.kib)); err != nil {
+			log.Printf("[db] 设置%s连接页缓存上限失败：%v", c.kind, err)
+		}
+	}
+}
+
+// shrinkSQLiteMemory 对读写 / 只读连接执行 PRAGMA shrink_memory，把空闲页缓存还给分配器。
+// 连接正忙（超过 sqliteShrinkTimeout 拿不到）或失败时只记日志，不阻塞后续裁剪。l 为 nil 直接返回。
+func (l *Library) shrinkSQLiteMemory() {
+	if l == nil {
+		return
+	}
+	shrink := func(db *sqlite.DB) {
+		ctx, cancel := context.WithTimeout(context.Background(), sqliteShrinkTimeout)
+		defer cancel()
+		if _, err := db.Execute(ctx, "PRAGMA shrink_memory"); err != nil {
+			log.Printf("[db] 收缩 SQLite 缓存失败：%v", err)
+		}
+	}
+	if l.db != nil {
+		shrink(l.db)
+	}
+	if l.ro != nil && l.ro != l.db {
+		shrink(l.ro)
+	}
+}
+
 // TrimMemory 在托盘收起等空闲时机回收可重建的缓存并归还内存：
-// 空闲的 goja 引擎与内置库 → 语义向量缓存（强制清空）→ 进程级 GC / 工作集裁剪。
+// 空闲的 goja 引擎与内置库 → 语义向量缓存（强制清空）→ SQLite 页缓存 → 进程级 GC / 工作集裁剪。
 // l 可为 nil（只做引擎回收与进程裁剪）。
 func (l *Library) TrimMemory(reason string) {
 	evictIdleJSEngines()
 	if l != nil {
 		l.sem.evictIdle(true)
+		l.shrinkSQLiteMemory() // 必须先于进程级裁剪：先释放 SQLite 页，再 GC / 裁工作集才能带走
 	}
 	trimProcessMemory(reason)
 }

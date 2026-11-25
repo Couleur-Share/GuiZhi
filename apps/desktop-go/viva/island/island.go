@@ -7,8 +7,12 @@
 // 本包把已验证的安全与性能约定固化成默认值，业务界面不能绕过：
 //
 //   - W1（计划 §10.7、§10.9）：岛固定使用 Proxy 非空的独立环境（app.WebProxyDirect），
-//     并且只在 Open 期间把 --disable-component-update 追加进 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS，
-//     Open 返回后立刻还原。共享环境里的页面不受益，也不会拿到这个参数。
+//     并且只在 Open 期间把下列参数追加进 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS（scope.go），
+//     Open 返回后立刻还原。共享环境里的页面不受益，也不会拿到这些参数：
+//     --disable-component-update（关组件更新检查）；
+//     --disable-gpu-compositing（软件合成，逃生开关 GUIZHI_ISLAND_GPU_COMPOSITING=1）；
+//     --js-flags=--max-old-space-size=128（V8 老生代堆软封顶 128 MB，
+//     GUIZHI_ISLAND_V8_HEAP_MB 设 0/off 关闭，或设 32–4096 自定义）。
 //   - Ephemeral：cookie、存储与缓存只在内存，关闭即丢。
 //   - BridgeMainFrameOnly：内嵌框架拿不到 window.viva。
 //   - Navigate 只放行自有 scheme 与 about:blank/srcdoc；NewWindow、Download 不设（即全部拒绝）。

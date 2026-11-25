@@ -16,15 +16,19 @@ import (
 	_ "modernc.org/sqlite" // 纯 Go SQLite（含 FTS5），与主包使用同一版本
 )
 
-const busyTimeoutMs = 8000
+const (
+	busyTimeoutMs = 8000
+	// cacheSizeKiB 是页缓存上限（负数 = KiB，约 2 MiB）：MCP 进程常驻在每个 AI 客户端里，FTS 检索后不该长期滞留大块缓存。
+	cacheSizeKiB = -2000
+)
 
 type store struct{ db *sql.DB }
 
-// readOnlyDSN 构造只读连接串：mode=ro + busy_timeout。
+// readOnlyDSN 构造只读连接串：mode=ro + busy_timeout + cache_size。
 // 路径经 URL 转义（空格、#、?、% 与非 ASCII），Windows 盘符路径写成 file:///C:/...，UNC 写成 file:////host/share/...。
 // 带 -wal 的库在 mode=ro 下照常读取（SQLite 会走 WAL 索引），与主包 MyGo 的 ReadOnly 打开方式等价。
 func readOnlyDSN(path string) string {
-	return fileURI(path, "mode=ro&_pragma=busy_timeout("+strconv.Itoa(busyTimeoutMs)+")")
+	return fileURI(path, "mode=ro&_pragma=busy_timeout("+strconv.Itoa(busyTimeoutMs)+")&_pragma=cache_size("+strconv.Itoa(cacheSizeKiB)+")")
 }
 
 // fileURI 把文件路径转成 SQLite 的 file: URI（路径部分做 URL 转义，query 原样附加）。
@@ -56,6 +60,13 @@ func openStore(ctx context.Context, dbPath string) (*store, error) {
 }
 
 func (s *store) close() error { return s.db.Close() }
+
+// shrinkMemory 执行 PRAGMA shrink_memory，把连接上空闲的页缓存还给分配器。
+// 连接正被占用时按 ctx 超时放弃，不会阻塞调用方。
+func (s *store) shrinkMemory(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, "PRAGMA shrink_memory")
+	return err
+}
 
 type collection struct{ id, name string }
 

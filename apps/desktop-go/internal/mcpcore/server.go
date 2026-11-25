@@ -17,8 +17,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
+	"time"
 )
 
 // readBufferSize 是 stdin 读缓冲的初始大小；ReadBytes 遇到超长行会自动扩容，不需要常驻 1 MB。
@@ -32,12 +34,85 @@ type Options struct {
 	ServerVersion string
 }
 
+// defaultIdleShrinkDelay 是最后一次工具调用结束后，等多久没有新调用就收缩 SQLite 页缓存并归还堆内存。
+const (
+	defaultIdleShrinkDelay = 60 * time.Second
+	// idleShrinkTimeout 是空闲收缩里 PRAGMA shrink_memory 的等待上限。
+	idleShrinkTimeout = 2 * time.Second
+)
+
 type server struct {
 	dataDir string
 	version string
 
-	mu sync.Mutex
-	st *store
+	// idleShrinkDelay 为 0 时取 defaultIdleShrinkDelay；测试可设成毫秒级。
+	idleShrinkDelay time.Duration
+	// onIdleShrink 仅供测试观察：每次空闲收缩执行完后调用（在不持锁的状态下）。
+	onIdleShrink func(err error)
+
+	mu        sync.Mutex // 保护下面全部字段；持锁期间不做任何 I/O 与收缩
+	st        *store
+	closed    bool        // close() 之后不再建定时器、不再触发收缩
+	inFlight  int         // 正在处理的工具调用数；> 0 时空闲收缩让路
+	idleTimer *time.Timer // 空闲收缩定时器；每次调用结束后重建
+	idleGen   uint64      // 定时器代号：过期的回调（已被新调用取代）据此自行放弃
+}
+
+// beginCall 标记一次工具调用开始，并撤掉待触发的空闲收缩。
+func (s *server) beginCall() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.inFlight++
+	s.stopIdleTimerLocked()
+}
+
+// endCall 标记一次工具调用结束；库已打开（不论本次成功还是返回错误文本）就重新计时。
+func (s *server) endCall() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.inFlight--
+	if s.closed || s.st == nil || s.inFlight > 0 {
+		return
+	}
+	delay := s.idleShrinkDelay
+	if delay <= 0 {
+		delay = defaultIdleShrinkDelay
+	}
+	s.idleGen++
+	gen := s.idleGen
+	s.idleTimer = time.AfterFunc(delay, func() { s.idleShrink(gen) })
+}
+
+// stopIdleTimerLocked 停掉定时器并让已经在排队的回调失效；调用方须持有 s.mu。
+func (s *server) stopIdleTimerLocked() {
+	s.idleGen++
+	if s.idleTimer != nil {
+		s.idleTimer.Stop()
+		s.idleTimer = nil
+	}
+}
+
+// idleShrink 是定时器回调：仍然空闲才收缩。持锁只做状态检查，收缩本身在锁外进行，
+// 所以不会拖住 callTool / close；收缩期间若 close() 抢先关库，shrinkMemory 只会返回「已关闭」错误，无害。
+func (s *server) idleShrink(gen uint64) {
+	s.mu.Lock()
+	if s.closed || s.inFlight > 0 || s.st == nil || s.idleGen != gen {
+		s.mu.Unlock()
+		return
+	}
+	st, hook := s.st, s.onIdleShrink
+	s.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), idleShrinkTimeout)
+	err := st.shrinkMemory(ctx)
+	cancel()
+	debug.FreeOSMemory()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[guizhi-mcp] 空闲收缩 SQLite 缓存失败：%v\n", err)
+	}
+	if hook != nil {
+		hook(err)
+	}
 }
 
 // resolveKnowledgeDbPath 对应 TS 的 resolveKnowledgeDbPath：显式目录 > GUIZHI_DATA_DIR > %APPDATA%\GuiZhi。
@@ -82,6 +157,8 @@ func (s *server) openStore(ctx context.Context) (*store, string, error) {
 func (s *server) close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.closed = true // 先标记再停定时器：已经在排队的回调看到 closed 就放弃
+	s.stopIdleTimerLocked()
 	if s.st != nil {
 		_ = s.st.close()
 		s.st = nil
@@ -96,6 +173,8 @@ func (s *server) callTool(ctx context.Context, name string, rawArgs any, hasArgs
 	if name != "search_knowledge" && name != "read_item" {
 		return nil, &rpcError{Code: -32602, Message: "Tool " + name + " not found"}
 	}
+	s.beginCall()
+	defer s.endCall()
 	issues, args := validateToolArgs(name, rawArgs, hasArgs)
 	if len(issues) > 0 {
 		return textResult("Input validation error: Invalid arguments for tool "+name+": "+strings.Join(issues, ", "), true), nil
