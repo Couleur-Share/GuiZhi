@@ -2,16 +2,21 @@ package app
 
 import (
 	"errors"
+	"fmt"
+	"image/color"
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	vapp "github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 
 	"guizhi-mygo-shell/native/services/servicestest"
 	"guizhi-mygo-shell/native/settings"
+	"guizhi-mygo-shell/viva/island"
 	"guizhi-mygo-shell/viva/locales"
+	"guizhi-mygo-shell/viva/reader"
 	"guizhi-mygo-shell/viva/screens/shell"
 )
 
@@ -339,5 +344,306 @@ func TestCloseGate(t *testing.T) {
 		if (allowed == 1) == handled {
 			t.Errorf("handled=%v：放行 %d 次——接管了就不该放行，没接管就该放行", handled, allowed)
 		}
+	}
+}
+
+// ── 最小化延时释放与收托盘释放（P1.2 / P2.1）──
+
+// idleOpener 与 idlePage 是假的岛打开器：只数打开与关闭，不拉起 WebView2。
+type idlePage struct {
+	cfg    island.Config
+	closes int
+}
+
+func (p *idlePage) Post(string)                    {}
+func (p *idlePage) Place(reader.Surface, gfx.Rect) {}
+func (p *idlePage) Focus()                         {}
+func (p *idlePage) Close()                         { p.closes++ }
+
+type idleOpener struct{ pages []*idlePage }
+
+func (o *idleOpener) Open(cfg island.Config, _ func()) (reader.Page, error) {
+	p := &idlePage{cfg: cfg}
+	o.pages = append(o.pages, p)
+	return p, nil
+}
+
+func (o *idleOpener) last() *idlePage { return o.pages[len(o.pages)-1] }
+
+type idleSurface struct{}
+
+func (idleSurface) NativeView(gfx.NativeViewID, gfx.Rect) {}
+func (idleSurface) RequestFrameIn(time.Duration)          {}
+func (idleSurface) PixelScale() float32                   { return 1 }
+
+var (
+	idleTheme  = reader.Theme{Hue: 210, Saturation: 35, BasePx: 16, Motion: reader.MotionStandard}
+	idleBounds = gfx.Rect{Width: 600, Height: 400}
+)
+
+// idleRig 是带知识库、整窗壁纸与假阅读岛宿主的根；OnHiddenTrim 的调用记在 trims 里。
+// 注意：根每帧的收尾会替知识库关掉「这一帧没画」的阅读岛，所以阅读岛打开之后测试不再出帧，只用 DrainShell 排空界面线程的任务。
+type idleRig struct {
+	f      *rootFixture
+	bg     *servicestest.BackgroundImagesFake
+	host   *reader.Host
+	opener *idleOpener
+	trims  chan struct{}
+}
+
+func openIdleRig(t *testing.T, delay time.Duration) *idleRig {
+	t.Helper()
+	ir := &idleRig{bg: &servicestest.BackgroundImagesFake{}, opener: &idleOpener{}, trims: make(chan struct{}, 8)}
+	ir.bg.Put("wall.png", wallpaperPNG(t, color.NRGBA{B: 255, A: 255}))
+	ir.f = openRoot(t, func(o *Options) {
+		o.Services.Library = &servicestest.Library{}
+		o.Services.BackgroundImages = ir.bg
+		o.MinimizeIdleDelay = delay
+		o.OnHiddenTrim = func() { ir.trims <- struct{}{} }
+	})
+	ir.host = reader.New(reader.Options{Opener: ir.opener})
+	ir.f.root.library.SetReader(ir.host)
+	ir.f.setBackground(t, "wall.png", true)
+	ir.waitWallpaper(t)
+	return ir
+}
+
+// waitWallpaper 出帧直到整窗壁纸读完、有位图可画。
+func (ir *idleRig) waitWallpaper(t *testing.T) {
+	t.Helper()
+	waitUntil(t, "壁纸位图加载", func() bool {
+		ir.f.frames(t, 1)
+		return ir.f.root.wallpaper.Retained() > 0
+	})
+}
+
+// openReader 画一帧阅读区并让页面握手；编辑视图握手之后宿主才知道页面里是编辑器。
+func (ir *idleRig) openReader(t *testing.T, view reader.View) *idlePage {
+	t.Helper()
+	ir.host.Frame(idleSurface{}, idleBounds, reader.Request{
+		ItemID: "item-1", Tab: reader.TabBody, View: view, Theme: idleTheme, Lang: reader.LangZh,
+	})
+	p := ir.opener.last()
+	p.cfg.OnMessage(fmt.Sprintf(`{"t":"ready","v":%d}`, reader.ProtocolVersion))
+	return p
+}
+
+// openViewer 要求显示图片查看器并画一帧（开岛）。
+func (ir *idleRig) openViewer() *idlePage {
+	v := ir.host.Viewer()
+	v.Show([]reader.Image{{Src: "local-image://a.png"}}, 0, idleTheme, reader.LangZh)
+	v.Frame(idleSurface{}, idleBounds)
+	return ir.opener.last()
+}
+
+var readOnlyView = reader.View{Kind: reader.ViewOriginal, Content: "# 标题", SourceKind: "body"}
+
+// awaitTrim 排空界面线程任务，直到 OnHiddenTrim 被调用一次。
+func (ir *idleRig) awaitTrim(t *testing.T) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		ir.f.root.DrainShell()
+		select {
+		case <-ir.trims:
+			return
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("等待 OnHiddenTrim 超时")
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
+// expectNoTrim 在 d 时长内持续排空任务，期间 OnHiddenTrim 不应被调用。
+func (ir *idleRig) expectNoTrim(t *testing.T, d time.Duration) {
+	t.Helper()
+	deadline := time.Now().Add(d)
+	for time.Now().Before(deadline) {
+		ir.f.root.DrainShell()
+		select {
+		case <-ir.trims:
+			t.Fatal("不应调用 OnHiddenTrim")
+		default:
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// 最小化超过延时：只读阅读岛与查看岛销毁、壁纸缓存释放、OnHiddenTrim 触发一次；恢复窗口后阅读岛与壁纸按需重新出现。
+func TestRootOnMinimizeSuspendsReadOnlyReaderAndReleasesWallpaper(t *testing.T) {
+	ir := openIdleRig(t, 15*time.Millisecond)
+	reading := ir.openReader(t, readOnlyView)
+	viewer := ir.openViewer()
+	if !ir.host.Open() || !ir.host.Viewer().Open() {
+		t.Fatal("前置：阅读岛与查看岛应已打开")
+	}
+
+	ir.f.root.OnMinimize(true)
+	ir.awaitTrim(t)
+	if ir.host.Open() || reading.closes != 1 {
+		t.Errorf("只读阅读岛应销毁：open=%v closes=%d", ir.host.Open(), reading.closes)
+	}
+	if ir.host.Viewer().Open() || ir.host.Viewer().Active() || viewer.closes != 1 {
+		t.Errorf("查看岛应销毁：open=%v active=%v closes=%d", ir.host.Viewer().Open(), ir.host.Viewer().Active(), viewer.closes)
+	}
+	if n := ir.f.root.wallpaper.Retained(); n != 0 {
+		t.Errorf("壁纸缓存应释放：%d", n)
+	}
+	ir.expectNoTrim(t, 80*time.Millisecond) // 只触发一次
+
+	// 恢复：请求重绘；下一帧壁纸重新读取，阅读区重新出现时阅读岛按需重开。
+	before := ir.f.redraws.Load()
+	ir.f.root.OnMinimize(false)
+	if ir.f.redraws.Load() <= before {
+		t.Error("恢复窗口应请求重绘")
+	}
+	ir.waitWallpaper(t)
+	if ir.bg.Reads() != 2 {
+		t.Errorf("恢复后壁纸应重新读取一次：reads=%d", ir.bg.Reads())
+	}
+	opens := len(ir.opener.pages)
+	ir.openReader(t, readOnlyView)
+	if len(ir.opener.pages) != opens+1 || !ir.host.Open() {
+		t.Errorf("恢复后阅读区重新出现应重开岛：pages %d → %d", opens, len(ir.opener.pages))
+	}
+}
+
+// 在超时之前恢复窗口：定时器取消，不关岛、不释放壁纸、不触发 OnHiddenTrim。
+func TestRootOnMinimizeRestoreBeforeTimeoutCancelsSuspend(t *testing.T) {
+	ir := openIdleRig(t, 80*time.Millisecond)
+	reading := ir.openReader(t, readOnlyView)
+
+	ir.f.root.OnMinimize(true)
+	ir.f.root.OnMinimize(false)
+	ir.expectNoTrim(t, 300*time.Millisecond)
+	if !ir.host.Open() || reading.closes != 0 {
+		t.Errorf("取消后不应关岛：open=%v closes=%d", ir.host.Open(), reading.closes)
+	}
+	if ir.f.root.wallpaper.Retained() == 0 {
+		t.Error("取消后不应释放壁纸")
+	}
+
+	// 连续最小化两次：只有最后一次的定时器有效（第一次的作废）。
+	ir.f.root.OnMinimize(true)
+	ir.f.root.OnMinimize(true)
+	ir.awaitTrim(t)
+	ir.expectNoTrim(t, 150*time.Millisecond)
+}
+
+// 编辑态：超时之后编辑岛保持打开、不被销毁；壁纸照常释放、OnHiddenTrim 照常触发。
+func TestRootOnMinimizeNeverClosesTheEditor(t *testing.T) {
+	ir := openIdleRig(t, 15*time.Millisecond)
+	editor := ir.openReader(t, reader.View{Kind: reader.ViewEditor, Content: "# 草稿", SourceKind: "body"})
+
+	ir.f.root.OnMinimize(true)
+	ir.awaitTrim(t)
+	if !ir.host.Open() || !ir.host.Ready() || editor.closes != 0 {
+		t.Errorf("编辑岛必须原样保留：open=%v ready=%v closes=%d", ir.host.Open(), ir.host.Ready(), editor.closes)
+	}
+	if n := ir.f.root.wallpaper.Retained(); n != 0 {
+		t.Errorf("编辑态下壁纸缓存仍应释放：%d", n)
+	}
+}
+
+// Root.Close 取消最小化等待：到期后不再碰阅读岛、不触发 OnHiddenTrim；关根之后再最小化也不会启动定时器。
+func TestRootCloseCancelsMinimizeTimer(t *testing.T) {
+	ir := openIdleRig(t, 80*time.Millisecond)
+	reading := ir.openReader(t, readOnlyView)
+
+	ir.f.root.OnMinimize(true)
+	ir.f.root.minMu.Lock()
+	armed := ir.f.root.minTimer != nil
+	ir.f.root.minMu.Unlock()
+	if !armed {
+		t.Fatal("前置：最小化后应已启动定时器")
+	}
+	ir.f.root.Close()
+	ir.expectNoTrim(t, 300*time.Millisecond)
+	if !ir.host.Open() || reading.closes != 0 {
+		t.Errorf("关根后到期的定时器不应碰阅读岛：open=%v closes=%d", ir.host.Open(), reading.closes)
+	}
+	ir.f.root.OnMinimize(true)
+	ir.f.root.minMu.Lock()
+	armed = ir.f.root.minTimer != nil
+	ir.f.root.minMu.Unlock()
+	if armed {
+		t.Error("关根之后不应再启动定时器")
+	}
+}
+
+// MinimizeIdleDelay：0 取默认 30 秒；负数关闭释放（不启动定时器，OnMinimize 只记状态）。
+func TestRootMinimizeIdleDelayDefaultsAndDisable(t *testing.T) {
+	f := openRoot(t, nil)
+	if got := f.root.minimizeDelay(); got != 30*time.Second {
+		t.Errorf("默认延时应为 30 秒：%v", got)
+	}
+	f.root.OnMinimize(true)
+	f.root.minMu.Lock()
+	armed := f.root.minTimer != nil
+	f.root.minMu.Unlock()
+	if !armed {
+		t.Error("默认延时下最小化应启动定时器")
+	}
+	f.root.OnMinimize(false)
+	f.root.minMu.Lock()
+	armed = f.root.minTimer != nil
+	f.root.minMu.Unlock()
+	if armed {
+		t.Error("恢复后定时器应已取消")
+	}
+
+	ir := openIdleRig(t, -1)
+	reading := ir.openReader(t, readOnlyView)
+	ir.f.root.OnMinimize(true)
+	ir.expectNoTrim(t, 100*time.Millisecond)
+	if !ir.host.Open() || reading.closes != 0 || ir.f.root.wallpaper.Retained() == 0 {
+		t.Error("延时为负数时不应释放任何东西")
+	}
+}
+
+// Host.Hide：先关岛、释放壁纸（隐藏之前已经释放）、再隐藏窗口，最后异步通知 OnHiddenTrim。
+func TestHostHideReleasesWallpaperAndNotifiesTrim(t *testing.T) {
+	ir := openIdleRig(t, -1)
+	trace := &hostTrace{}
+	win := &retainProbeWindow{fakeHostWindow: fakeHostWindow{trace: trace}, root: ir.f.root}
+	host := &Host{app: &fakeHostApp{trace}, win: win, root: ir.f.root}
+	ir.f.root.islands.Track(&traceCloser{trace})
+
+	host.Hide()
+	if want := []string{"island-closed", "hide"}; !slices.Equal(trace.calls, want) {
+		t.Errorf("调用次序 %v，期望 %v", trace.calls, want)
+	}
+	if win.retainedAtHide != 0 {
+		t.Errorf("隐藏窗口之前壁纸应已释放：%d", win.retainedAtHide)
+	}
+	ir.awaitTrim(t)
+	if n := ir.f.root.wallpaper.Retained(); n != 0 {
+		t.Errorf("收托盘后壁纸缓存应为空：%d", n)
+	}
+}
+
+// retainProbeWindow 记下 Hide 被调用那一刻壁纸缓存还占多少字节。
+type retainProbeWindow struct {
+	fakeHostWindow
+	root           *Root
+	retainedAtHide int
+}
+
+func (w *retainProbeWindow) Hide() {
+	w.retainedAtHide = w.root.wallpaper.Retained()
+	w.fakeHostWindow.Hide()
+}
+
+// 没有 OnHiddenTrim 回调时 Hide 与最小化释放都不出错。
+func TestHostHideWithoutTrimCallback(t *testing.T) {
+	f := openRoot(t, nil)
+	trace := &hostTrace{}
+	host := &Host{app: &fakeHostApp{trace}, win: &fakeHostWindow{trace: trace}, root: f.root}
+	host.Hide()
+	f.root.notifyHiddenTrim()
+	if want := []string{"hide"}; !slices.Equal(trace.calls, want) {
+		t.Errorf("调用次序 %v，期望 %v", trace.calls, want)
 	}
 }

@@ -3,8 +3,9 @@ package main
 // 对应 mcp.ipc.ts、services/mcp-scope.ts、services/mcp-install.ts 与 apps/desktop/src/mcp/tools.ts。
 //
 // 与 Electron 版的唯一结构差别：MCP server 不再是 ELECTRON_RUN_AS_NODE 跑的 guizhi-mcp.mjs，
-// 而是本程序自己的 `--mcp` 模式（见 mcp_server.go），所以 mcp:config 给出的启动命令是
-// <本程序> --mcp，用户机器上同样不需要 Node。
+// 而是本程序自己的 `--mcp` 模式（见 mcp_server.go）或同目录的独立轻量 guizhi-mcp.exe
+// （internal/mcpcore，协议与结果与 `--mcp` 逐字节一致，常驻内存小得多），
+// 所以 mcp:config 给出的启动命令优先是 <同目录>\guizhi-mcp.exe，缺失时回退 <本程序> --mcp，用户机器上同样不需要 Node。
 
 import (
 	"context"
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -412,12 +414,37 @@ func mcpEntryExists(root *jsoncNode) bool {
 
 // ── 频道 ──
 
+// mcpStandaloneExeName 是与 GuiZhi.exe 同目录分发的独立轻量 MCP server（cmd/guizhi-mcp，零 GUI 依赖）。
+// 每个 AI 客户端会话各拉起一个 MCP 进程，GuiZhi.exe（含整套 GUI 栈）常驻内存远大于它。
+var mcpStandaloneExeName = func() string {
+	if runtime.GOOS == "windows" {
+		return "guizhi-mcp.exe"
+	}
+	return "guizhi-mcp"
+}()
+
+// resolveMcpLaunchSpec 选择 MCP 启动命令：exePath 同目录有独立的 guizhi-mcp 就用它（无需参数），
+// 否则无缝回退到 `<GuiZhi.exe> --mcp`（开发态、旧安装包、被安全软件删掉独立文件的场景）。
+// exists 注入文件存在判断，便于测试。
+func resolveMcpLaunchSpec(exePath string, exists func(string) bool) mcpLaunchSpec {
+	standalone := filepath.Join(filepath.Dir(exePath), mcpStandaloneExeName)
+	if exists(standalone) {
+		return mcpLaunchSpec{Command: standalone, Args: []string{}}
+	}
+	return mcpLaunchSpec{Command: exePath, Args: []string{"--mcp"}}
+}
+
+func regularFileExists(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && st.Mode().IsRegular()
+}
+
 func (l *Library) mcpLaunchSpec() mcpLaunchSpec {
 	exe, err := os.Executable()
 	if err != nil {
 		exe = os.Args[0]
 	}
-	return mcpLaunchSpec{Command: exe, Args: []string{"--mcp"}}
+	return resolveMcpLaunchSpec(exe, regularFileExists)
 }
 
 func (l *Library) registerMcp(b *Bridge) {

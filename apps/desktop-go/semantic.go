@@ -33,11 +33,15 @@ const (
 	semanticSnippetMax      = 160
 )
 
+// semanticCacheIdleTTL 是向量缓存的空闲上限：超过后下次访问前被清理（全量 float32 向量可达数十 MB）。
+const semanticCacheIdleTTL = 5 * time.Minute
+
 type semanticCache struct {
 	dims        int
 	vectors     []float32
 	itemIDs     []string
 	chunkIndexs []int64
+	lastUsed    time.Time // 最近一次写入 / 命中时间，由 semanticState.mu 保护
 }
 
 type semanticState struct {
@@ -46,6 +50,22 @@ type semanticState struct {
 	lastMs      any // nil 或 int64
 	lastScanned any
 	lastHit     any
+	now         func() time.Time // 测试注入时钟；nil 用 time.Now
+	idleTTL     time.Duration    // 测试注入 TTL；0 用 semanticCacheIdleTTL
+}
+
+func (s *semanticState) clock() time.Time {
+	if s.now != nil {
+		return s.now()
+	}
+	return time.Now()
+}
+
+func (s *semanticState) ttl() time.Duration {
+	if s.idleTTL > 0 {
+		return s.idleTTL
+	}
+	return semanticCacheIdleTTL
 }
 
 func (s *semanticState) invalidate(model string, all bool) {
@@ -56,6 +76,50 @@ func (s *semanticState) invalidate(model string, all bool) {
 		return
 	}
 	delete(s.caches, model)
+}
+
+// getCache 取模型缓存并刷新访问时间；访问前顺带清掉其他已超时的条目（超时的本模型条目也按未命中处理）。
+func (s *semanticState) getCache(model string) *semanticCache {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.clock()
+	s.evictIdleLocked(now, false)
+	c := s.caches[model]
+	if c != nil {
+		c.lastUsed = now
+	}
+	return c
+}
+
+// putCache 写入模型缓存并记录访问时间。
+func (s *semanticState) putCache(model string, c *semanticCache) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.caches == nil {
+		s.caches = map[string]*semanticCache{}
+	}
+	c.lastUsed = s.clock()
+	s.caches[model] = c
+}
+
+// evictIdle 清理向量缓存并返回清理条数：force=true 清空全部；否则只清超过空闲 TTL 的条目。
+// 正在被检索使用的缓存只是被摘出 map，持有者仍可读完，随后由 GC 回收。
+func (s *semanticState) evictIdle(force bool) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.evictIdleLocked(s.clock(), force)
+}
+
+func (s *semanticState) evictIdleLocked(now time.Time, force bool) int {
+	n := 0
+	ttl := s.ttl()
+	for model, c := range s.caches {
+		if force || now.Sub(c.lastUsed) >= ttl {
+			delete(s.caches, model)
+			n++
+		}
+	}
+	return n
 }
 
 // nodeUTF8 对应 Buffer.from(str, "utf8")：孤立代理项变成一个 U+FFFD。
@@ -327,7 +391,11 @@ func (l *Library) loadSemanticCache(ctx context.Context, model string) (*semanti
 	if err != nil {
 		return nil, err
 	}
-	c := &semanticCache{}
+	// 预分配：条目数已知；向量容量待读到首个有效 dims 后一次性分配（维度不一致的行被跳过时只会略多留）。
+	c := &semanticCache{
+		itemIDs:     make([]string, 0, len(rows.Values)),
+		chunkIndexs: make([]int64, 0, len(rows.Values)),
+	}
 	for _, r := range rows.Values {
 		dims := int(asInt(r[3]))
 		blob, _ := r[4].([]byte)
@@ -339,6 +407,7 @@ func (l *Library) loadSemanticCache(ctx context.Context, model string) (*semanti
 		}
 		if c.dims == 0 {
 			c.dims = dims
+			c.vectors = make([]float32, 0, len(rows.Values)*dims)
 		}
 		if dims != c.dims {
 			continue
@@ -373,22 +442,15 @@ func utf16Prefix(s string, n int) string {
 
 func (l *Library) semanticSearch(ctx context.Context, model string, query []float32, limit float64) (any, error) {
 	started := time.Now()
-	l.sem.mu.Lock()
-	cache := l.sem.caches[model]
+	cache := l.sem.getCache(model)
 	hit := cache != nil
-	l.sem.mu.Unlock()
 	if cache == nil {
 		built, err := l.loadSemanticCache(ctx, model)
 		if err != nil {
 			return nil, err
 		}
 		cache = built
-		l.sem.mu.Lock()
-		if l.sem.caches == nil {
-			l.sem.caches = map[string]*semanticCache{}
-		}
-		l.sem.caches[model] = cache
-		l.sem.mu.Unlock()
+		l.sem.putCache(model, cache)
 	}
 	scanned := len(cache.itemIDs)
 

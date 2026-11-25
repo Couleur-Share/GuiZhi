@@ -191,6 +191,15 @@ func (s *Screen) SetReader(host *reader.Host) {
 	}
 }
 
+// SuspendReadOnlyReader 在窗口长时间最小化时释放阅读区的 WebView：只读态的阅读岛与图片查看岛销毁，编辑态的阅读岛绝不动
+// （光标、撤销栈与输入法状态都在页面里）。返回是否关掉了什么。窗口恢复后阅读区重新画出来，宿主按需重开岛并带回阅读位置。界面线程。
+func (s *Screen) SuspendReadOnlyReader() bool {
+	if s == nil || s.readerHost == nil {
+		return false
+	}
+	return s.readerHost.CloseReadOnly()
+}
+
 // readerArea 是阅读区的那一格（min-h-0 flex-1）：有岛就把原生视图放在它的矩形上；岛不可用时画「读取失败」与重试。
 func (s *Screen) readerArea(c ui.C, item services.LibraryItem, caps ItemCaps, active ReadingTab) {
 	if s.themedOn() { // 编辑态时 Bind 已让 AI 阅读退出，这里自然不会进来
@@ -251,9 +260,11 @@ func (e readerEvents) Matches(count int) {
 func (e readerEvents) Scroll(itemID string, tab reader.Tab, top float64) {
 	rt := ReadingTab(tab)
 	e.s.patchReading(itemID, ReadingPatch{Tab: rt, ScrollTopByTab: map[ReadingTab]float64{rt: top}})
-	// 还在「刚打开、尚未换过标签」的状态时，把待恢复的位置跟到最新：岛被收起（托盘）后重开，要回到用户最后看到的地方，而不是打开时的。
-	if p := &e.s.detail.panel; p.restoreTop != nil && p.itemID == itemID && p.restoreTab == rt {
-		p.restoreTop = &top
+	// 把待恢复的位置跟到最新：岛被收起（托盘、最小化过久挂起）后重开，要回到用户最后看到的地方，而不是打开时的。
+	// 打开时没有记忆的位置、或切过标签之后 restoreTop 为空，这里也补上当前标签的位置（只对宿主重开岛时的 RestoreTop 生效；
+	// 页面里内容不变时宿主不会重发位置，所以不会把用户拉回去）。
+	if p := &e.s.detail.panel; p.itemID == itemID && (p.tab == rt || p.restoreTop != nil && p.restoreTab == rt) {
+		p.restoreTop, p.restoreTab = &top, rt
 	}
 }
 

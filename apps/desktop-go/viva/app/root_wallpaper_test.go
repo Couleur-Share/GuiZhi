@@ -243,3 +243,41 @@ func TestRootCloseReleasesAppearancePreview(t *testing.T) {
 		t.Errorf("关窗口应释放设置页预览：%d", got)
 	}
 }
+
+// 收托盘：整窗壁纸的位图释放（缓存本身保留）；窗口再次显示后下一帧按当前设置重新读取并画出。
+func TestHostHideReleasesWholeWindowWallpaperAndShowReloadsIt(t *testing.T) {
+	ir := openIdleRig(t, -1)
+	f := ir.f
+	waitUntil(t, "整窗壁纸位图画出", func() bool {
+		f.frames(t, 1)
+		_, whole, _ := f.wholeWindowImages(t)
+		return whole == 1
+	})
+	trace := &hostTrace{}
+	host := &Host{app: &fakeHostApp{trace}, win: &fakeHostWindow{trace: trace}, root: f.root}
+
+	host.Hide()
+	ir.awaitTrim(t)
+	if f.root.wallpaper.Retained() != 0 {
+		t.Fatalf("收托盘后壁纸位图应释放：%d", f.root.wallpaper.Retained())
+	}
+
+	host.Show()
+	waitUntil(t, "再次显示后壁纸重新画出", func() bool {
+		f.frames(t, 1)
+		_, whole, _ := f.wholeWindowImages(t)
+		return whole == 1
+	})
+	if ir.bg.Reads() != 2 {
+		t.Errorf("再次显示应重新读图一次：reads=%d", ir.bg.Reads())
+	}
+}
+
+// releaseWallpaper：没有壁纸缓存或设置页时不 panic；有时两者都释放。
+func TestRootReleaseWallpaper(t *testing.T) {
+	f := openRoot(t, nil)
+	f.root.releaseWallpaper()
+	f.root.releaseWallpaper() // 可重复
+	empty := &Root{}
+	empty.releaseWallpaper() // 没有缓存与设置页
+}

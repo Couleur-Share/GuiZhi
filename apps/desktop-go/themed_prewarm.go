@@ -28,7 +28,8 @@ func (l *Library) hasThemedReadingData(ctx context.Context) bool {
 }
 
 // prewarmThemedEngineIfUsed 延迟后在后台预热渲染引擎。不阻塞调用方；ctx 结束（退出）时放弃。
-// getThemedEngine 内部是 sync.Once：预热进行中用户恰好首次访问，只会等剩余的构造时间，不会比不预热更慢。
+// 引擎由 idleResource 单飞构造：预热进行中用户恰好首次访问，只会等剩余的构造时间，不会比不预热更慢。
+// 预热完成立即交还引用：若用户在 idleEngineTTL（3 分钟）内没有打开主题页，引擎自动释放回内存。
 func (l *Library) prewarmThemedEngineIfUsed(ctx context.Context, delay time.Duration) {
 	go func() {
 		select {
@@ -40,11 +41,13 @@ func (l *Library) prewarmThemedEngineIfUsed(ctx context.Context, delay time.Dura
 			return
 		}
 		started := time.Now()
-		if _, err := getThemedEngine(); err != nil {
-			// 构造结果由 sync.Once 缓存，首次使用时会得到同一个错误，行为与不预热一致，只是更早留下日志。
+		_, release, err := themedEngineRes.acquire()
+		if err != nil {
+			// 构造失败不缓存，首次使用时会重试；这里只是更早留下日志。
 			log.Printf("[themed] 渲染引擎预热失败：%v", err)
 			return
 		}
+		release()
 		log.Printf("[themed] 渲染引擎已预热（%dms）", time.Since(started).Milliseconds())
 	}()
 }

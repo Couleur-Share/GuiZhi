@@ -8,6 +8,8 @@ $root = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 Set-Location $root
 $shellDir = (Resolve-Path $Shell).Path
 if (-not (Test-Path (Join-Path $shellDir "GuiZhi.exe"))) { throw "$shellDir 里没有 GuiZhi.exe，请先运行 .\apps\desktop-go\scripts\build-shell.ps1" }
+# 独立轻量 MCP server 缺失时，AI 客户端的 MCP 配置只能回退到 GuiZhi.exe --mcp（常驻内存大得多），发布包必须自带。
+if (-not (Test-Path (Join-Path $shellDir "guizhi-mcp.exe"))) { throw "$shellDir 里没有 guizhi-mcp.exe，请用最新的 .\apps\desktop-go\scripts\build-shell.ps1 重新构建" }
 # 没有 SQLite 原生库的包在全新机器（离线或访问不了 GitHub）上首次启动必败，所以拒绝打包。
 if (-not (Test-Path (Join-Path $shellDir "Sqlitecore.dll"))) { throw "$shellDir 里没有 Sqlitecore.dll，请用最新的 .\apps\desktop-go\scripts\build-shell.ps1 重新构建" }
 # 不带第三方许可证的包不能分发（Viva 的 Apache-2.0 与 go-winio 的 MIT 都要求随包附带许可证文本）。

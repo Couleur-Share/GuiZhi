@@ -102,7 +102,7 @@ func Open(host *app.WebHost, cfg Config) (*Island, error) {
 	defer openMu.Unlock()
 	// R5：Viva 的临时 profile 目录关岛后不会被删，开新岛之前先清掉没人用的旧目录（profiles.go）。
 	sweepStaleProfiles()
-	restore := appendBrowserArgs(componentUpdateOff)
+	restore := appendBrowserArgs(islandBrowserArgs())
 	defer restore()
 	view, err := host.Open(wc)
 	if err != nil {

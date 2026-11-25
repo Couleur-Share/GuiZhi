@@ -248,8 +248,8 @@ type mcpServer struct {
 	lib *Library
 }
 
-// resolveKnowledgeDbPath 对应 TS 的 resolveKnowledgeDbPath：GUIZHI_DATA_DIR 优先。
-// 未设置时回落到 %APPDATA%\GuiZhi（便携/自定义数据目录的四级解析尚未移植，见迁移文档）。
+// resolveKnowledgeDbPath 对应 TS 的 resolveKnowledgeDbPath：dataDir 由 main 解析后传入，否则 GUIZHI_DATA_DIR 优先，
+// 未设置时回落到 %APPDATA%\GuiZhi（独立版 guizhi-mcp.exe 的完整四级解析见 internal/mcpcore/datadir.go）。
 func (s *mcpServer) resolveKnowledgeDbPath() string {
 	dir := strings.TrimSpace(s.dataDir)
 	if dir == "" {
@@ -431,7 +431,7 @@ func isObject(v any) bool { _, ok := v.(map[string]any); return ok }
 func runMcpServer(ctx context.Context, in io.Reader, out io.Writer, dataDir string) {
 	srv := &mcpServer{dataDir: dataDir}
 	defer srv.close()
-	reader := bufio.NewReaderSize(in, 1<<20)
+	reader := bufio.NewReaderSize(in, 64<<10) // 初始 64 KB 即可：ReadBytes 遇到超长行会自动扩容，不必常驻 1 MB
 	var outMu sync.Mutex
 	for {
 		line, err := reader.ReadBytes('\n')

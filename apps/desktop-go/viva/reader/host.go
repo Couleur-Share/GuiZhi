@@ -230,6 +230,30 @@ func (h *Host) Close() {
 	h.viewer.Hide()
 }
 
+// CanSuspendReadOnly 报告阅读岛此刻是否可以安全挂起：岛开着、且页面里不是编辑视图。
+// 编辑器里有光标、撤销栈与输入法组合状态，销毁后无法原样恢复，所以编辑态永不自动挂起。
+func (h *Host) CanSuspendReadOnly() bool {
+	return h != nil && h.page != nil && (!h.sent.viewSet || h.sent.view.Kind != ViewEditor)
+}
+
+// CloseReadOnly 在窗口长时间不可见（最小化过久）时释放阅读区的 WebView：只读态的阅读岛关掉，图片查看岛（纯只读灯箱）一并关掉。
+// 编辑态的阅读岛绝不关闭。返回是否关掉了什么；下一帧阅读区重新出现时 Frame 会按需重开，并带回 RestoreTop。
+func (h *Host) CloseReadOnly() bool {
+	if h == nil {
+		return false
+	}
+	viewerOpen := h.viewer != nil && h.viewer.Open()
+	if viewerOpen {
+		h.viewer.Hide()
+	}
+	if h.CanSuspendReadOnly() {
+		h.closePage()
+		h.shown = false
+		return true
+	}
+	return viewerOpen
+}
+
 // Focus 把键盘焦点交还给阅读岛（查看器关闭之后：岛销毁时焦点落回窗口本身，页面里的方向键、空格就没人收了）。
 // 岛没开或没握手时什么也不做。
 func (h *Host) Focus() {

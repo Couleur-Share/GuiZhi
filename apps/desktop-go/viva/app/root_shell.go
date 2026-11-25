@@ -4,8 +4,10 @@ package app
 // 窗口 API（显隐、托盘）在 Host（shell.go）里，这里是界面线程一侧。
 
 import (
+	"fmt"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/settings"
@@ -28,6 +30,95 @@ type shellState struct {
 
 	tasksMu sync.Mutex
 	tasks   []func()
+
+	// 最小化延时释放（OnMinimize）：minMu 保护以下字段。窗口线程写、定时器 goroutine 读，所以带锁。
+	minMu        sync.Mutex
+	minimized    bool        // 窗口此刻是否最小化
+	minGen       uint64      // 每次最小化状态变化或关根时递增：过期的定时器据此作废
+	minTimer     *time.Timer // 等待中的释放定时器；nil 表示没有
+	minRootClose bool        // 根已关闭：不再启动定时器
+}
+
+// minimizeDelay 是最小化多久后释放只读岛与壁纸缓存；负数表示不释放。
+func (r *Root) minimizeDelay() time.Duration {
+	if d := r.opts.MinimizeIdleDelay; d != 0 {
+		return d
+	}
+	return defaultMinimizeIdleDelay
+}
+
+// OnMinimize 是 Config.OnMinimize（窗口线程）：窗口最小化超过 MinimizeIdleDelay 仍没恢复，就在界面线程上
+// 挂起只读阅读岛（含图片查看岛，编辑态的阅读岛不动）、释放壁纸缓存并通知 OnHiddenTrim；恢复窗口时取消等待并请求重绘，
+// 让下一帧按需重新读取壁纸与重开阅读岛。
+func (r *Root) OnMinimize(minimized bool) {
+	r.minMu.Lock()
+	r.stopMinimizeTimerLocked()
+	r.minimized = minimized
+	delay := r.minimizeDelay()
+	if minimized && delay >= 0 && !r.minRootClose {
+		gen := r.minGen
+		r.minTimer = time.AfterFunc(delay, func() { r.minimizeIdle(gen) })
+	}
+	r.minMu.Unlock()
+	if !minimized {
+		r.wake()
+	}
+}
+
+// stopMinimizeTimerLocked 取消等待中的定时器并让已经触发、尚未执行的回调作废（minMu 已持有）。
+func (r *Root) stopMinimizeTimerLocked() {
+	r.minGen++
+	if r.minTimer != nil {
+		r.minTimer.Stop()
+		r.minTimer = nil
+	}
+}
+
+// stopMinimizeTimer 关根时取消定时器，之后不再启动新的。
+func (r *Root) stopMinimizeTimer() {
+	r.minMu.Lock()
+	r.minRootClose = true
+	r.stopMinimizeTimerLocked()
+	r.minMu.Unlock()
+}
+
+// minimizeStill 报告 gen 代的最小化等待是否仍然有效（窗口仍最小化、期间没有恢复或关根）。
+func (r *Root) minimizeStill(gen uint64) bool {
+	r.minMu.Lock()
+	defer r.minMu.Unlock()
+	return r.minimized && r.minGen == gen && !r.minRootClose
+}
+
+// minimizeIdle 在定时器 goroutine 里到期：窗口状态只能在界面线程上动，所以排到界面线程，执行前再确认一次仍在最小化。
+func (r *Root) minimizeIdle(gen uint64) {
+	if !r.minimizeStill(gen) {
+		return
+	}
+	r.runOnUI(func() {
+		if !r.minimizeStill(gen) {
+			return
+		}
+		if r.library != nil {
+			r.library.SuspendReadOnlyReader()
+		}
+		r.releaseWallpaper()
+		r.notifyHiddenTrim()
+	})
+}
+
+// notifyHiddenTrim 在后台 goroutine 里调用 OnHiddenTrim（外壳裁剪内存可能较慢，不能卡住窗口线程）。
+func (r *Root) notifyHiddenTrim() {
+	if fn := r.opts.OnHiddenTrim; fn != nil {
+		log := r.opts.Services.Log
+		go func() {
+			defer func() {
+				if rec := recover(); rec != nil && log != nil {
+					log.AppError("native", "memory-trim", fmt.Sprintf("panic: %v", rec))
+				}
+			}()
+			fn()
+		}()
+	}
 }
 
 // wake 请求重绘（也就是请求一次 OnWake）。

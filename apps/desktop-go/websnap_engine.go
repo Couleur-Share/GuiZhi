@@ -31,16 +31,28 @@ type websnapEngine struct {
 	gz *goja.Object
 }
 
-var (
-	websnapOnce sync.Once
-	websnapInst *websnapEngine
-	websnapErr  error
-)
+// websnapRes 管理净化引擎：按需构造（首次约数十毫秒），空闲 idleEngineTTL 后释放。
+var websnapRes = newIdleResource(idleEngineTTL, newWebsnapEngine, nil)
 
-// getWebsnapEngine 懒加载全局引擎（首次约数十毫秒，之后复用）。
+// websnapCall 取引擎调用一次 GZ 函数；调用期间持有引用，结束后交还。
+func websnapCall(name string, args ...any) (string, error) {
+	e, release, err := websnapRes.acquire()
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	return e.call(name, args...)
+}
+
+// getWebsnapEngine 取当前引擎实例（必要时构造），供测试与诊断读取引擎对象。
+// 返回时已交还引用，之后可能被空闲回收；业务调用请用 websnapCall。
 func getWebsnapEngine() (*websnapEngine, error) {
-	websnapOnce.Do(func() { websnapInst, websnapErr = newWebsnapEngine() })
-	return websnapInst, websnapErr
+	e, release, err := websnapRes.acquire()
+	if err != nil {
+		return nil, err
+	}
+	release()
+	return e, nil
 }
 
 func newWebsnapEngine() (*websnapEngine, error) {
@@ -145,83 +157,51 @@ func (e *websnapEngine) call(name string, args ...any) (string, error) {
 
 // snapshotCleanHTML 对应 cleanHtml(html, map)：table 是 原始 URL → 本快照资源 URL 的映射。
 func snapshotCleanHTML(html string, table map[string]string) (string, error) {
-	e, err := getWebsnapEngine()
-	if err != nil {
-		return "", err
-	}
 	if table == nil {
 		table = map[string]string{}
 	}
-	return e.call("cleanHtml", html, table)
+	return websnapCall("cleanHtml", html, table)
 }
 
 // snapshotCleanCSS 对应 cleanCss(value, map, stylesheet)。
 func snapshotCleanCSS(css string, table map[string]string, stylesheet bool) (string, error) {
-	e, err := getWebsnapEngine()
-	if err != nil {
-		return "", err
-	}
 	if table == nil {
 		table = map[string]string{}
 	}
-	return e.call("cleanCss", css, table, stylesheet)
+	return websnapCall("cleanCss", css, table, stylesheet)
 }
 
 // snapshotSanitize 对应 sanitizeSnapshot：入参与返回都是快照 JSON；格式无效时返回带原因的错误。
 func snapshotSanitize(snapshotJSON string) (string, error) {
-	e, err := getWebsnapEngine()
-	if err != nil {
-		return "", err
-	}
-	return e.call("sanitizeSnapshot", snapshotJSON)
+	return websnapCall("sanitizeSnapshot", snapshotJSON)
 }
 
 // snapshotHashOf 对应 snapshotHash。
 func snapshotHashOf(snapshotJSON string) (string, error) {
-	e, err := getWebsnapEngine()
-	if err != nil {
-		return "", err
-	}
-	return e.call("snapshotHash", snapshotJSON)
+	return websnapCall("snapshotHash", snapshotJSON)
 }
 
 // snapshotDocumentOf 对应 snapshotDocument(snapshot, instanceId?)；instanceId 为空串表示不带桥接脚本。
 func snapshotDocumentOf(snapshotJSON, instanceID string) (string, error) {
-	e, err := getWebsnapEngine()
-	if err != nil {
-		return "", err
-	}
 	if instanceID == "" {
-		return e.call("snapshotDocument", snapshotJSON)
+		return websnapCall("snapshotDocument", snapshotJSON)
 	}
-	return e.call("snapshotDocument", snapshotJSON, instanceID)
+	return websnapCall("snapshotDocument", snapshotJSON, instanceID)
 }
 
 // snapshotEscapeText 对应 escapeSnapshotText。
 func snapshotEscapeText(s string) (string, error) {
-	e, err := getWebsnapEngine()
-	if err != nil {
-		return "", err
-	}
-	return e.call("escapeSnapshotText", s)
+	return websnapCall("escapeSnapshotText", s)
 }
 
 // snapshotCleanHTMLFn 与 snapshotCleanHTML 相同，资源映射改为回调（返回 ok=false 表示无映射）。
 func snapshotCleanHTMLFn(html string, mapURL func(string) (string, bool)) (string, error) {
-	e, err := getWebsnapEngine()
-	if err != nil {
-		return "", err
-	}
-	return e.call("cleanHtmlFn", html, wrapURLMapper(mapURL))
+	return websnapCall("cleanHtmlFn", html, wrapURLMapper(mapURL))
 }
 
 // snapshotCleanCSSFn 与 snapshotCleanCSS 相同，资源映射改为回调；公众号采集用它按出现顺序收集 url()。
 func snapshotCleanCSSFn(css string, mapURL func(string) (string, bool), stylesheet bool) (string, error) {
-	e, err := getWebsnapEngine()
-	if err != nil {
-		return "", err
-	}
-	return e.call("cleanCssFn", css, wrapURLMapper(mapURL), stylesheet)
+	return websnapCall("cleanCssFn", css, wrapURLMapper(mapURL), stylesheet)
 }
 
 func wrapURLMapper(mapURL func(string) (string, bool)) func(string) any {

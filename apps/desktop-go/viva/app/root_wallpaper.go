@@ -41,6 +41,17 @@ func (r *Root) paintWallpaper(d *ui.DrawContext) {
 	})
 }
 
+// releaseWallpaper 在窗口收到托盘或最小化过久时释放整窗壁纸与设置页预览持有的位图（缓存本身保留）：
+// 窗口再次显示后下一帧的 Bitmap 会按当前设置重新读取并渲染。界面线程。
+func (r *Root) releaseWallpaper() {
+	if r.wallpaper != nil {
+		r.wallpaper.Release()
+	}
+	if r.settings != nil {
+		r.settings.Release()
+	}
+}
+
 // closeWallpaper 在关窗口时释放整窗壁纸与设置页预览持有的位图。
 func (r *Root) closeWallpaper() {
 	r.wallpaper.Close()

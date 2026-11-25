@@ -14,6 +14,26 @@ const browserArgsVar = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
 // 这是 R2「开岛慢 5.5 s」的 W1 绕法：岛的独立环境只在 Open 期间带上它（计划 §10.7、§10.9）。
 const componentUpdateOff = "--disable-component-update"
 
+// gpuCompositingOff 让阅读岛的 WebView2 用软件合成，不再起 GPU 合成路径。
+// 实测（islandprobe -probe reading，含 200KB / 77,041px 长文滚动 990 帧）：
+// WV2 峰值私有工作集 204.2→110.1 MB（-46%）、Commit 265.2→170.8 MB（-36%）、GPU Shared 121.9→7.1 MB（-94%）；
+// 长文滚屏 p50 6.0 ms / p99 7.9 ms、>20 ms 为 0 帧，且保留硬件视频解码。
+// Software compositing for the reading island: cuts ~94 MB private working set and most GPU shared memory
+// with no measurable scroll jank, while hardware video decode stays available.
+const gpuCompositingOff = "--disable-gpu-compositing"
+
+// islandGPUCompositingEnv 是逃生开关：设为 "1" 时不加 gpuCompositingOff，恢复 GPU 合成（排障或特殊机器用）。
+// Escape hatch: set to "1" to keep GPU compositing.
+const islandGPUCompositingEnv = "GUIZHI_ISLAND_GPU_COMPOSITING"
+
+// islandBrowserArgs 返回岛 Open 期间追加的浏览器参数：默认 W1 + 关 GPU 合成；逃生开关为 "1" 时仅 W1。
+func islandBrowserArgs() string {
+	if strings.TrimSpace(os.Getenv(islandGPUCompositingEnv)) == "1" {
+		return componentUpdateOff
+	}
+	return componentUpdateOff + " " + gpuCompositingOff
+}
+
 // openMu 串行化「设置环境变量 → Open → 还原」：环境变量是进程级的，
 // 两个并发的 Open 交错设置/还原会让变量停在错误的值上。
 var openMu sync.Mutex

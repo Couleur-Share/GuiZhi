@@ -5,6 +5,23 @@ import (
 	"testing"
 )
 
+func TestIslandBrowserArgsDefaultDisablesGPUCompositing(t *testing.T) {
+	t.Setenv(islandGPUCompositingEnv, "")
+	got := islandBrowserArgs()
+	want := "--disable-component-update --disable-gpu-compositing"
+	if got != want {
+		t.Fatalf("默认参数 = %q，期望 %q", got, want)
+	}
+}
+
+func TestIslandBrowserArgsEscapeHatchKeepsGPUCompositing(t *testing.T) {
+	t.Setenv(islandGPUCompositingEnv, " 1 ")
+	got := islandBrowserArgs()
+	if got != "--disable-component-update" {
+		t.Fatalf("逃生开关 =1 时参数 = %q，期望仅 --disable-component-update", got)
+	}
+}
+
 func TestAppendBrowserArgsRestoresUnset(t *testing.T) {
 	t.Setenv(browserArgsVar, "x") // 先登记还原点
 	os.Unsetenv(browserArgsVar)

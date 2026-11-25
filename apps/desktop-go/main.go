@@ -148,6 +148,8 @@ func main() {
 		runMcpServer(context.Background(), os.Stdin, os.Stdout, *userData)
 		return
 	}
+	// 仅桌面主进程应用 GC 目标与软内存上限（-backupcli / -mcp 已在上方早退）；用户环境变量 GOGC / GOMEMLIMIT 优先。
+	configureRuntimeMemory()
 	if (*dist == "" && !nf.enabled() && !vivaOn) || *dbPath == "" { // 原生界面（native、Viva）不加载渲染产物，不需要 dist
 		failStartup(*userData, errors.New("找不到渲染产物：请把 dist 目录放在可执行文件旁，或用 -dist 指定"), *shot == "" && !*bench)
 	}

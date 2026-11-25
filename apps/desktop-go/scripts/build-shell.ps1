@@ -31,6 +31,11 @@ try {
   # mygo_nodownload：发布版从不联网下载原生库（缺 DLL 时立刻明确报错，而不是静默去 GitHub 拉二进制），与 mygo build 的生产构建一致。
   go build -trimpath -tags mygo_nodownload -ldflags "-s -w -H=windowsgui -X main.packagedBuild=true -X main.appVersion=$version" -o (Join-Path $outDir "GuiZhi.exe") .
   if ($LASTEXITCODE) { throw "go build 失败" }
+  # 独立轻量 MCP server：与 GuiZhi.exe 同目录分发，零 GUI/MyGo/goja 依赖（mcp:config 优先用它，缺失时回退 GuiZhi.exe --mcp）。
+  # -H=windowsgui：被 GUI 宿主（Cursor / T3 Code 等）不带 CREATE_NO_WINDOW 拉起时不闪黑色控制台窗口；管道上的 stdin/stdout 不受影响。
+  # packagedBuild=true：与 GuiZhi.exe 一致，允许把「安装目录旁的 data」解析为数据目录。不带 mygo_nodownload：它不依赖 MyGo。
+  go build -trimpath -ldflags "-s -w -H=windowsgui -X main.packagedBuild=true -X main.mcpServerVersion=$version" -o (Join-Path $outDir "guizhi-mcp.exe") ./cmd/guizhi-mcp
+  if ($LASTEXITCODE) { throw "guizhi-mcp.exe 构建失败" }
 } finally { Pop-Location; Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED -ErrorAction SilentlyContinue }
 
 Write-Host "[4/4] 汇总产物"

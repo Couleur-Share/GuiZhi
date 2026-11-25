@@ -69,10 +69,17 @@ func (h *Host) Show() {
 	}
 }
 
-// Hide 把窗口收到托盘：窗口与内容保留，应用继续运行。收起前先销毁岛（WebView 子进程只在可见时存在）。
+// Hide 把窗口收到托盘：窗口与内容保留，应用继续运行。收起前先销毁岛（WebView 子进程只在可见时存在）并释放壁纸位图，
+// 收起之后异步通知 OnHiddenTrim（外壳借此裁剪进程内存）。窗口再次显示后壁纸在下一帧按需重新加载。
 func (h *Host) Hide() {
-	h.root.closeIslands()
+	if h.root != nil {
+		h.root.closeIslands()
+		h.root.releaseWallpaper()
+	}
 	h.win.Hide()
+	if h.root != nil {
+		h.root.notifyHiddenTrim()
+	}
 }
 
 // Close 请求关闭窗口（会再经过 OnCloseRequest）。

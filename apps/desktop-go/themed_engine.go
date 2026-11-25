@@ -33,22 +33,32 @@ type themedEngine struct {
 	gzt *goja.Object
 }
 
-// themedLibs 是内置库资源（渲染引擎与生成管线共用，惰性读取一次）。
-var themedLibs struct {
-	once sync.Once
-	libs map[string]json.RawMessage
-	err  error
-}
+// themedLibsRes 是内置库资源（渲染引擎与生成管线共用）：按需读取，空闲 idleEngineTTL 后释放（约 4.8 MB）。
+// 读取失败不缓存，下次调用会重试。
+var themedLibsRes = newIdleResource(idleEngineTTL, loadThemedLibs, nil)
 
-var (
-	themedEngineOnce sync.Once
-	themedEngineInst *themedEngine
-	themedEngineErr  error
-)
+// themedEngineRes 管理渲染引擎（约 14 MB）：空闲 idleEngineTTL 后释放，再次使用时重建（约 150 ms）。
+var themedEngineRes = newIdleResource(idleEngineTTL, newThemedEngine, nil)
 
-func getThemedEngine() (*themedEngine, error) {
-	themedEngineOnce.Do(func() { themedEngineInst, themedEngineErr = newThemedEngine() })
-	return themedEngineInst, themedEngineErr
+// loadThemedLibs 读取 reading_libraries.json，展开成「名称 → 脚本 / 样式文本」。
+func loadThemedLibs() (map[string]string, error) {
+	raw, err := os.ReadFile(readingLibrariesPath())
+	if err != nil {
+		return nil, fmt.Errorf("阅读组件资源读取失败：reading-libraries；%v", err)
+	}
+	var all struct {
+		Components json.RawMessage `json:"components"`
+		Runtime    map[string]string
+	}
+	if err := json.Unmarshal(raw, &all); err != nil {
+		return nil, fmt.Errorf("阅读组件资源读取失败：reading-libraries；%v", err)
+	}
+	libs := make(map[string]string, len(all.Runtime)+1)
+	libs["components"] = string(all.Components)
+	for k, v := range all.Runtime {
+		libs[k] = v
+	}
+	return libs, nil
 }
 
 // readingLibrariesPath 按「环境变量 → 可执行文件旁 → 源码目录」查找内置库资源。
@@ -67,40 +77,18 @@ func readingLibrariesPath() string {
 	return "reading_libraries.json"
 }
 
-// library 取内置库脚本 / 组件样式（惰性读取；读不到时抛出与 Electron 版同样的中文原因）。
+// library 取内置库脚本 / 组件样式（按需读取；读不到时抛出与 Electron 版同样的中文原因）。
+// 返回的字符串不可变，资源随后被空闲回收也不影响调用方。
 func readingLibrary(name string) (string, error) {
-	themedLibs.once.Do(func() {
-		raw, err := os.ReadFile(readingLibrariesPath())
-		if err != nil {
-			themedLibs.err = fmt.Errorf("阅读组件资源读取失败：reading-libraries；%v", err)
-			return
-		}
-		var all struct {
-			Components json.RawMessage `json:"components"`
-			Runtime    map[string]string
-		}
-		if err := json.Unmarshal(raw, &all); err != nil {
-			themedLibs.err = fmt.Errorf("阅读组件资源读取失败：reading-libraries；%v", err)
-			return
-		}
-		themedLibs.libs = map[string]json.RawMessage{"components": all.Components}
-		for k, v := range all.Runtime {
-			b, _ := json.Marshal(v)
-			themedLibs.libs[k] = b
-		}
-	})
-	if themedLibs.err != nil {
-		return "", themedLibs.err
+	libs, release, err := themedLibsRes.acquire()
+	if err != nil {
+		return "", err
 	}
-	raw, ok := themedLibs.libs[name]
+	defer release()
+	s, ok := libs[name]
 	if !ok {
 		return "", fmt.Errorf("阅读组件资源读取失败：reading-libraries/%s", name)
 	}
-	if name == "components" {
-		return string(raw), nil
-	}
-	var s string
-	_ = json.Unmarshal(raw, &s)
 	return s, nil
 }
 
@@ -179,12 +167,13 @@ func (e *themedEngine) call(name string, args ...any) (string, error) {
 	return res.String(), nil
 }
 
-// themedCall 是 call 的便捷封装：自动取引擎。
+// themedCall 是 call 的便捷封装：自动取引擎，调用期间持有引用，结束后交还（空闲超时才会释放）。
 func themedCall(name string, args ...any) (string, error) {
-	e, err := getThemedEngine()
+	e, release, err := themedEngineRes.acquire()
 	if err != nil {
 		return "", err
 	}
+	defer release()
 	return e.call(name, args...)
 }
 

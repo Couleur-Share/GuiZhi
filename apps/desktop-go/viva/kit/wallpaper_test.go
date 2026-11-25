@@ -629,6 +629,59 @@ func TestWallpaperCacheClose(t *testing.T) {
 	}
 }
 
+// Release：清空位图（Retained 归零）、让在途读取作废，但缓存仍可用——再取 Bitmap 会重新读取并渲染。nil 与已关闭的缓存上是空操作。
+func TestWallpaperCacheRelease(t *testing.T) {
+	(*WallpaperCache)(nil).Release()
+
+	l := &wallpaperLoader{files: map[string][]byte{"a.png": encodePNG(t, solidNRGBA(40, 30, color.NRGBA{R: 9, A: 255}))}}
+	c, _ := newTestCache(l)
+	waitFor(t, "首次位图", func() bool { _, ok := c.Bitmap("a.png", 0.5, 0, 40, 30); return ok })
+	waitFor(t, "渲染落地", func() bool {
+		c.Bitmap("a.png", 0.5, 0, 40, 30)
+		return c.Retained() > 0
+	})
+	c.Release()
+	if c.Retained() != 0 || c.Loading() || c.Failed() {
+		t.Fatalf("Release 之后应没有任何位图与状态：retained=%d", c.Retained())
+	}
+	c.Release() // 可重复调用
+
+	// 重新取：自动重新读取并渲染（文件被读第二次）。
+	waitFor(t, "重新加载", func() bool { _, ok := c.Bitmap("a.png", 0.5, 0, 40, 30); return ok })
+	if n := l.count("a.png"); n != 2 {
+		t.Fatalf("Release 之后应重新读取文件：读了 %d 次", n)
+	}
+	if c.Retained() == 0 {
+		t.Fatal("重新加载之后应又有位图")
+	}
+
+	// 已关闭的缓存：Release 是空操作，Bitmap 仍恒为 ok=false。
+	c.Close()
+	c.Release()
+	if _, ok := c.Bitmap("a.png", 1, 0, 40, 30); ok {
+		t.Fatal("Close 之后 Release 不应让缓存复活")
+	}
+}
+
+// Release 之后在途的读取结果被丢弃：旧一代的位图不会落进释放后的缓存，也不会 wake。
+func TestWallpaperCacheReleaseDropsInFlightLoad(t *testing.T) {
+	gate := make(chan struct{})
+	l := &wallpaperLoader{files: map[string][]byte{"a.png": encodePNG(t, solidNRGBA(10, 10, color.NRGBA{A: 255}))}, gate: gate}
+	c, wakes := newTestCache(l)
+	c.Bitmap("a.png", 1, 0, 10, 10) // 读取卡在 gate 上
+	c.Release()
+	close(gate)
+	time.Sleep(30 * time.Millisecond) // 给过期结果落地的机会
+	if c.Retained() != 0 || c.Loading() {
+		t.Fatalf("在途结果应被丢弃：retained=%d loading=%v", c.Retained(), c.Loading())
+	}
+	if wakes.Load() != 0 {
+		t.Fatalf("作废的结果不应 wake：%d", wakes.Load())
+	}
+	// Release 不关闭缓存：再取一次重新读取成功。
+	waitFor(t, "释放后重新加载", func() bool { _, ok := c.Bitmap("a.png", 1, 0, 10, 10); return ok })
+}
+
 // 模糊的显示比例分桶：窗口尺寸在同一桶内缓慢变化共用一份渲染；跨桶重新渲染；不模糊时尺寸完全无关。
 func TestWallpaperCacheScaleBuckets(t *testing.T) {
 	l := &wallpaperLoader{files: map[string][]byte{"a.png": encodePNG(t, solidNRGBA(100, 100, color.NRGBA{A: 255}))}}
@@ -659,12 +712,15 @@ func TestWallpaperCacheScaleBuckets(t *testing.T) {
 func TestWallpaperCacheTrimsByBudget(t *testing.T) {
 	c := NewWallpaperCache(nil, nil)
 	mk := func(n int, shared bool) *wallpaperRender {
-		return &wallpaperRender{key: wallpaperKey{opacity: n}, bmp: gfx.Bitmap{Pix: make([]byte, 20<<20)}, shared: shared}
+		return &wallpaperRender{key: wallpaperKey{opacity: n}, bmp: gfx.Bitmap{Pix: make([]byte, 6<<20)}, shared: shared}
 	}
 	c.renders = []*wallpaperRender{mk(1, false), mk(2, true), mk(3, false), mk(4, false)}
 	c.trimLocked()
 	if len(c.renders) != 3 || c.renders[0].key.opacity != 2 {
-		t.Fatalf("应淘汰最旧的一份（60 MB > 48 MB 预算）：%d", len(c.renders))
+		t.Fatalf("应淘汰最旧的一份（18 MB > 16 MB 预算）：%d", len(c.renders))
+	}
+	if wallpaperRenderBudget != 16<<20 {
+		t.Fatalf("渲染预算应为 16 MB：%d", wallpaperRenderBudget)
 	}
 	c.renders = []*wallpaperRender{{key: wallpaperKey{opacity: 9}, bmp: gfx.Bitmap{Pix: make([]byte, 60<<20)}}}
 	c.trimLocked()

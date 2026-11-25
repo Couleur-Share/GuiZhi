@@ -273,6 +273,8 @@ func runViva(vb vivaBoot) error {
 		Platform:        nodePlatform(),
 		Appearance:      appearance,
 		ReaderMedia:     readerMedia(vb.lib.paths),
+		// 收托盘 / 最小化过久释放了阅读岛与壁纸缓存之后，回收语义缓存与引擎并归还内存；MinimizeIdleDelay 留零值取默认 30 秒。
+		OnHiddenTrim: func() { vb.lib.TrimMemory("hidden") },
 	}
 	var vs *vivaShell
 	var persist *vivaWindowStatePersister

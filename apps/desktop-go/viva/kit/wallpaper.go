@@ -43,7 +43,8 @@ const (
 	// wallpaperScaleStep 是显示比例分桶的公比：模糊的像素标准差 = 模糊值 ÷ 显示比例，比例相差 10% 以内共用一份渲染（σ 误差 ±5%）。
 	wallpaperScaleStep = 1.1
 	// wallpaperRenderBudget 是缓存里已渲染位图的总字节预算（至少保留最新的一份）。
-	wallpaperRenderBudget = 48 << 20
+	// 16 MB：常驻只留当前参数的一两份；收托盘或最小化过久时由 Release 整体释放。
+	wallpaperRenderBudget = 16 << 20
 )
 
 // ErrWallpaperTooLarge 表示源图像素太多，不解码。
@@ -371,6 +372,20 @@ func (c *WallpaperCache) Close() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.closed = true
+	c.resetLocked("")
+}
+
+// Release 丢弃源图与全部渲染结果并让在途的读取与渲染作废，但不关闭缓存：窗口收到托盘或最小化过久时调用，
+// 窗口再次显示后下一次 Bitmap 会按当前文件名自动重新读取并渲染。已关闭的缓存上是空操作；可重复调用，nil 安全。
+func (c *WallpaperCache) Release() {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return
+	}
 	c.resetLocked("")
 }
 

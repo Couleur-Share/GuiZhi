@@ -948,3 +948,137 @@ func TestServeIsWiredToTheHost(t *testing.T) {
 		t.Errorf("Serve(reader.js) = %q %d %v", mime, len(data), ok)
 	}
 }
+
+// ── 最小化过久时的只读挂起（CloseReadOnly）──
+
+// 只读视图（原文、网页快照、楼层、画廊）：握手后可挂起；挂起关岛，下一帧按需重开，并重新带回 RestoreTop。
+func TestCloseReadOnlyClosesEveryReadOnlyViewAndTheNextFrameReopensWithRestoreTop(t *testing.T) {
+	views := map[string]View{
+		"original": {Kind: ViewOriginal, Content: "# 标题", SourceKind: "body"},
+		"snapshot": {Kind: ViewSnapshot, SnapshotDoc: "<p>x</p>", SnapshotInstanceID: "inst-1"},
+		"replies":  {Kind: ViewReplies, Content: "楼层"},
+		"gallery":  {Kind: ViewGallery, Content: "![a](local-image://a.png)"},
+	}
+	for name, view := range views {
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t)
+			top := 321.5
+			r.req.View = view
+			r.req.RestoreTop = &top
+			first := r.ready()
+			if !r.host.CanSuspendReadOnly() {
+				t.Fatal("只读视图应可挂起")
+			}
+			if !r.host.CloseReadOnly() {
+				t.Fatal("只读视图应被关闭")
+			}
+			if r.host.Open() || r.host.Ready() || first.closes != 1 {
+				t.Fatalf("岛应已销毁：open=%v ready=%v closes=%d", r.host.Open(), r.host.Ready(), first.closes)
+			}
+			if r.host.CanSuspendReadOnly() || r.host.CloseReadOnly() {
+				t.Fatal("已关闭后不应再有可挂起的东西")
+			}
+			if len(r.handler.take()) != 0 {
+				t.Error("挂起不是失败")
+			}
+			// 阅读区重新出现：按需重开、重新握手，视图消息带回 RestoreTop。
+			r.frame()
+			second := r.page()
+			if second == first || r.opener.opens != 2 {
+				t.Fatalf("下一帧应重开：opens=%d", r.opener.opens)
+			}
+			second.send(r.host, map[string]any{"t": "ready", "v": ProtocolVersion})
+			var viewMsg map[string]any
+			for i, kind := range second.kinds(t) {
+				if kind == "view" {
+					viewMsg = second.msg(t, i)
+				}
+			}
+			if viewMsg == nil || viewMsg["restoreTop"] != 321.5 {
+				t.Fatalf("重开后的视图应带回阅读位置：%v", viewMsg)
+			}
+		})
+	}
+}
+
+// 编辑态绝不关闭：光标、撤销栈与输入法状态在页面里，销毁就丢了。
+func TestCloseReadOnlyNeverClosesTheEditor(t *testing.T) {
+	r, p := editorRig(t)
+	if r.host.CanSuspendReadOnly() {
+		t.Fatal("编辑态不可挂起")
+	}
+	if r.host.CloseReadOnly() {
+		t.Fatal("编辑态不应报告关闭了什么")
+	}
+	if !r.host.Open() || !r.host.Ready() || p.closes != 0 {
+		t.Fatalf("编辑岛必须原样保留：open=%v ready=%v closes=%d", r.host.Open(), r.host.Ready(), p.closes)
+	}
+	// 页面的改动照常到达 Handler。
+	p.send(r.host, map[string]any{"t": "edit", "seq": 1, "text": "甲"})
+	r.wantCalls("edit:item-1/body/甲")
+}
+
+// 查看岛（只读灯箱）无论阅读岛是不是编辑态都一并关掉；编辑态下只关查看岛时返回 true，编辑岛仍在。
+func TestCloseReadOnlyAlsoClosesTheViewer(t *testing.T) {
+	t.Run("reading", func(t *testing.T) {
+		r := newRig(t)
+		reading := r.ready()
+		r.host.Viewer().Show(viewerImages, 0, lightTheme, LangZh)
+		r.host.Viewer().Frame(r.surface, viewerBounds)
+		viewerPage := r.opener.last()
+		if viewerPage == reading || !r.host.Viewer().Open() {
+			t.Fatal("查看岛应已打开")
+		}
+		if !r.host.CloseReadOnly() {
+			t.Fatal("应关闭了阅读岛与查看岛")
+		}
+		if r.host.Open() || r.host.Viewer().Open() || r.host.Viewer().Active() || reading.closes != 1 || viewerPage.closes != 1 {
+			t.Fatalf("两个岛都应销毁：reader=%v viewer=%v/%v", r.host.Open(), r.host.Viewer().Open(), r.host.Viewer().Active())
+		}
+	})
+	t.Run("editor", func(t *testing.T) {
+		r, editor := editorRig(t)
+		r.host.Viewer().Show(viewerImages, 0, lightTheme, LangZh)
+		r.host.Viewer().Frame(r.surface, viewerBounds)
+		viewerPage := r.opener.last()
+		if viewerPage == editor {
+			t.Fatal("查看岛应已打开")
+		}
+		if !r.host.CloseReadOnly() {
+			t.Fatal("关掉了查看岛应返回 true")
+		}
+		if r.host.Viewer().Open() || r.host.Viewer().Active() || viewerPage.closes != 1 {
+			t.Fatal("查看岛应销毁")
+		}
+		if !r.host.Open() || !r.host.Ready() || editor.closes != 0 {
+			t.Fatalf("编辑岛必须保留：closes=%d", editor.closes)
+		}
+		if r.host.CloseReadOnly() {
+			t.Fatal("没有可关的东西时返回 false")
+		}
+	})
+	t.Run("viewer only", func(t *testing.T) {
+		r := newRig(t) // 阅读岛没开，只有查看岛
+		r.host.Viewer().Show(viewerImages, 0, lightTheme, LangZh)
+		r.host.Viewer().Frame(r.surface, viewerBounds)
+		if !r.host.CloseReadOnly() || r.host.Viewer().Open() {
+			t.Fatal("只有查看岛时也应关闭并返回 true")
+		}
+	})
+}
+
+// nil 宿主、没开岛、还在握手的岛：nil 安全；没开返回 false；握手前的页面（还没发过视图）算只读，可关。
+func TestCloseReadOnlyEdgeCases(t *testing.T) {
+	var nilHost *Host
+	if nilHost.CanSuspendReadOnly() || nilHost.CloseReadOnly() {
+		t.Fatal("nil 宿主什么也不做")
+	}
+	r := newRig(t)
+	if r.host.CanSuspendReadOnly() || r.host.CloseReadOnly() {
+		t.Fatal("没开岛时没有可挂起的东西")
+	}
+	r.frame() // 页面已开、尚未握手
+	if !r.host.CanSuspendReadOnly() || !r.host.CloseReadOnly() || r.host.Open() {
+		t.Fatal("握手前的只读岛可关")
+	}
+}

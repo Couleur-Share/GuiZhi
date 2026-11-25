@@ -939,3 +939,134 @@ func TestWindowResizeSendsANewThemeWithTheNewWindowWidth(t *testing.T) {
 		t.Error("同一个宽度不该重复发")
 	}
 }
+
+// ---- 最小化过久：只读阅读岛挂起 ----
+
+// 只读态挂起：阅读岛销毁；窗口恢复、阅读区重新画出来时自动重开，并回到最后上报的阅读位置。
+func TestSuspendReadOnlyReaderClosesTheIslandAndTheNextFrameReopensItAtTheLastPosition(t *testing.T) {
+	t.Parallel()
+	rr := newReaderRig(t)
+	rr.openCard(detailNoteID)
+	p := rr.ready()
+	rr.scrollEvent(p, 420)
+	if !rr.screen.SuspendReadOnlyReader() {
+		t.Fatal("只读态应能挂起")
+	}
+	if rr.host.Open() || p.closes != 1 {
+		t.Fatalf("阅读岛应销毁：open=%v closes=%d", rr.host.Open(), p.closes)
+	}
+	if rr.screen.SuspendReadOnlyReader() {
+		t.Fatal("已经关了不应再报告关闭")
+	}
+	rr.frames(3)
+	if rr.opener.opens != 2 || !rr.host.Open() || rr.page() == p {
+		t.Fatalf("下一帧应自动重开：opens=%d", rr.opener.opens)
+	}
+	if got := rr.ready().last(t, "view")["restoreTop"]; got != float64(420) {
+		t.Fatalf("重开应带回最后上报的位置：%v", got)
+	}
+}
+
+// 楼层讨论（ViewReplies）同样是只读态：可挂起、可重开。
+func TestSuspendReadOnlyReaderCoversTheRepliesView(t *testing.T) {
+	t.Parallel()
+	rr := newReaderRig(t)
+	rr.openCard(detailForumID)
+	rr.ready()
+	rr.click(gfx.RoleButton, locales.LibraryForumRepliesSection())
+	p := rr.page()
+	if got := lastView(t, p)["kind"]; got != "replies" {
+		t.Fatalf("应在楼层讨论：%v", got)
+	}
+	if !rr.screen.SuspendReadOnlyReader() || rr.host.Open() {
+		t.Fatal("楼层讨论应能挂起")
+	}
+	rr.frames(3)
+	if !rr.host.Open() || rr.opener.opens != 2 {
+		t.Fatalf("应重开：opens=%d", rr.opener.opens)
+	}
+	if got := lastView(t, rr.ready())["kind"]; got != "replies" {
+		t.Fatalf("重开后仍是楼层讨论：%v", got)
+	}
+}
+
+// 编辑态绝不挂起：编辑岛原样保留，页面的改动照常记成草稿。
+func TestSuspendReadOnlyReaderNeverClosesTheEditor(t *testing.T) {
+	t.Parallel()
+	rr := newReaderRig(t)
+	rr.pick(detailNoteID)
+	p := rr.ready()
+	rr.click(gfx.RoleButton, locales.ThemedReadingReaderEditOriginal())
+	if got := lastView(t, p)["kind"]; got != "editor" {
+		t.Fatalf("应在编辑态：%v", got)
+	}
+	if rr.screen.SuspendReadOnlyReader() {
+		t.Fatal("编辑态不应报告关闭了什么")
+	}
+	rr.frames(3)
+	if !rr.host.Open() || p.closes != 0 || rr.opener.opens != 1 {
+		t.Fatalf("编辑岛必须保留：open=%v closes=%d opens=%d", rr.host.Open(), p.closes, rr.opener.opens)
+	}
+	rr.event(p, map[string]any{"t": "edit", "text": "# 并发模式\n\n改过的正文。"})
+	if d, ok := rr.editDraftOf(detailNoteID, sourceBody); !ok || !d.touched {
+		t.Fatalf("挂起尝试之后编辑仍应落成草稿：%+v %v", d, ok)
+	}
+}
+
+// 查看岛（只读灯箱）与阅读岛一并关闭；窗口恢复后阅读岛重开，查看器不会自己重新弹出来。
+func TestSuspendReadOnlyReaderAlsoClosesTheViewer(t *testing.T) {
+	t.Parallel()
+	rr := newReaderRig(t)
+	rr.openCard(detailNoteID)
+	p := rr.ready()
+	rr.lightbox(p)
+	vp := rr.viewerReady()
+	if !rr.host.Viewer().Open() {
+		t.Fatal("查看岛应已打开")
+	}
+	if !rr.screen.SuspendReadOnlyReader() {
+		t.Fatal("应关掉了阅读岛与查看岛")
+	}
+	if rr.host.Open() || rr.host.Viewer().Open() || rr.host.Viewer().Active() || p.closes != 1 || vp.closes != 1 {
+		t.Fatalf("两个岛都应销毁：reader=%v viewer=%v/%v", rr.host.Open(), rr.host.Viewer().Open(), rr.host.Viewer().Active())
+	}
+	rr.frames(3)
+	if !rr.host.Open() || rr.host.Viewer().Active() {
+		t.Fatalf("阅读岛应重开、查看器保持关闭：reader=%v viewer=%v", rr.host.Open(), rr.host.Viewer().Active())
+	}
+}
+
+// 编辑态加查看岛：只关查看岛并返回 true，编辑岛不动。
+func TestSuspendReadOnlyReaderClosesOnlyTheViewerWhileEditing(t *testing.T) {
+	t.Parallel()
+	rr := newReaderRig(t)
+	rr.pick(detailNoteID)
+	p := rr.ready()
+	rr.click(gfx.RoleButton, locales.ThemedReadingReaderEditOriginal())
+	rr.screen.showViewer([]reader.Image{{Src: "local-image://a.png"}}, 0)
+	rr.frames(2)
+	if !rr.host.Viewer().Active() {
+		t.Fatal("查看器应已要求显示")
+	}
+	if !rr.screen.SuspendReadOnlyReader() {
+		t.Fatal("关掉了查看岛应返回 true")
+	}
+	if rr.host.Viewer().Active() || rr.host.Viewer().Open() {
+		t.Fatal("查看岛应销毁")
+	}
+	if !rr.host.Open() || p.closes != 0 {
+		t.Fatalf("编辑岛必须保留：closes=%d", p.closes)
+	}
+}
+
+// 没有接宿主（对照与单测）与 nil 屏幕：什么也不做。
+func TestSuspendReadOnlyReaderWithoutAHost(t *testing.T) {
+	t.Parallel()
+	var none *Screen
+	if none.SuspendReadOnlyReader() {
+		t.Fatal("nil 屏幕返回 false")
+	}
+	if (&Screen{}).SuspendReadOnlyReader() {
+		t.Fatal("没接宿主返回 false")
+	}
+}

@@ -459,6 +459,7 @@ func (r *Root) WatchSystemAppearance(invalidate func()) (stop func()) {
 
 // Close 释放订阅、取消后台请求。采集队列里还在撤销窗口内的移除先提交，关窗口不会把「已删除」的行带回来。
 func (r *Root) Close() {
+	r.stopMinimizeTimer() // 最小化释放的定时器不能越过关窗口，更不能在关闭后再碰阅读岛与壁纸
 	r.closeIslands()
 	r.closeOverlays()
 	if r.importsStore != nil {

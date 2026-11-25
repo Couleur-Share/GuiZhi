@@ -79,30 +79,63 @@ func pipelineCallSeq(ctx context.Context) int64 {
 	return n
 }
 
-type pipelineEngine struct {
-	tasks chan func()
-	rt    *goja.Runtime
-	gzp   *goja.Object
-	runMu sync.Mutex
-	runID atomic.Int64
-	cur   *pipelineRun // 仅在持有 runMu 的 Run 期间有效
+// pipelineRuntime 是真正驻留内存的 goja 运行时 + 事件循环 goroutine，由 pipelineRes 空闲回收。
+type pipelineRuntime struct {
+	tasks  chan func()
+	postMu sync.RWMutex // 保护 closed 与向 tasks 发送：close 时与所有在途 post 互斥
+	closed bool
+	rt     *goja.Runtime
+	gzp    *goja.Object
+	runMu  sync.Mutex
+	runID  atomic.Int64
+	cur    *pipelineRun // 仅在持有 runMu 的 Run 期间有效
 }
 
-var (
-	pipelineOnce sync.Once
-	pipelineInst *pipelineEngine
-	pipelineErr  error
-)
+// pipelineRes 管理管线运行时：空闲 idleEngineTTL 后关闭事件循环并释放运行时。
+var pipelineRes = newIdleResource(idleEngineTTL, newPipelineRuntime, (*pipelineRuntime).close)
 
-func getPipelineEngine() (*pipelineEngine, error) {
-	pipelineOnce.Do(func() { pipelineInst, pipelineErr = newPipelineEngine() })
-	return pipelineInst, pipelineErr
+// pipelineEngine 是对外的轻量壳（无状态）：Run 期间持有 pipelineRes 的引用，
+// 保证运行时在一次管线执行结束前不会被空闲回收；调用方（themed_execute.go）无需感知。
+type pipelineEngine struct{}
+
+var pipelineShell = &pipelineEngine{}
+
+// getPipelineEngine 返回壳；运行时的构造错误在 Run 时返回（构造失败不缓存，可重试）。
+func getPipelineEngine() (*pipelineEngine, error) { return pipelineShell, nil }
+
+// Run 运行一次管线操作；整个执行期间持有运行时，结束后交还。
+func (p *pipelineEngine) Run(ctx context.Context, op, argsJSON string, hooks pipelineHooks, svc pipelineServices) (string, error) {
+	rt, release, err := pipelineRes.acquire()
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	return rt.Run(ctx, op, argsJSON, hooks, svc)
 }
 
-func (e *pipelineEngine) post(f func()) { e.tasks <- f }
+// post 把任务投到事件循环；运行时已关闭（被回收）后静默丢弃。
+// 迟到的宿主调用结果 / 取消信号可能在 Run 结束后才到，不能因向已关闭的 channel 发送而 panic。
+func (e *pipelineRuntime) post(f func()) {
+	e.postMu.RLock()
+	defer e.postMu.RUnlock()
+	if e.closed {
+		return
+	}
+	e.tasks <- f
+}
+
+// close 关闭事件循环 goroutine（幂等）。只在 inUse == 0 时由 idleResource 调用。
+func (e *pipelineRuntime) close() {
+	e.postMu.Lock()
+	defer e.postMu.Unlock()
+	if !e.closed {
+		e.closed = true
+		close(e.tasks)
+	}
+}
 
 // jsError 构造 JS Error 对象（message 与 Go error 一致，保证管线里的 /429|限流/ 之类匹配照常工作）。
-func (e *pipelineEngine) jsError(msg string) *goja.Object {
+func (e *pipelineRuntime) jsError(msg string) *goja.Object {
 	obj, err := e.rt.New(e.rt.Get("Error"), e.rt.ToValue(msg))
 	if err != nil {
 		return e.rt.NewGoError(errors.New(msg))
@@ -110,8 +143,8 @@ func (e *pipelineEngine) jsError(msg string) *goja.Object {
 	return obj
 }
 
-func newPipelineEngine() (*pipelineEngine, error) {
-	e := &pipelineEngine{tasks: make(chan func(), 256), rt: goja.New()}
+func newPipelineRuntime() (*pipelineRuntime, error) {
+	e := &pipelineRuntime{tasks: make(chan func(), 256), rt: goja.New()}
 	rt := e.rt
 	set := func(name string, v any) {
 		if err := rt.Set(name, v); err != nil {
@@ -159,7 +192,7 @@ func newPipelineEngine() (*pipelineEngine, error) {
 }
 
 // hostSync 处理同步钩子；钩子返回错误时抛成 JS 异常，管线按原样失败。
-func (e *pipelineEngine) hostSync(kind, args string) string {
+func (e *pipelineRuntime) hostSync(kind, args string) string {
 	run := e.cur
 	if run == nil {
 		panic(e.jsError("管线未在运行"))
@@ -208,7 +241,7 @@ func (e *pipelineEngine) hostSync(kind, args string) string {
 }
 
 // hostAsync 处理异步宿主调用：在独立 goroutine 执行，结果投回循环线程。
-func (e *pipelineEngine) hostAsync(kind, args string, id int64) goja.Value {
+func (e *pipelineRuntime) hostAsync(kind, args string, id int64) goja.Value {
 	run := e.cur
 	promise, resolve, reject := e.rt.NewPromise()
 	if run == nil {
@@ -251,7 +284,7 @@ func (e *pipelineEngine) hostAsync(kind, args string, id int64) goja.Value {
 	return e.rt.ToValue(promise)
 }
 
-func (e *pipelineEngine) callback(id int64, kind string, value any) {
+func (e *pipelineRuntime) callback(id int64, kind string, value any) {
 	e.post(func() {
 		fn, ok := goja.AssertFunction(e.gzp.Get("callback"))
 		if !ok {
@@ -261,7 +294,7 @@ func (e *pipelineEngine) callback(id int64, kind string, value any) {
 	})
 }
 
-func (e *pipelineEngine) serve(ctx context.Context, run *pipelineRun, kind, args string, id int64) (string, error) {
+func (e *pipelineRuntime) serve(ctx context.Context, run *pipelineRun, kind, args string, id int64) (string, error) {
 	svc := run.services
 	switch kind {
 	case "chat":
@@ -360,7 +393,7 @@ func (e *pipelineEngine) serve(ctx context.Context, run *pipelineRun, kind, args
 
 // Run 运行一次管线操作（op：design / repair），返回结束时的版本 JSON。
 // ctx 取消 → JS 侧 AbortController.abort(原因)；管线随即抛出该原因（与 TS 的 controller.abort(reason) 一致）。
-func (e *pipelineEngine) Run(ctx context.Context, op, argsJSON string, hooks pipelineHooks, svc pipelineServices) (string, error) {
+func (e *pipelineRuntime) Run(ctx context.Context, op, argsJSON string, hooks pipelineHooks, svc pipelineServices) (string, error) {
 	e.runMu.Lock()
 	defer e.runMu.Unlock()
 	run := &pipelineRun{ctx: ctx, hooks: hooks, services: svc, cancels: map[int64]context.CancelFunc{}}
