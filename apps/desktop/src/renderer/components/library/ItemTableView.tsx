@@ -34,6 +34,7 @@ export function ItemTableView() {
   const loadError = useKnowledgeStore((state) => state.loadError);
   const fetchList = useKnowledgeStore((state) => state.fetchList);
   const scope = useKnowledgeStore((state) => state.scope);
+  const staleUnreviewed = useKnowledgeStore((state) => state.staleUnreviewed);
   const selectedId = useKnowledgeStore((state) => state.selectedId);
   const selectionIds = useKnowledgeStore((state) => state.selectionIds);
   const toggleSelection = useKnowledgeStore((state) => state.toggleSelection);
@@ -191,7 +192,9 @@ export function ItemTableView() {
           <div className="app-wallpaper-surface flex h-40 items-center justify-center rounded-xl border border-border px-6 text-center text-sm text-muted-foreground">
             {scope === "trash"
               ? t("library.trashEmpty", "回收站是空的")
-              : t("library.listEmpty", "暂无条目，点击右上角「新建」开始")}
+              : staleUnreviewed
+                ? t("library.staleUnreviewedEmpty", "没有待消化的剪藏，外部采集的内容都已批注或归类")
+                : t("library.listEmpty", "暂无条目，点击右上角「新建」开始")}
           </div>
         ) : (
           <div

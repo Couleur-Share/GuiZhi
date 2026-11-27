@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ToastProvider } from "./components/ui/Toast";
 import { TooltipLayer } from "./components/ui/TooltipLayer";
+import { WebAuthGate } from "./components/app/WebAuthGate";
 import "./styles/globals.css";
 import { i18nReady } from "./i18n";
 
@@ -27,7 +28,9 @@ void i18nReady
                 <div className="h-screen bg-background" aria-busy="true" />
               }
             >
-              <App />
+              <WebAuthGate>
+                <App />
+              </WebAuthGate>
             </React.Suspense>
             <TooltipLayer />
           </ToastProvider>

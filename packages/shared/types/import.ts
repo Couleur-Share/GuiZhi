@@ -190,6 +190,11 @@ export interface EnqueueImportInput {
    * 采集当下就知道这批内容属于什么，让它在这里落地。
    */
   tagNames?: string[];
+  /**
+   * 个人批注 / 收藏理由：采集成功后写入新条目的 user_note（与正文分开存放，不覆盖采集内容）。
+   * 主要用于按链接采集时保留用户随链接写的附言；文本与文件任务不使用。
+   */
+  userNote?: string;
   /** 跳过去重强制创建副本（「仍要创建副本」） */
   forceDuplicate?: boolean;
   captureStrategy?: ImportCaptureStrategy;

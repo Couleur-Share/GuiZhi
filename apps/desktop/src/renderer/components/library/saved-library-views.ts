@@ -38,6 +38,7 @@ function normalize(value: unknown): SavedLibraryView | null {
     collectionId: nullableString(raw.collectionId),
     tagId: nullableString(raw.tagId),
     platform: nullableString(raw.platform),
+    ...(raw.staleUnreviewed === true ? { staleUnreviewed: true } : {}),
     createdAt:
       typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt)
         ? raw.createdAt

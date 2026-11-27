@@ -30,6 +30,7 @@ function CountBadge({ value, active }: { value: number; active: boolean }) {
 export function LibraryScopeTabs() {
   const { t } = useTranslation();
   const scope = useKnowledgeStore((state) => state.scope);
+  const staleUnreviewed = useKnowledgeStore((state) => state.staleUnreviewed);
   const counts = useKnowledgeStore((state) => state.counts);
   const setScope = useKnowledgeStore((state) => state.setScope);
 
@@ -63,7 +64,8 @@ export function LibraryScopeTabs() {
   return (
     <div className="grid grid-cols-4 gap-1 rounded-lg bg-sidebar-accent/40 p-1">
       {tabs.map((tab) => {
-        const active = scope === tab.scope;
+        // 待消化剪藏视图借用 all 范围，但高亮应落在它自己的行上
+        const active = scope === tab.scope && !staleUnreviewed;
         return (
           <button
             key={tab.scope}

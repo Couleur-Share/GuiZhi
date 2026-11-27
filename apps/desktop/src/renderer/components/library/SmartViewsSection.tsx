@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookmarkPlusIcon } from "lucide-react";
+import { BookmarkPlusIcon, HourglassIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
@@ -22,6 +22,8 @@ export function SmartViewsSection() {
   const collectionId = useKnowledgeStore((state) => state.collectionId);
   const tagId = useKnowledgeStore((state) => state.tagId);
   const platform = useKnowledgeStore((state) => state.platform);
+  const staleUnreviewed = useKnowledgeStore((state) => state.staleUnreviewed);
+  const setStaleUnreviewed = useKnowledgeStore((state) => state.setStaleUnreviewed);
   const applyFacetFilters = useKnowledgeStore((state) => state.applyFacetFilters);
 
   const saveCurrent = () => {
@@ -30,6 +32,7 @@ export function SmartViewsSection() {
       collectionId,
       tagId,
       platform,
+      ...(staleUnreviewed ? { staleUnreviewed: true } : {}),
     });
     if (!view) return;
     const next = [view, ...views];
@@ -61,12 +64,20 @@ export function SmartViewsSection() {
           <BookmarkPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
+      {/* 内置视图：超过 30 天没碰、没批注、没归合集的外部剪藏，一键筛出来清理或交给 Agent 整理 */}
+      <LibrarySidebarRow
+        icon={<HourglassIcon className="h-4 w-4" aria-hidden="true" />}
+        label={t("library.staleUnreviewed", "待消化剪藏")}
+        active={staleUnreviewed}
+        onClick={() => setStaleUnreviewed(!staleUnreviewed)}
+      />
       {views.map((view) => (
         <LibrarySidebarRow
           key={view.id}
           icon={<BookmarkPlusIcon className="h-4 w-4" aria-hidden="true" />}
           label={view.name}
           active={
+            Boolean(staleUnreviewed) === (view.staleUnreviewed === true) &&
             scope === view.scope &&
             collectionId === view.collectionId &&
             tagId === view.tagId &&

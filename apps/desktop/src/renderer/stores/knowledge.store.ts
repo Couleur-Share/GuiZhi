@@ -47,6 +47,8 @@ export interface LibraryFacetFilters {
   collectionId: string | null;
   tagId: string | null;
   platform: string | null;
+  /** 「待消化剪藏」整理视角：外部采集、无批注、未归合集、未收藏且久未更新；缺省视为关闭 */
+  staleUnreviewed?: boolean;
 }
 
 /**
@@ -104,6 +106,8 @@ interface KnowledgeState {
   tagId: string | null;
   /** 采集来源平台（SourcePlatform） */
   platform: string | null;
+  /** 「待消化剪藏」快捷视图是否开启（与知识库 / 范围互斥，可叠加标签与平台） */
+  staleUnreviewed: boolean;
   searchQuery: string;
   // ── 排序（搜索态下由相关度接管） ──
   sortBy: KnowledgeSortField;
@@ -147,6 +151,8 @@ interface KnowledgeState {
   clearFacetFilters: () => void;
   /** 智能视图恢复筛选快照；与点击侧栏同样会重置分页和多选 */
   applyFacetFilters: (filters: LibraryFacetFilters) => void;
+  /** 开关「待消化剪藏」快捷视图；开启时回到全部范围并清掉知识库 / 标签 / 平台条件 */
+  setStaleUnreviewed: (enabled: boolean) => void;
   setSearchQuery: (query: string) => void;
   setSort: (sortBy: KnowledgeSortField, sortOrder: KnowledgeSortOrder) => void;
   setPage: (page: number) => void;
@@ -203,6 +209,7 @@ export const useKnowledgeStore = create<KnowledgeState>()((set, get) => {
       collectionId: state.collectionId ?? undefined,
       tagId: state.tagId ?? undefined,
       platform: state.platform ?? undefined,
+      ...(state.staleUnreviewed ? { staleUnreviewed: true } : {}),
       search: state.searchQuery.trim() || undefined,
       sortBy: state.sortBy,
       sortOrder: state.sortOrder,
@@ -258,6 +265,8 @@ export const useKnowledgeStore = create<KnowledgeState>()((set, get) => {
               ...entry,
               title: item.title,
               status: item.status,
+              userNote: item.userNote,
+              sourceOrigin: item.sourceOrigin,
               collectionId: item.collectionId,
               isFavorite: item.isFavorite,
               isPinned: item.isPinned,
@@ -360,7 +369,12 @@ export const useKnowledgeStore = create<KnowledgeState>()((set, get) => {
   const updateFilters = async (target: Partial<LibraryFacetFilters>) => {
     if ((pendingPatches.size || flushRun !== null) && !(await get().flushPendingSave())) return;
     detailRequestSeq++;
+    // 待消化剪藏的定义本身要求「未归合集、未收藏」：换范围或知识库就失效，只换标签 / 平台时保留
+    const staleUnreviewed =
+      target.staleUnreviewed ??
+      (get().staleUnreviewed && target.scope === undefined && target.collectionId === undefined);
     set({
+      staleUnreviewed,
       ...(target.scope !== undefined ? { scope: target.scope } : {}),
       ...(target.collectionId !== undefined
         ? { collectionId: target.collectionId }
@@ -382,6 +396,7 @@ export const useKnowledgeStore = create<KnowledgeState>()((set, get) => {
     collectionId: null,
     tagId: null,
     platform: null,
+    staleUnreviewed: false,
     searchQuery: "",
     sortBy: "updatedAt",
     sortOrder: "desc",
@@ -440,7 +455,14 @@ export const useKnowledgeStore = create<KnowledgeState>()((set, get) => {
       }),
     clearFacetFilters: () =>
       updateFilters({ collectionId: null, tagId: null, platform: null }),
-    applyFacetFilters: (filters) => updateFilters(filters),
+    applyFacetFilters: (filters) =>
+      updateFilters({ ...filters, staleUnreviewed: filters.staleUnreviewed === true }),
+    setStaleUnreviewed: (enabled) =>
+      updateFilters(
+        enabled
+          ? { scope: "all", collectionId: null, tagId: null, platform: null, staleUnreviewed: true }
+          : { staleUnreviewed: false },
+      ),
     setSearchQuery: (query) => {
       set({
         searchQuery: query,

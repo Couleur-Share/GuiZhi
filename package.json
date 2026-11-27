@@ -16,6 +16,7 @@
     "check:linux:verify": "node scripts/wslc/check-linux.mjs --verify",
     "test:wslc": "node --test scripts/wslc/*.test.mjs",
     "build": "pwsh -NoProfile -File apps/desktop-go/scripts/build-shell.ps1",
+    "build:web": "pnpm --filter @guizhi/desktop-go build:web",
     "lint": "pnpm lint:file-size && pnpm lint:i18n && pnpm --filter @guizhi/desktop lint",
     "lint:file-size": "node scripts/check-file-line-limits.mjs",
     "lint:file-size:report": "node scripts/check-file-line-limits.mjs --report",
