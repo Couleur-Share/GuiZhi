@@ -2,7 +2,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { AppPreferences } from '../services/AppPreferences';
 import { ThemePalette } from '../services/ThemePalette';
 import { CONTENT_MAX_WIDTH } from '../services/Layout';
-import { AskCitation, AskMode, AskTurn } from '../v2/AskModel';
+import { AskCitation, AskMode, AskTurn, InlineRun, RichBlock, parseRichBlocks } from '../v2/AskModel';
 
 // 归知 2.0 AI 问答半模态面板（M3）：支持全库问答与围绕本文提问，点击引用标签可直达对应知识条目。
 @Component
@@ -56,6 +56,36 @@ export struct AskSheet {
         if (this.copiedId === turn.id) this.copiedId = '';
       }, 1800);
     } catch {}
+  }
+
+  @Builder
+  private RichAnswer(answer: string) {
+    Column({ space: 6 }) {
+      ForEach(parseRichBlocks(answer), (block: RichBlock, idx: number) => {
+        Text() {
+          if (block.prefix) {
+            Span(block.prefix).fontWeight(FontWeight.Medium).fontColor(this.palette.accent)
+          }
+          ForEach(block.runs, (run: InlineRun, rIdx: number) => {
+            if (run.kind === 'bold') {
+              Span(run.text).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+            } else if (run.kind === 'code') {
+              Span(` ${run.text} `).fontFamily('monospace').fontSize(13).fontColor(this.palette.accent)
+            } else if (run.kind === 'cite') {
+              Span(run.text).fontWeight(FontWeight.Medium).fontSize(13).fontColor(this.palette.accent)
+            } else {
+              Span(run.text)
+            }
+          }, (_run: InlineRun, rIdx: number): string => `${idx}_${rIdx}`)
+        }
+          .fontSize(block.kind === 'heading' ? 16 : 15)
+          .fontWeight(block.kind === 'heading' ? FontWeight.Bold : FontWeight.Normal)
+          .lineHeight(block.kind === 'heading' ? 24 : 23)
+          .fontColor($r('app.color.text_primary'))
+          .copyOption(CopyOptions.LocalDevice)
+          .width('100%')
+      }, (_block: RichBlock, idx: number): string => `blk_${idx}`)
+    }.width('100%')
   }
 
   build() {
@@ -124,9 +154,11 @@ export struct AskSheet {
                     Text(turn.error).fontSize(13).lineHeight(20).fontColor($r('app.color.error'))
                       .copyOption(CopyOptions.LocalDevice).width('100%')
                   } else {
-                    Text(turn.answer || '（未返回文本内容）')
-                      .fontSize(15).lineHeight(23).fontColor($r('app.color.text_primary'))
-                      .copyOption(CopyOptions.LocalDevice).width('100%')
+                    if (turn.answer) {
+                      this.RichAnswer(turn.answer)
+                    } else {
+                      Text('（未返回文本内容）').fontSize(14).fontColor($r('app.color.text_secondary')).width('100%')
+                    }
 
                     if (turn.warnings.length > 0) {
                       Text(turn.warnings.join('；')).fontSize(12).lineHeight(18)

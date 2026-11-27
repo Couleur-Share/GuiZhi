@@ -125,6 +125,21 @@ test('M2 端到端控制逻辑: Index.ets 直连服务端、同步、编辑批�
         warnings: [],
         citations: [{ ordinal: 1, kind: 'item', id: 'k1', title: '已同步条目', snippet: '摘录' }]
       };
+    },
+    listImports: async function () {
+      calls.push(['listImports']);
+      return {
+        entries: [{ id: 'imp-1', displayName: '测试采集', status: 'failed', error: '超时', createdAt: 10, updatedAt: 20 }],
+        active: [],
+        total: 1
+      };
+    },
+    retryImport: async function (id) {
+      calls.push(['retryImport', id]);
+    },
+    fetchThemedReadingHtml: async function (id) {
+      calls.push(['fetchThemedReadingHtml', id]);
+      return { success: true, document: '<h1>AI阅读页</h1>', stale: false };
     }
   };
 
@@ -150,6 +165,7 @@ test('M2 端到端控制逻辑: Index.ets 直连服务端、同步、编辑批�
   ui.runtime = fakeRuntime;
   ui.ready = true;
   ui.animate = fn => fn();
+  ui.tabsController = { changeIndex: () => {} };
 
   // 1. 手动连接并自动同步
   await ui.connectManual('https://guizhi.couleurapp.com', 'gzt_validtoken123456', 'Mate80');
@@ -194,6 +210,23 @@ test('M2 端到端控制逻辑: Index.ets 直连服务端、同步、编辑批�
   ui.openCitation(ui.askTurns[0].citations[0]);
   assert.equal(ui.showAsk, false);
   assert.equal(ui.activeItem.id, 'k1');
+
+  // 4c. Wiki 引用直达详情与系统返回键先退回列表
+  ui.activeItem = null;
+  ui.openCitation({ ordinal: 2, kind: 'wiki', id: 'w1', title: 'Wiki1', snippet: '' });
+  assert.equal(ui.activeWikiPage.id, 'w1');
+  assert.equal(ui.barHidden(), true);
+  assert.equal(ui.onBackPress(), true);
+  assert.equal(ui.activeWikiPage, null);
+
+  // 4d. 服务端处理队列读取与失败重试
+  await ui.refreshImports();
+  assert.equal(ui.importTasks.length, 1);
+  await ui.retryImportTask('imp-1');
+  assert.equal(calls.some(c => c[0] === 'retryImport' && c[1] === 'imp-1'), true);
+  const themed = await ui.fetchThemedReading('k1');
+  assert.equal(themed.success, true);
+
   ui.openClientCapture('https://mp.weixin.qq.com/s/demo', '批注', '');
   await ui.handleClientPayloadSubmit({
     url: 'https://mp.weixin.qq.com/s/demo', platform: 'wechat', html: '<p>hi</p>', ssrJson: '',

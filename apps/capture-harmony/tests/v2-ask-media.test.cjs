@@ -99,3 +99,71 @@ test('M3: ServerClient.ask 调用 POST /api/ask 并透传 Bearer 鉴权', async 
   assert.equal(seen[0].opts.header['Authorization'], 'Bearer gzt_testtoken12345678');
   assert.equal(seen[0].opts.maxRedirects, 0);
 });
+
+test('M3 打磨: parseInlineRuns 与 parseRichBlocks 消除原始 Markdown 符号并高亮加粗/代码/引用', () => {
+  const blocks = askModel.parseRichBlocks(
+    '## 核心结论\n1. **需求**：为 `Hermes` 增加长期记忆 [1]\n- 普通要点\n\n纯段落说明 [2]'
+  );
+  assert.equal(blocks.length, 4);
+  assert.equal(blocks[0].kind, 'heading');
+  assert.equal(blocks[0].runs[0].text, '核心结论');
+  assert.equal(blocks[1].kind, 'bullet');
+  assert.equal(blocks[1].prefix, '1. ');
+  const kinds = Array.from(blocks[1].runs).map((r) => r.kind);
+  assert.deepEqual(kinds, ['bold', 'text', 'code', 'text', 'cite']);
+  assert.equal(blocks[1].runs[0].text, '需求');
+  assert.equal(blocks[1].runs[2].text, 'Hermes');
+  assert.equal(blocks[1].runs[4].text, '[1]');
+  assert.equal(blocks[2].prefix, '• ');
+  assert.equal(blocks[3].kind, 'paragraph');
+  assert.equal(askModel.importStatusLabel('processing', 'extract'), '处理中 · extract');
+  assert.equal(askModel.importStatusLabel('failed'), '采集失败');
+});
+
+test('M3 打磨: ReaderHtml 支持 system 自动深色模式、Wiki 词条胶囊与 AI 阅读页 v3 拼装', () => {
+  const reader = load('v2/ReaderHtml.ts', {
+    './SyncModel': load('v2/SyncModel.ts'),
+    './AskModel': askModel
+  });
+  const opts = new reader.ReaderThemeOptions();
+  opts.themeMode = 'system';
+  opts.serverOrigin = 'https://guizhi.couleurapp.com';
+  const html = reader.renderItemReaderHtml(
+    { id: '1', title: '测试', content: '正文参见 [[精酿啤酒]]', summary: '', transcript: '', userNote: '', sourceOrigin: 'manual', tagIds: [] },
+    '默认',
+    [],
+    opts
+  );
+  assert.match(html, /name="color-scheme" content="light dark"/);
+  assert.match(html, /@media \(prefers-color-scheme: dark\)/);
+  assert.match(html, /class="gz-wikilink">精酿啤酒<\/span>/);
+  const themed = reader.prepareThemedReadingHtml(
+    '<img src="local-image://diagram_1.png">',
+    'https://guizhi.couleurapp.com/'
+  );
+  assert.equal(themed, '<img src="https://guizhi.couleurapp.com/api/media/images/diagram_1.png">');
+
+  // v3 AI 阅读页：从 page.design.html / css / assets 组装静态无脚本安全 HTML
+  const v3Res = new askModel.ThemedReadingResponse();
+  v3Res.success = true;
+  v3Res.page = new askModel.ThemedReadingPage();
+  v3Res.page.id = 'v3-1';
+  v3Res.page.formatVersion = 3;
+  v3Res.page.design = new askModel.ThemedReadingDesign();
+  v3Res.page.design.css = '.hero{color:navy;}';
+  v3Res.page.design.html = '<main><h1 class="hero">标题</h1><img data-theme-asset="img-1" alt="结构图"><div hidden>折叠内容</div><script>alert(1)</script></main>';
+  const asset = new askModel.ThemedReadingAsset();
+  asset.id = 'img-1';
+  asset.status = 'ready';
+  asset.fileName = 'abc_01.png';
+  asset.alt = '结构图';
+  v3Res.page.assets = [asset];
+
+  assert.equal(askModel.hasThemedReadingContent(v3Res), true);
+  const v3Html = reader.renderThemedReadingDocument(v3Res, opts);
+  assert.match(v3Html, /Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: https:\/\/guizhi\.couleurapp\.com;"/);
+  assert.match(v3Html, /src="https:\/\/guizhi\.couleurapp\.com\/api\/media\/images\/abc_01\.png"/);
+  assert.doesNotMatch(v3Html, /<script/i);
+  assert.doesNotMatch(v3Html, /\shidden[\s>]/i);
+  assert.match(v3Html, /\.hero\{color:navy;\}/);
+});

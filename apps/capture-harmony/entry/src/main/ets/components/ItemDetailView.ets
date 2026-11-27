@@ -9,15 +9,19 @@ import {
   sourceTierLabel,
   sourceTierOf
 } from '../v2/SyncModel';
-import { ReaderThemeOptions, renderItemReaderHtml } from '../v2/ReaderHtml';
+import { ThemedReadingResponse, hasThemedReadingContent } from '../v2/AskModel';
+import { ReaderThemeOptions, renderItemReaderHtml, renderThemedReadingDocument } from '../v2/ReaderHtml';
 import { ArkWebReader } from './ArkWebReader';
 import { SecondaryAction } from './Actions';
 
-// 知识库条目详情页（M2-3）：原生顶部栏 + 个人批注（user_note）编辑卡 + 内嵌 ArkWeb 正文渲染。
+// 知识库条目详情页（M2-3 / M3 打磨）：
+// 1. 原生顶部操作栏（围绕本文 AI 提问 / 收藏 / 合集 / 原文链接）
+// 2. 紧凑可折叠「个人批注」条（未展开仅占单行，释放正文阅读空间）
+// 3. 「原文 / AI 阅读页」切换，复用单个 ArkWebReader 实例避免重建 Web 内核
 @Component
 export struct ItemDetailView {
   @Consume('capturePalette') palette: ThemePalette;
-  @Prop item: SyncItem;
+  @Prop @Watch('onItemChanged') item: SyncItem;
   @Prop collections: SyncCollection[] = [];
   @Prop tags: SyncTag[] = [];
   @Prop serverOrigin: string = '';
@@ -26,16 +30,41 @@ export struct ItemDetailView {
   @Prop saving: boolean = false;
   @Prop settings: AppPreferences = new AppPreferences();
 
+  @State noteExpanded: boolean = false;
   @State editingNote: boolean = false;
   @State noteDraft: string = '';
   @State localNotice: string = '';
+  @State viewMode: string = 'body'; // body | themed
+  @State themedLoading: boolean = false;
+  @State themedHtml: string = '';
+  @State themedNotice: string = '';
+  private lastItemId: string = '';
 
   onBack: () => void = () => {};
   onUpdate: (id: string, patch: ItemUpdatePatch) => Promise<void> = async () => {};
   onAskArticle: () => void = () => {};
+  onFetchThemed: (itemId: string) => Promise<ThemedReadingResponse> = async () => new ThemedReadingResponse();
 
   aboutToAppear(): void {
-    this.noteDraft = this.item.userNote || '';
+    this.resetForItem();
+  }
+
+  private onItemChanged(): void {
+    if (this.item && this.item.id !== this.lastItemId) {
+      this.resetForItem();
+    }
+  }
+
+  private resetForItem(): void {
+    this.lastItemId = this.item ? this.item.id : '';
+    this.noteDraft = this.item ? (this.item.userNote || '') : '';
+    this.editingNote = false;
+    this.noteExpanded = false;
+    this.localNotice = '';
+    this.viewMode = 'body';
+    this.themedLoading = false;
+    this.themedHtml = '';
+    this.themedNotice = '';
   }
 
   private collectionName(): string {
@@ -58,11 +87,50 @@ export struct ItemDetailView {
   }
 
   private readerHtml(): string {
+    if (this.viewMode === 'themed' && this.themedHtml) {
+      return this.themedHtml;
+    }
     const opts = new ReaderThemeOptions();
+    opts.themeMode = this.settings.theme || 'system';
     opts.dark = this.settings.theme === 'dark';
     opts.accentHex = '#2563EB';
     opts.serverOrigin = this.serverOrigin;
     return renderItemReaderHtml(this.item, this.collectionName(), this.tagNames(), opts);
+  }
+
+  private async switchToThemed(): Promise<void> {
+    if (this.viewMode === 'themed') return;
+    if (this.themedHtml) {
+      this.viewMode = 'themed';
+      this.themedNotice = '';
+      return;
+    }
+    if (!this.connected) {
+      this.themedNotice = '离线状态仅支持阅读已同步的正文';
+      return;
+    }
+    this.themedLoading = true;
+    this.themedNotice = '';
+    try {
+      const res = await this.onFetchThemed(this.item.id);
+      if (hasThemedReadingContent(res)) {
+        const opts = new ReaderThemeOptions();
+        opts.themeMode = this.settings.theme || 'system';
+        opts.dark = this.settings.theme === 'dark';
+        opts.accentHex = '#2563EB';
+        opts.serverOrigin = this.serverOrigin;
+        this.themedHtml = renderThemedReadingDocument(res, opts);
+        this.viewMode = 'themed';
+      } else if (res && res.error) {
+        this.themedNotice = res.error;
+      } else {
+        this.themedNotice = '该条目尚未生成 AI 阅读页，可在 Web 端生成后同步阅读';
+      }
+    } catch (err) {
+      this.themedNotice = (err as Error).message || '读取 AI 阅读页失败';
+    } finally {
+      this.themedLoading = false;
+    }
   }
 
   private async saveNote(): Promise<void> {
@@ -70,6 +138,7 @@ export struct ItemDetailView {
     try {
       await this.onUpdate(this.item.id, { userNote: this.noteDraft.trim() });
       this.editingNote = false;
+      this.noteExpanded = false;
       this.localNotice = '个人批注已保存并同步';
     } catch (err) {
       this.localNotice = (err as Error).message || '保存批注失败';
@@ -155,56 +224,106 @@ export struct ItemDetailView {
           }.width(40).height(40).backgroundColor($r('app.color.surface')).accessibilityText('打开原文链接')
             .onClick(() => { this.openSource(); })
         }
-      }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 8 })
+      }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 6 })
 
-      // 个人批注（user_note）原生快捷编辑区
-      Column({ space: 8 }) {
-        Row() {
-          Text('个人批注 · T1 高权重信源').fontSize(12).fontWeight(FontWeight.Medium).fontColor(this.palette.accent).layoutWeight(1)
-          if (this.connected) {
-            Button(this.editingNote ? '取消' : (this.item.userNote ? '编辑' : '添加批注'))
-              .height(30).fontSize(12).backgroundColor(Color.Transparent).fontColor(this.palette.accent)
-              .onClick(() => {
-                if (this.editingNote) {
-                  this.noteDraft = this.item.userNote || '';
-                  this.editingNote = false;
-                } else {
-                  this.noteDraft = this.item.userNote || '';
-                  this.editingNote = true;
-                }
-              })
-          }
-        }.width('100%')
+      // 紧凑阅读工具条：左侧个人批注胶囊 + 右侧「正文 / AI 阅读」切换
+      Row({ space: 8 }) {
+        Button({ type: ButtonType.Normal }) {
+          Row({ space: 6 }) {
+            SymbolGlyph($r('sys.symbol.square_and_pencil')).fontSize(14).fontColor([this.palette.accent])
+            Text(this.item.userNote && this.item.userNote.trim()
+              ? `批注：${this.item.userNote.trim()}`
+              : '记录个人批注（升为 T1）')
+              .fontSize(12)
+              .fontColor(this.item.userNote && this.item.userNote.trim()
+                ? $r('app.color.text_primary')
+                : $r('app.color.text_secondary'))
+              .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
+          }.width('100%')
+        }.layoutWeight(1).height(34).padding({ left: 12, right: 10 }).borderRadius(12)
+          .backgroundColor($r('app.color.surface'))
+          .onClick(() => {
+            if (this.noteExpanded) {
+              this.noteExpanded = false;
+              this.editingNote = false;
+            } else {
+              this.noteDraft = this.item.userNote || '';
+              this.noteExpanded = true;
+              if (this.connected && !(this.item.userNote && this.item.userNote.trim())) {
+                this.editingNote = true;
+              }
+            }
+          })
 
-        if (this.editingNote) {
-          TextArea({ placeholder: '记录你的结论、判断或复盘要点（检索与 AI 问答优先采用）', text: this.noteDraft })
-            .height(92).fontSize(14).borderRadius(10)
-            .backgroundColor($r('app.color.surface_muted')).fontColor($r('app.color.text_primary'))
-            .onChange((val: string) => { this.noteDraft = val; })
-          Row({ space: 8 }) {
+        if (this.connected) {
+          Row({ space: 2 }) {
+            Button('正文', { type: ButtonType.Normal })
+              .height(30).padding({ left: 10, right: 10 }).fontSize(12).borderRadius(10)
+              .backgroundColor(this.viewMode === 'body' ? this.palette.accent : Color.Transparent)
+              .fontColor(this.viewMode === 'body' ? Color.White : $r('app.color.text_secondary'))
+              .onClick(() => { this.viewMode = 'body'; this.themedNotice = ''; })
+            Button(this.themedLoading ? '加载…' : 'AI 阅读', { type: ButtonType.Normal })
+              .height(30).padding({ left: 10, right: 10 }).fontSize(12).borderRadius(10)
+              .backgroundColor(this.viewMode === 'themed' ? this.palette.accent : Color.Transparent)
+              .fontColor(this.viewMode === 'themed' ? Color.White : $r('app.color.text_secondary'))
+              .enabled(!this.themedLoading)
+              .onClick(() => { this.switchToThemed(); })
+          }.padding(2).backgroundColor($r('app.color.surface')).borderRadius(12)
+        }
+      }.width('100%').padding({ left: 12, right: 12, bottom: 6 })
+
+      // 展开后的个人批注编辑器（折叠时完全不占阅读空间）
+      if (this.noteExpanded) {
+        Column({ space: 8 }) {
+          Row() {
+            Text('个人批注 · T1 高权重信源').fontSize(12).fontWeight(FontWeight.Medium).fontColor(this.palette.accent).layoutWeight(1)
+            if (this.connected) {
+              Button(this.editingNote ? '取消' : '编辑')
+                .height(28).fontSize(12).backgroundColor(Color.Transparent).fontColor(this.palette.accent)
+                .onClick(() => {
+                  this.noteDraft = this.item.userNote || '';
+                  this.editingNote = !this.editingNote;
+                })
+            }
+            Button('收起').height(28).fontSize(12).backgroundColor(Color.Transparent)
+              .fontColor($r('app.color.text_secondary'))
+              .onClick(() => { this.noteExpanded = false; this.editingNote = false; })
+          }.width('100%')
+
+          if (this.editingNote) {
+            TextArea({ placeholder: '记录你的结论、判断或复盘要点（检索与 AI 问答优先采用）', text: this.noteDraft })
+              .height(92).fontSize(14).borderRadius(10)
+              .backgroundColor($r('app.color.surface_muted')).fontColor($r('app.color.text_primary'))
+              .onChange((val: string) => { this.noteDraft = val; })
             SecondaryAction({
               label: this.saving ? '正在保存…' : '保存批注',
               active: !this.saving,
               settings: this.settings,
               onAction: () => { this.saveNote(); }
             })
-          }.width('100%')
-        } else if (this.item.userNote && this.item.userNote.trim()) {
-          Text(this.item.userNote).fontSize(13).lineHeight(20).fontColor($r('app.color.text_primary'))
-            .maxLines(4).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
-        } else {
-          Text('尚未填写个人批注。补充几句自己的结论可将条目升为 T1 个人真知。')
-            .fontSize(12).fontColor($r('app.color.text_tertiary')).width('100%')
-        }
+          } else if (this.item.userNote && this.item.userNote.trim()) {
+            Text(this.item.userNote).fontSize(13).lineHeight(20).fontColor($r('app.color.text_primary'))
+              .copyOption(CopyOptions.LocalDevice).width('100%')
+          } else {
+            Text('尚未填写个人批注。连接服务端后可补充自己的结论并升为 T1 个人真知。')
+              .fontSize(12).fontColor($r('app.color.text_tertiary')).width('100%')
+          }
+        }.padding({ left: 14, right: 14, top: 10, bottom: 10 }).margin({ left: 12, right: 12, bottom: 6 })
+          .backgroundColor($r('app.color.surface')).borderRadius(14)
+      }
 
-        if (this.localNotice) {
-          Text(this.localNotice).fontSize(12).fontColor(this.palette.accent).width('100%')
-        }
-      }.padding({ left: 16, right: 16, top: 10, bottom: 10 }).margin({ left: 12, right: 12, bottom: 8 })
-        .backgroundColor($r('app.color.surface')).borderRadius(14)
+      if (this.localNotice || this.themedNotice) {
+        Text(this.themedNotice || this.localNotice).fontSize(12).fontColor(this.palette.accent)
+          .padding({ left: 16, right: 16, bottom: 6 }).width('100%')
+      }
 
-      // 内嵌 ArkWeb 阅读器（支持鉴权图片加载与离线本地缓存）
-      ArkWebReader({ html: this.readerHtml(), baseUrl: this.serverOrigin, authToken: this.authToken })
+      // 复用单个 ArkWebReader 实例渲染正文或 AI 重构阅读页 v3（支持系统深色模式与鉴权离线图片）
+      ArkWebReader({
+        html: this.readerHtml(),
+        baseUrl: this.serverOrigin,
+        authToken: this.authToken,
+        themeMode: this.settings.theme
+      })
     }.width('100%').height('100%').backgroundColor($r('app.color.page_background'))
   }
 }

@@ -34,7 +34,7 @@ import { SendingEntry, sendingBegin, sendingEnd, sendingFind, sendingTick } from
 import { ServerConnection, normalizeServerOrigin, parseServerPairingCode, validateBearerToken } from '../v2/ServerProtocol';
 import { SyncCollection, SyncItem, SyncTag, SyncWikiPage } from '../v2/SyncModel';
 import { ClientPayloadRequest } from '../v2/ClientCaptureRouter';
-import { AskCitation, AskMode, AskTurn } from '../v2/AskModel';
+import { AskCitation, AskMode, AskTurn, ServerImportTask, ThemedReadingResponse } from '../v2/AskModel';
 
 @Entry
 @Component
@@ -58,7 +58,11 @@ struct Index {
   @State tags: SyncTag[] = [];
   @State wikiPages: SyncWikiPage[] = [];
   @State activeItem: SyncItem | null = null;
+  @State activeWikiPage: SyncWikiPage | null = null;
   @State itemSaving: boolean = false;
+  @State importTasks: ServerImportTask[] = [];
+  @State importsLoading: boolean = false;
+  @State importsError: string = '';
 
   // 收集与草稿状态
   @State input: string = '';
@@ -162,6 +166,10 @@ struct Index {
   onBackPress(): boolean {
     if (this.activeItem !== null) {
       this.activeItem = null;
+      return true;
+    }
+    if (this.activeWikiPage !== null) {
+      this.activeWikiPage = null;
       return true;
     }
     if (this.selecting) {
@@ -412,6 +420,7 @@ struct Index {
     this.runtime.mediaCache?.clear();
     this.runtime.snapshot = this.runtime.cache.load();
     this.activeItem = null;
+    this.activeWikiPage = null;
     this.applyRuntimeState();
     this.notice = '本机离线缓存（含图片）已清空';
   }
@@ -510,6 +519,7 @@ struct Index {
       this.applyRuntimeState();
       this.notice = outcome.summary;
       hapticSuccess(this.settings);
+      this.refreshImports().catch(() => {});
       return true;
     } catch (err) {
       const msg = (err as Error).message || '发送失败，草稿已保留';
@@ -635,7 +645,41 @@ struct Index {
       this.activeItem = null;
       this.selectedTab = 2;
       this.tabsController.changeIndex(2);
+      const foundWiki = this.wikiPages.find((p: SyncWikiPage): boolean => p.id === cite.id) || null;
+      this.activeWikiPage = foundWiki;
     }
+  }
+
+  private async refreshImports(): Promise<void> {
+    if (!this.runtime || !this.connected || this.importsLoading) return;
+    this.importsLoading = true;
+    this.importsError = '';
+    try {
+      const page = await this.runtime.listImports(8);
+      this.importTasks = page && page.entries ? page.entries.slice() : [];
+    } catch (err) {
+      this.importsError = (err as Error).message || '读取服务端处理队列失败';
+    } finally {
+      this.importsLoading = false;
+    }
+  }
+
+  private async retryImportTask(taskId: string): Promise<void> {
+    if (!this.runtime || !this.connected || !taskId) return;
+    try {
+      await this.runtime.retryImport(taskId);
+      this.notice = '已重新提交到服务端处理队列';
+      await this.refreshImports();
+    } catch (err) {
+      this.error = (err as Error).message || '重试任务失败';
+    }
+  }
+
+  private async fetchThemedReading(itemId: string): Promise<ThemedReadingResponse> {
+    if (!this.runtime || !this.connected) {
+      throw new Error('请先连接归知服务端');
+    }
+    return this.runtime.fetchThemedReadingHtml(itemId);
   }
 
   private openClientCapture(url: string, note: string, draftId: string): void {
@@ -766,7 +810,7 @@ struct Index {
   }
 
   private barHidden(): boolean {
-    return this.keyboardVisible || this.settingsDetail || this.selecting || this.activeItem !== null;
+    return this.keyboardVisible || this.settingsDetail || this.selecting || this.activeItem !== null || this.activeWikiPage !== null;
   }
 
   private contentEndOffset(): number {
@@ -891,10 +935,11 @@ struct Index {
                 settings: this.settings,
                 onBack: () => { this.activeItem = null; },
                 onUpdate: (id: string, patch: ItemUpdatePatch) => this.updateItemFromDetail(id, patch),
-                onAskArticle: () => { if (this.activeItem) this.openArticleAsk(this.activeItem); }
+                onAskArticle: () => { if (this.activeItem) this.openArticleAsk(this.activeItem); },
+                onFetchThemed: (id: string) => this.fetchThemedReading(id)
               })
       } else {
-        if (this.selectedTab !== 3) {
+        if (this.selectedTab !== 3 && this.activeWikiPage === null) {
           PageHeader({
             tab: this.selectedTab,
             settings: this.settings,
@@ -974,20 +1019,28 @@ struct Index {
                   onDelete: (draft: Draft) => { this.requestDelete([draft]); },
                   onEnterSelect: (draft: Draft) => { this.enterSelection(draft.requestId); },
                   onToggleSelect: (draft: Draft) => { this.toggleSelection(draft.requestId); },
-                  onConnect: () => { this.openConnectSheet(); }
+                  onConnect: () => { this.openConnectSheet(); },
+                  importTasks: this.importTasks,
+                  importsLoading: this.importsLoading,
+                  importsError: this.importsError,
+                  onRefreshImports: () => { this.refreshImports(); },
+                  onRetryImport: (taskId: string) => { this.retryImportTask(taskId); },
+                  onSyncAfterImport: () => { this.syncLibrary(false); }
                 })
               }.tabBar(this.tabStyle($r('sys.symbol.inbox'), $r('sys.symbol.inbox_fill'), '收集'))
 
               TabContent() {
                 WikiTab({
                   pages: this.wikiPages,
+                  activePage: this.activeWikiPage,
                   connected: this.connected,
                   serverOrigin: this.origin,
                   authToken: this.authToken,
                   endOffset: this.contentEndOffset(),
                   settings: this.settings,
                   onSync: () => this.syncLibrary(false),
-                  onOpenConnect: () => { this.openConnectSheet(); }
+                  onOpenConnect: () => { this.openConnectSheet(); },
+                  onSelectPage: (page: SyncWikiPage | null) => { this.activeWikiPage = page; }
                 })
               }.tabBar(this.tabStyle($r('sys.symbol.doc_text'), $r('sys.symbol.doc_text'), 'Wiki'))
 
@@ -1016,6 +1069,9 @@ struct Index {
               .onChange((index: number) => {
                 this.exitSelection();
                 this.selectedTab = index;
+                if (index === 1 && this.connected) {
+                  this.refreshImports().catch(() => {});
+                }
               })
           } else {
             Column() {

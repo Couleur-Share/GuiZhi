@@ -25,7 +25,8 @@ services:
       - "127.0.0.1:8790:8790"
     volumes:
       - guizhi-data:/data
-      # - ./web-dist:/app/web:ro      # Web 端构建产物（pnpm 构建后的 dist 目录）
+      # - ./web-dist:/app/web:ro                              # Web 端构建产物（pnpm 构建后的 dist 目录）
+      # - ./reading_libraries.json:/app/reading_libraries.json:ro  # AI 阅读页渲染组件库（pnpm --filter @guizhi/desktop-go gen 生成）
     read_only: true
     tmpfs:
       - /tmp

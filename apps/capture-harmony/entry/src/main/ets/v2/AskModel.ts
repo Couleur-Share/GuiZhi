@@ -1,6 +1,18 @@
-// 归知 2.0 移动端 AI 问答模型与受控媒体路径解析（M3，纯 TS，零 @kit.* 依赖，供 ArkTS 与 Node 单测共用）。
+// 归知 2.0 移动端 AI 问答模型、富文本行内解析、导入任务与媒体路径校验（M3，纯 TS，零 @kit.* 依赖）。
 
 export type AskMode = 'knowledge' | 'article';
+export type InlineRunKind = 'text' | 'bold' | 'code' | 'cite';
+
+export class InlineRun {
+  kind: InlineRunKind = 'text';
+  text: string = '';
+}
+
+export class RichBlock {
+  kind: string = 'paragraph'; // heading | bullet | paragraph
+  prefix: string = '';
+  runs: InlineRun[] = [];
+}
 
 export class AskCitation {
   ordinal: number = 0;
@@ -44,6 +56,67 @@ export class AskTurn {
   citations: AskCitation[] = [];
 }
 
+export class ServerImportTask {
+  id: string = '';
+  sourceKind: string = '';
+  sourceInput: string = '';
+  displayName: string = '';
+  status: string = ''; // pending | processing | completed | failed | canceled | duplicate
+  stage: string = '';
+  error: string = '';
+  warning: string = '';
+  resultItemId: string = '';
+  createdAt: number = 0;
+  updatedAt: number = 0;
+}
+
+export class ServerImportPage {
+  entries: ServerImportTask[] = [];
+  active: ServerImportTask[] = [];
+  total: number = 0;
+}
+
+export class ThemedReadingAsset {
+  id: string = '';
+  fileName: string = '';
+  status: string = '';
+  alt: string = '';
+}
+
+export class ThemedReadingDesign {
+  direction: string = '';
+  html: string = '';
+  css: string = '';
+  assets: ThemedReadingAsset[] = [];
+}
+
+export class ThemedReadingPage {
+  id: string = '';
+  itemId: string = '';
+  sourceKind: string = '';
+  formatVersion: number = 0;
+  design: ThemedReadingDesign | null = null;
+  assets: ThemedReadingAsset[] = [];
+}
+
+export class ThemedReadingResponse {
+  success: boolean = false;
+  error: string = '';
+  document: string = '';
+  page: ThemedReadingPage | null = null;
+  stale: boolean = false;
+}
+
+// 判断服务端 themedReading:get 响应是否包含可渲染内容（兼容 v1/v2 整页 document 与 v3 page.design.html）
+export function hasThemedReadingContent(res: ThemedReadingResponse | null | undefined): boolean {
+  if (!res) return false;
+  if (res.document && res.document.trim().length > 0) return true;
+  if (res.page && res.page.design && res.page.design.html && res.page.design.html.trim().length > 0) {
+    return true;
+  }
+  return false;
+}
+
 export class MediaPathInfo {
   kind: string = ''; // images | videos
   name: string = '';
@@ -83,6 +156,97 @@ export function guessMimeType(name: string): string {
   if (lower.endsWith('.mp4')) return 'video/mp4';
   if (lower.endsWith('.webm')) return 'video/webm';
   return 'application/octet-stream';
+}
+
+// 解析 AI 回答中的行内加粗（**text**）、行内代码（`code`）与引用角标（[1]），避免原生 Text 裸露 Markdown 符号。
+export function parseInlineRuns(raw: string): InlineRun[] {
+  const out: InlineRun[] = [];
+  if (!raw) return out;
+  const re = /(\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,2})\])/g;
+  let last = 0;
+  let m: RegExpExecArray | null = re.exec(raw);
+  while (m !== null) {
+    if (m.index > last) {
+      const plain = new InlineRun();
+      plain.kind = 'text';
+      plain.text = raw.slice(last, m.index);
+      out.push(plain);
+    }
+    const token = new InlineRun();
+    if (m[2] !== undefined) {
+      token.kind = 'bold';
+      token.text = m[2];
+    } else if (m[3] !== undefined) {
+      token.kind = 'code';
+      token.text = m[3];
+    } else {
+      token.kind = 'cite';
+      token.text = `[${m[4]}]`;
+    }
+    out.push(token);
+    last = m.index + m[0].length;
+    m = re.exec(raw);
+  }
+  if (last < raw.length) {
+    const tail = new InlineRun();
+    tail.kind = 'text';
+    tail.text = raw.slice(last);
+    out.push(tail);
+  }
+  return out;
+}
+
+// 将 Markdown 回答切分为标题、列表项与普通段落，供 ArkUI 原生 Text + Span 渲染。
+export function parseRichBlocks(markdown: string): RichBlock[] {
+  const lines = (markdown || '').replace(/\r\n/g, '\n').split('\n');
+  const blocks: RichBlock[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) continue;
+    const hMatch = /^#{1,6}\s+(.+)$/.exec(trimmed);
+    if (hMatch) {
+      const b = new RichBlock();
+      b.kind = 'heading';
+      b.runs = parseInlineRuns(hMatch[1]);
+      blocks.push(b);
+      continue;
+    }
+    const ulMatch = /^[-*+]\s+(.+)$/.exec(trimmed);
+    if (ulMatch) {
+      const b = new RichBlock();
+      b.kind = 'bullet';
+      b.prefix = '• ';
+      b.runs = parseInlineRuns(ulMatch[1]);
+      blocks.push(b);
+      continue;
+    }
+    const olMatch = /^(\d+\.)\s+(.+)$/.exec(trimmed);
+    if (olMatch) {
+      const b = new RichBlock();
+      b.kind = 'bullet';
+      b.prefix = `${olMatch[1]} `;
+      b.runs = parseInlineRuns(olMatch[2]);
+      blocks.push(b);
+      continue;
+    }
+    const b = new RichBlock();
+    b.kind = 'paragraph';
+    b.runs = parseInlineRuns(trimmed);
+    blocks.push(b);
+  }
+  return blocks;
+}
+
+export function importStatusLabel(status: string, stage: string = ''): string {
+  switch (status) {
+    case 'pending': return '排队等待中';
+    case 'processing': return stage ? `处理中 · ${stage}` : '服务端处理中';
+    case 'completed': return '已入库';
+    case 'duplicate': return '已存在（去重）';
+    case 'failed': return '采集失败';
+    case 'canceled': return '已取消';
+    default: return status || '未知状态';
+  }
 }
 
 // 组装 /api/ask 请求体：仅携带最近 8 轮已完成对话，过滤空值与失败轮次。

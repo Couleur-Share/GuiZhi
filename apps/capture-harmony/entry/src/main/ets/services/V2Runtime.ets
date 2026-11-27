@@ -19,7 +19,15 @@ import {
   applyWikiPage
 } from '../v2/SyncModel';
 import { ClientPayloadRequest, splitMixedInput } from '../v2/ClientCaptureRouter';
-import { AskMode, AskResponse, AskTurn, buildAskRequestBody } from '../v2/AskModel';
+import {
+  AskMode,
+  AskResponse,
+  AskTurn,
+  ServerImportPage,
+  ThemedReadingResponse,
+  buildAskRequestBody,
+  hasThemedReadingContent
+} from '../v2/AskModel';
 
 export class SyncProgress {
   itemsSynced: number = 0;
@@ -206,6 +214,30 @@ export class V2Runtime {
     if (!this.client) throw new Error('请先连接归知服务端');
     const body = buildAskRequestBody(mode, question, itemId, turns);
     return this.client.ask(body);
+  }
+
+  async listImports(pageSize: number = 8): Promise<ServerImportPage> {
+    if (!this.client) throw new Error('请先连接归知服务端');
+    return this.client.listImports(pageSize);
+  }
+
+  async retryImport(taskId: string): Promise<void> {
+    if (!this.client) throw new Error('请先连接归知服务端');
+    await this.client.retryImport(taskId);
+  }
+
+  // 按需读取已生成的 AI 重构阅读页（兼容 v1/v2 document 与 v3 page.design；优先正文，其次讨论总结；不触发新生成或计费）
+  async fetchThemedReadingHtml(itemId: string): Promise<ThemedReadingResponse> {
+    if (!this.client) throw new Error('请先连接归知服务端');
+    const bodyRes = await this.client.getThemedReading(itemId, 'body');
+    if (hasThemedReadingContent(bodyRes)) return bodyRes;
+    try {
+      const sumRes = await this.client.getThemedReading(itemId, 'summary');
+      if (hasThemedReadingContent(sumRes)) return sumRes;
+    } catch {
+      // 非论坛条目没有 summary 来源时忽略，回退 bodyRes
+    }
+    return bodyRes;
   }
 
   private upsertLocalItem(item: SyncItem): void {

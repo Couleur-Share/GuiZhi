@@ -9,7 +9,12 @@ import {
 } from '../v2/ServerProtocol';
 import { SyncItem, SyncItemsResponse, SyncWikiResponse } from '../v2/SyncModel';
 import { ClientPayloadRequest } from '../v2/ClientCaptureRouter';
-import { AskRequestBody, AskResponse } from '../v2/AskModel';
+import {
+  AskRequestBody,
+  AskResponse,
+  ServerImportPage,
+  ThemedReadingResponse
+} from '../v2/AskModel';
 
 interface ServerErrorBody {
   error?: string;
@@ -50,6 +55,17 @@ export interface ManualNoteInput {
   userNote?: string;
   collectionId?: string;
   sourceOrigin: string;
+}
+
+export interface ImportListQuery {
+  origin: string;
+  status: string;
+  pageSize: number;
+}
+
+export interface ThemedReadingQuery {
+  itemId: string;
+  sourceKind: string;
 }
 
 export class ServerClient {
@@ -174,5 +190,19 @@ export class ServerClient {
       JSON.stringify(body),
       120000
     );
+  }
+
+  listImports(pageSize: number = 8): Promise<ServerImportPage> {
+    const query: ImportListQuery = { origin: 'all', status: 'all', pageSize: pageSize };
+    return this.rpc<ServerImportPage>('import:list', [query]);
+  }
+
+  retryImport(taskId: string): Promise<Object> {
+    return this.rpc<Object>('import:retry', [taskId]);
+  }
+
+  getThemedReading(itemId: string, sourceKind: string = 'body'): Promise<ThemedReadingResponse> {
+    const query: ThemedReadingQuery = { itemId: itemId, sourceKind: sourceKind };
+    return this.rpc<ThemedReadingResponse>('themedReading:get', [query]);
   }
 }

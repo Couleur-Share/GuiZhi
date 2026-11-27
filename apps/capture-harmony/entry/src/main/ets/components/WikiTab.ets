@@ -8,11 +8,13 @@ import { ArkWebReader } from './ArkWebReader';
 import { EmptyState } from './EmptyState';
 import { PrimaryAction } from './Actions';
 
-// 归知 2.0 Wiki 页签（M2-2 / M2-3）：离线检索已编译 Wiki，点击使用内嵌 ArkWeb 阅读。
+// 归知 2.0 Wiki 页签（M2-2 / M2-3 / M3 打磨）：
+// 当前打开的 Wiki 页由 @Entry Index.ets 持有，确保系统侧滑返回先回列表而非直接退出应用。
 @Component
 export struct WikiTab {
   @Consume('capturePalette') palette: ThemePalette;
   @Prop pages: SyncWikiPage[] = [];
+  @Prop activePage: SyncWikiPage | null = null;
   @Prop connected: boolean = false;
   @Prop serverOrigin: string = '';
   @Prop authToken: string = '';
@@ -20,11 +22,11 @@ export struct WikiTab {
   @Prop settings: AppPreferences = new AppPreferences();
 
   @State query: string = '';
-  @State selectedPage: SyncWikiPage | null = null;
   @State shownLimit: number = 40;
 
   onSync: () => Promise<void> = async () => {};
   onOpenConnect: () => void = () => {};
+  onSelectPage: (page: SyncWikiPage | null) => void = () => {};
 
   private filteredPages(): SyncWikiPage[] {
     return searchWikiPages(this.pages, this.query);
@@ -32,6 +34,7 @@ export struct WikiTab {
 
   private wikiHtml(page: SyncWikiPage): string {
     const opts = new ReaderThemeOptions();
+    opts.themeMode = this.settings.theme || 'system';
     opts.dark = this.settings.theme === 'dark';
     opts.accentHex = '#2563EB';
     opts.serverOrigin = this.serverOrigin;
@@ -39,21 +42,26 @@ export struct WikiTab {
   }
 
   build() {
-    if (this.selectedPage !== null) {
+    if (this.activePage !== null) {
       Column({ space: 0 }) {
         Row({ space: 8 }) {
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.chevron_left')).fontSize(20).fontColor([$r('app.color.text_primary')])
           }.width(40).height(40).backgroundColor($r('app.color.surface')).accessibilityText('返回 Wiki 列表')
-            .onClick(() => { this.selectedPage = null; })
+            .onClick(() => { this.onSelectPage(null); })
           Column({ space: 2 }) {
-            Text(this.selectedPage.title).fontSize(16).fontWeight(FontWeight.Medium)
+            Text(this.activePage.title).fontSize(16).fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.text_primary')).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             Text('T2 · 编译 Wiki（离线可读）').fontSize(12).fontColor($r('app.color.text_secondary'))
           }.alignItems(HorizontalAlign.Start).layoutWeight(1)
         }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
-        ArkWebReader({ html: this.wikiHtml(this.selectedPage), baseUrl: this.serverOrigin, authToken: this.authToken })
+        ArkWebReader({
+          html: this.wikiHtml(this.activePage),
+          baseUrl: this.serverOrigin,
+          authToken: this.authToken,
+          themeMode: this.settings.theme
+        })
       }.width('100%').height('100%').backgroundColor($r('app.color.page_background'))
     } else {
       List({ space: 10 }) {
@@ -122,7 +130,7 @@ export struct WikiTab {
                 }.alignItems(HorizontalAlign.Start).width('100%').padding(16)
               }.width('100%').backgroundColor($r('app.color.surface')).borderRadius(16)
                 .clickEffect(pressFeedback(this.settings))
-                .onClick(() => { this.selectedPage = page; })
+                .onClick(() => { this.onSelectPage(page); })
             }
           }, (page: SyncWikiPage): string => `${page.id}_${page.updatedAt}`)
 

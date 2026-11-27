@@ -12,6 +12,7 @@ export struct ArkWebReader {
   @Prop @Watch('onHtmlChanged') html: string = '';
   @Prop baseUrl: string = 'https://guizhi.local/';
   @Prop authToken: string = '';
+  @Prop themeMode: string = 'system'; // system | light | dark
   @State attached: boolean = false;
   private controller: webview.WebviewController = new webview.WebviewController();
   private mediaCache: MediaCacheStore | undefined;
@@ -99,6 +100,12 @@ export struct ArkWebReader {
     return response;
   }
 
+  private resolvedDarkMode(): WebDarkMode {
+    if (this.themeMode === 'dark') return WebDarkMode.On;
+    if (this.themeMode === 'light') return WebDarkMode.Off;
+    return WebDarkMode.Auto;
+  }
+
   build() {
     Web({ src: '', controller: this.controller })
       .javaScriptAccess(false)
@@ -106,7 +113,7 @@ export struct ArkWebReader {
       .fileAccess(false)
       .geolocationAccess(false)
       .zoomAccess(true)
-      .darkMode(WebDarkMode.Auto)
+      .darkMode(this.resolvedDarkMode())
       .onControllerAttached(() => {
         this.attached = true;
         this.loadCurrentHtml();

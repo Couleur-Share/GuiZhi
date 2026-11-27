@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const { load } = require('./support.cjs');
 
 const syncModel = load('v2/SyncModel.ts');
-const readerHtml = load('v2/ReaderHtml.ts', { './SyncModel': syncModel });
+const askModel = load('v2/AskModel.ts');
+const readerHtml = load('v2/ReaderHtml.ts', { './SyncModel': syncModel, './AskModel': askModel });
 
 const {
   SyncSnapshot,

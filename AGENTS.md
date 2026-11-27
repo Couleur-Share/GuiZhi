@@ -59,6 +59,7 @@ Go 侧在 `apps/desktop-go` 下运行 `go vet ./...` 与 `go test -count=1 ./...
 - 新增功能、设置项或改动外围功能前，先读 [产品边界](docs/product-scope.md)；冻结中的功能只修安全、崩溃与数据问题。
 - 发版时读取 `.cursor/skills/guizhi-release/SKILL.md`。
 - 改 Viva 原生界面（`apps/desktop-go/viva/`、`native/`、`viva_*.go`）前，先读 [Viva 原生界面开发约定](docs/agents/viva-ui-development.md)；界面差异与偏差登记见 [Viva 原生界面对等台账](docs/agents/viva-parity-ledger.md)。
+- 改鸿蒙 NEXT 客户端（`apps/capture-harmony`）前，先读 [鸿蒙 NEXT 开发约定](apps/capture-harmony/AGENTS.md)（ArkTS 强类型与 V1 状态红线、SDK 符号静态护栏、ArkWeb 深色与图片鉴权、以及 `hvigor` + 模拟器 `hdc` 闭环）。
 - 手机收集中转服务的自托管说明见 [mobile-capture-ops.md](docs/mobile-capture-ops.md)；生产服务器的部署与升级约束属于维护者本机配置，不随仓库公开，由本机 skill `guizhi-linux-preflight` 指引。
 - `guizhi-server`（2.0 服务端）在维护者自有服务器上的运维事实以 GatewaySentry 文档站 `services/projects/guizhi.md` 为准，经 `gatewaysentry-docs-lookup` 查阅，持久变更后按 `gatewaysentry-ops-docs` 写回。
 
