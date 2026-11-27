@@ -37,6 +37,7 @@ export struct LibraryTab {
   onSync: () => Promise<void> = async () => {};
   onOpenItem: (item: SyncItem) => void = () => {};
   onOpenConnect: () => void = () => {};
+  onOpenAsk: () => void = () => {};
 
   private staleCount(): number {
     const now = Date.now();
@@ -124,19 +125,33 @@ export struct LibraryTab {
       List({ space: 10 }) {
         ListItem() {
           Column({ space: 10 }) {
-            // 搜索框
+            // 搜索框 + 全库 AI 问答入口
             Row({ space: 8 }) {
-              SymbolGlyph($r('sys.symbol.magnifyingglass')).fontSize(18).fontColor([$r('app.color.text_tertiary')])
-              TextInput({ placeholder: '搜索标题、批注、标签与正文（离线可用）', text: this.query })
-                .layoutWeight(1).height(40).fontSize(14).backgroundColor(Color.Transparent)
-                .fontColor($r('app.color.text_primary'))
-                .onChange((val: string) => { this.query = val; this.shownLimit = 40; })
-              if (this.query.length > 0) {
-                Button('清除').height(32).fontSize(12).backgroundColor(Color.Transparent)
-                  .fontColor($r('app.color.text_secondary')).onClick(() => { this.query = ''; })
+              Row({ space: 8 }) {
+                SymbolGlyph($r('sys.symbol.magnifyingglass')).fontSize(18).fontColor([$r('app.color.text_tertiary')])
+                TextInput({ placeholder: '搜索标题、批注、标签与正文（离线可用）', text: this.query })
+                  .layoutWeight(1).height(40).fontSize(14).backgroundColor(Color.Transparent)
+                  .fontColor($r('app.color.text_primary'))
+                  .onChange((val: string) => { this.query = val; this.shownLimit = 40; })
+                if (this.query.length > 0) {
+                  Button('清除').height(32).fontSize(12).backgroundColor(Color.Transparent)
+                    .fontColor($r('app.color.text_secondary')).onClick(() => { this.query = ''; })
+                }
+              }.padding({ left: 14, right: 8 }).height(46).layoutWeight(1)
+                .backgroundColor($r('app.color.surface')).borderRadius(14)
+
+              if (this.connected) {
+                Button({ type: ButtonType.Normal }) {
+                  Row({ space: 4 }) {
+                    SymbolGlyph($r('sys.symbol.message')).fontSize(16).fontColor([this.palette.accent])
+                    Text('问 AI').fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.palette.accent)
+                  }
+                }.height(46).padding({ left: 12, right: 12 }).borderRadius(14)
+                  .backgroundColor(this.palette.soft)
+                  .accessibilityText('打开全库 AI 问答')
+                  .onClick(this.onOpenAsk)
               }
-            }.padding({ left: 14, right: 8 }).height(46).width('100%')
-              .backgroundColor($r('app.color.surface')).borderRadius(14)
+            }.width('100%')
 
             // 筛选胶囊条
             Scroll() {

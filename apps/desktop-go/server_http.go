@@ -23,6 +23,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"guizhi-mygo-shell/aiflow"
 )
 
 // serverVersion 可在构建时用 -ldflags "-X main.serverVersion=..." 覆盖。
@@ -47,14 +49,15 @@ type ServerOptions struct {
 
 // HTTPServer 实现 http.Handler。
 type HTTPServer struct {
-	opts    ServerOptions
-	paths   Paths
-	auth    *authStore
-	box     *secretBox
-	hub     *eventHub
-	limiter *loginLimiter
-	mux     *http.ServeMux
-	stop    chan struct{}
+	opts       ServerOptions
+	paths      Paths
+	auth       *authStore
+	box        *secretBox
+	hub        *eventHub
+	limiter    *loginLimiter
+	askVectors *aiflow.QueryVectors
+	mux        *http.ServeMux
+	stop       chan struct{}
 }
 
 // NewHTTPServer 校验配置并装配路由；AdminToken 缺失、主密钥格式错误或依赖为空都会失败（拒绝无鉴权启动）。
@@ -74,7 +77,7 @@ func NewHTTPServer(opts ServerOptions) (*HTTPServer, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &HTTPServer{opts: opts, paths: paths, auth: auth, box: box, hub: newEventHub(), limiter: newLoginLimiter(), stop: make(chan struct{})}
+	s := &HTTPServer{opts: opts, paths: paths, auth: auth, box: box, hub: newEventHub(), limiter: newLoginLimiter(), askVectors: &aiflow.QueryVectors{}, stop: make(chan struct{})}
 	opts.Lib.setPush(s.hub.publish) // Library.push → SSE
 	opts.Bridge.handlers["app:getRuntimePaths"] = serverRuntimePathsHandler()
 	s.mux = http.NewServeMux()
@@ -115,6 +118,7 @@ func (s *HTTPServer) routes() {
 	m.Handle("POST /api/files/upload", s.authed(s.handleUpload))
 	m.Handle("POST /api/capture/client-payload", s.authed(s.handleCapturePayload))
 	m.Handle("GET /api/sync/changes", s.authed(s.handleSyncChanges))
+	m.Handle("POST /api/ask", s.authed(s.handleAsk))
 	m.HandleFunc("/mcp", s.handleMCP)
 	m.HandleFunc("/mcp/", s.handleMCP)
 	m.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { respondError(w, http.StatusNotFound, "接口不存在") })

@@ -694,6 +694,8 @@
     "backupKindPreUpdate": "升级前",
     "backupKindPreRestore": "恢复前",
     "mcp": "MCP 接入",
+    "devices": "移动设备",
+    "devicesDesc": "为鸿蒙 NEXT 客户端签发独立设备访问令牌（gzt_…），扫码即可直连服务端并同步知识库与 Wiki；支持单设备随时吊销。",
     "mcpStatusTitle": "服务状态",
     "mcpLoadFailed": "读取 MCP 接入信息失败。",
     "mcpDesc": "接进 Cursor、Codex 等 AI 工具后，它们可以直接检索并读取你的知识库——不用先在归知里复制内容再粘过去。归知不需要开着；只提供检索与读取两个只读工具，不会修改或删除任何条目。",

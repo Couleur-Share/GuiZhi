@@ -15,6 +15,7 @@ export struct WikiTab {
   @Prop pages: SyncWikiPage[] = [];
   @Prop connected: boolean = false;
   @Prop serverOrigin: string = '';
+  @Prop authToken: string = '';
   @Prop endOffset: number = 112;
   @Prop settings: AppPreferences = new AppPreferences();
 
@@ -52,7 +53,7 @@ export struct WikiTab {
           }.alignItems(HorizontalAlign.Start).layoutWeight(1)
         }.width('100%').padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
-        ArkWebReader({ html: this.wikiHtml(this.selectedPage), baseUrl: this.serverOrigin })
+        ArkWebReader({ html: this.wikiHtml(this.selectedPage), baseUrl: this.serverOrigin, authToken: this.authToken })
       }.width('100%').height('100%').backgroundColor($r('app.color.page_background'))
     } else {
       List({ space: 10 }) {

@@ -5,6 +5,7 @@ import { scanBarcode, scanCore } from '@kit.ScanKit';
 import { KeyboardAvoidMode, SymbolGlyphModifier } from '@kit.ArkUI';
 import { PageHeader } from '../components/PageHeader';
 import { SecondaryAction } from '../components/Actions';
+import { AskSheet } from '../components/AskSheet';
 import { CaptureEditor } from '../components/CaptureEditor';
 import { CaptureV2Tab } from '../components/CaptureV2Tab';
 import { ClientCaptureSheet } from '../components/ClientCaptureSheet';
@@ -33,6 +34,7 @@ import { SendingEntry, sendingBegin, sendingEnd, sendingFind, sendingTick } from
 import { ServerConnection, normalizeServerOrigin, parseServerPairingCode, validateBearerToken } from '../v2/ServerProtocol';
 import { SyncCollection, SyncItem, SyncTag, SyncWikiPage } from '../v2/SyncModel';
 import { ClientPayloadRequest } from '../v2/ClientCaptureRouter';
+import { AskCitation, AskMode, AskTurn } from '../v2/AskModel';
 
 @Entry
 @Component
@@ -44,6 +46,7 @@ struct Index {
   @State syncStatus: string = '';
   @State connected: boolean = false;
   @State origin: string = '';
+  @State authToken: string = '';
   @State deviceName: string = '我的鸿蒙手机';
   @State deviceId: string = '';
   @State serverVersion: string = '';
@@ -74,6 +77,12 @@ struct Index {
   @State showEditor: boolean = false;
   @State showConnect: boolean = false;
   @State showClientCapture: boolean = false;
+  @State showAsk: boolean = false;
+  @State askMode: AskMode = 'knowledge';
+  @State askItemId: string = '';
+  @State askArticleTitle: string = '';
+  @State askTurns: AskTurn[] = [];
+  @State askBusy: boolean = false;
   @State clientCaptureUrl: string = '';
   @State clientCaptureNote: string = '';
   @State clientCaptureDraftId: string = '';
@@ -213,6 +222,7 @@ struct Index {
 
     this.connected = this.runtime.connection !== undefined;
     this.origin = this.runtime.connection ? this.runtime.connection.origin : '';
+    this.authToken = this.runtime.connection ? this.runtime.connection.token : '';
     this.deviceName = this.runtime.connection ? (this.runtime.connection.deviceName || '我的鸿蒙手机') : '我的鸿蒙手机';
     this.deviceId = this.runtime.connection ? this.runtime.connection.deviceId : '';
 
@@ -399,10 +409,11 @@ struct Index {
   private async clearLocalCache(): Promise<void> {
     if (!this.runtime) return;
     this.runtime.cache.clear();
+    this.runtime.mediaCache?.clear();
     this.runtime.snapshot = this.runtime.cache.load();
     this.activeItem = null;
     this.applyRuntimeState();
-    this.notice = '本机离线缓存已清空';
+    this.notice = '本机离线缓存（含图片）已清空';
   }
 
   // ---- M2-4: 草稿编辑、直连发送、端侧抓取与批量管理 ----
@@ -410,6 +421,7 @@ struct Index {
   private openEditor(): void {
     this.showConnect = false;
     this.showClientCapture = false;
+    this.showAsk = false;
     this.editorError = '';
     if (!this.input.trim()) this.mode = this.settings.defaultMode;
     this.showEditor = true;
@@ -545,13 +557,91 @@ struct Index {
   private openConnectSheet(): void {
     this.showEditor = false;
     this.showClientCapture = false;
+    this.showAsk = false;
     this.connectError = '';
     this.showConnect = true;
+  }
+
+  private openKnowledgeAsk(): void {
+    this.showEditor = false;
+    this.showConnect = false;
+    this.showClientCapture = false;
+    if (this.askMode !== 'knowledge') {
+      this.askTurns = [];
+    }
+    this.askMode = 'knowledge';
+    this.askItemId = '';
+    this.askArticleTitle = '';
+    this.showAsk = true;
+  }
+
+  private openArticleAsk(item: SyncItem): void {
+    this.showEditor = false;
+    this.showConnect = false;
+    this.showClientCapture = false;
+    if (this.askMode !== 'article' || this.askItemId !== item.id) {
+      this.askTurns = [];
+    }
+    this.askMode = 'article';
+    this.askItemId = item.id;
+    this.askArticleTitle = item.title || '无标题';
+    this.showAsk = true;
+  }
+
+  private async submitAsk(question: string): Promise<void> {
+    if (!this.runtime || !this.connected || this.askBusy) return;
+    const trimmed = question.trim();
+    if (!trimmed) return;
+    const prevTurns = this.askTurns.slice();
+    const pending = new AskTurn();
+    pending.id = util.generateRandomUUID(true);
+    pending.question = trimmed;
+    pending.pending = true;
+    this.askTurns = prevTurns.concat([pending]);
+    this.askBusy = true;
+    try {
+      const res = await this.runtime.ask(this.askMode, trimmed, this.askItemId, prevTurns);
+      const done = new AskTurn();
+      done.id = pending.id;
+      done.question = trimmed;
+      done.answer = res.answer || '';
+      done.model = res.model || '';
+      done.warnings = res.warnings ? res.warnings.slice() : [];
+      done.citations = res.citations ? res.citations.slice() : [];
+      done.pending = false;
+      this.askTurns = prevTurns.concat([done]);
+    } catch (err) {
+      const failed = new AskTurn();
+      failed.id = pending.id;
+      failed.question = trimmed;
+      failed.error = (err as Error).message || 'AI 问答失败，请稍后重试';
+      failed.pending = false;
+      this.askTurns = prevTurns.concat([failed]);
+    } finally {
+      this.askBusy = false;
+    }
+  }
+
+  private openCitation(cite: AskCitation): void {
+    if (!cite || !cite.id) return;
+    const foundItem = this.items.find((x: SyncItem): boolean => x.id === cite.id);
+    if (foundItem) {
+      this.showAsk = false;
+      this.activeItem = foundItem;
+      return;
+    }
+    if (cite.kind === 'wiki') {
+      this.showAsk = false;
+      this.activeItem = null;
+      this.selectedTab = 2;
+      this.tabsController.changeIndex(2);
+    }
   }
 
   private openClientCapture(url: string, note: string, draftId: string): void {
     this.showEditor = false;
     this.showConnect = false;
+    this.showAsk = false;
     this.clientCaptureUrl = url;
     this.clientCaptureNote = note;
     this.clientCaptureDraftId = draftId;
@@ -752,6 +842,22 @@ struct Index {
     })
   }
 
+  @Builder
+  private AskPanelSheet() {
+    AskSheet({
+      mode: this.askMode,
+      articleTitle: this.askArticleTitle,
+      connected: this.connected,
+      turns: this.askTurns,
+      busy: this.askBusy,
+      settings: this.settings,
+      onAsk: (q: string) => this.submitAsk(q),
+      onClear: () => { this.askTurns = []; },
+      onOpenCitation: (cite: AskCitation) => { this.openCitation(cite); },
+      onClose: () => { this.showAsk = false; }
+    })
+  }
+
   private tabStyle(icon: Resource, selectedIcon: Resource, label: string): BottomTabBarStyle {
     const normal = new SymbolGlyphModifier(icon);
     normal.fontColor([$r('app.color.text_secondary')]);
@@ -768,22 +874,25 @@ struct Index {
 
   build() {
     // ArkUI 单节点仅支持绑定一个 bindSheet，链式调用会被后者覆盖；
-    // 三个半模态面板分别挂在独立的容器节点上，避免互斥冲突与点击无响应。
+    // 四个半模态面板分别挂在独立的容器节点上，避免互斥冲突与点击无响应。
     Column() {
       Column() {
         Column() {
-          if (this.activeItem !== null) {
-        ItemDetailView({
-          item: this.activeItem,
-          collections: this.collections,
-          tags: this.tags,
-          serverOrigin: this.origin,
-          connected: this.connected,
-          saving: this.itemSaving,
-          settings: this.settings,
-          onBack: () => { this.activeItem = null; },
-          onUpdate: (id: string, patch: ItemUpdatePatch) => this.updateItemFromDetail(id, patch)
-        })
+          Column() {
+            if (this.activeItem !== null) {
+              ItemDetailView({
+                item: this.activeItem,
+                collections: this.collections,
+                tags: this.tags,
+                serverOrigin: this.origin,
+                authToken: this.authToken,
+                connected: this.connected,
+                saving: this.itemSaving,
+                settings: this.settings,
+                onBack: () => { this.activeItem = null; },
+                onUpdate: (id: string, patch: ItemUpdatePatch) => this.updateItemFromDetail(id, patch),
+                onAskArticle: () => { if (this.activeItem) this.openArticleAsk(this.activeItem); }
+              })
       } else {
         if (this.selectedTab !== 3) {
           PageHeader({
@@ -838,7 +947,8 @@ struct Index {
                   settings: this.settings,
                   onSync: () => this.syncLibrary(false),
                   onOpenItem: (item: SyncItem) => { this.activeItem = item; },
-                  onOpenConnect: () => { this.openConnectSheet(); }
+                  onOpenConnect: () => { this.openConnectSheet(); },
+                  onOpenAsk: () => { this.openKnowledgeAsk(); }
                 })
               }.tabBar(this.tabStyle($r('sys.symbol.book'), $r('sys.symbol.book'), '知识库'))
 
@@ -873,6 +983,7 @@ struct Index {
                   pages: this.wikiPages,
                   connected: this.connected,
                   serverOrigin: this.origin,
+                  authToken: this.authToken,
                   endOffset: this.contentEndOffset(),
                   settings: this.settings,
                   onSync: () => this.syncLibrary(false),
@@ -936,6 +1047,12 @@ struct Index {
           }
         }.layoutWeight(1).width('100%')
       }
+          }.width('100%').height('100%')
+            .bindSheet($$this.showAsk, this.AskPanelSheet(), {
+              height: '92%', dragBar: true, showClose: false,
+              systemMaterial: panelMaterial(this.settings),
+              onWillDismiss: (action: DismissSheetAction) => { this.showAsk = false; action.dismiss(); }
+            })
         }.width('100%').height('100%')
           .bindSheet($$this.showClientCapture, this.CaptureWebSheet(), {
             height: '95%', dragBar: true, showClose: false,

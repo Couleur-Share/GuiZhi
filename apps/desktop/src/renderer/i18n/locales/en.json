@@ -694,6 +694,8 @@
     "backupKindPreUpdate": "Pre-update",
     "backupKindPreRestore": "Pre-restore",
     "mcp": "MCP integration",
+    "devices": "Mobile devices",
+    "devicesDesc": "Issue per-device bearer tokens (gzt_…) and QR pairing codes for HarmonyOS NEXT clients; revoke individual devices anytime.",
     "mcpStatusTitle": "Service status",
     "mcpLoadFailed": "Failed to load MCP integration details.",
     "mcpDesc": "Once connected, Cursor, Codex and other AI tools can search and read your knowledge base directly — no need to copy content out of GuiZhi first. GuiZhi does not have to be running, and only two read-only tools are exposed; nothing can be modified or deleted.",

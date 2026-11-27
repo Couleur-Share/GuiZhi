@@ -5,6 +5,7 @@ const { load, clock, settle } = require('./support.cjs');
 const router = load('v2/ClientCaptureRouter.ts');
 const protocol = load('v2/ServerProtocol.ts');
 const syncModel = load('v2/SyncModel.ts');
+const askModel = load('v2/AskModel.ts');
 
 const {
   detectHighRiskRoute,
@@ -112,6 +113,18 @@ test('M2 端到端控制逻辑: Index.ets 直连服务端、同步、编辑批�
       calls.push(['submitClientPayload', payload.url, draftId]);
       if (draftId) await this.queue.remove(draftId);
       return { ok: true, duplicate: false, taskId: 'task-9', itemId: null };
+    },
+    ask: async function (mode, question, itemId) {
+      calls.push(['ask', mode, question, itemId]);
+      return {
+        ok: true,
+        answer: '服务端问答回复 [1]',
+        model: 'gpt-test',
+        usedFallback: false,
+        truncated: false,
+        warnings: [],
+        citations: [{ ordinal: 1, kind: 'item', id: 'k1', title: '已同步条目', snippet: '摘录' }]
+      };
     }
   };
 
@@ -129,6 +142,7 @@ test('M2 端到端控制逻辑: Index.ets 直连服务端、同步、编辑批�
     '../v2/ServerProtocol': protocol,
     '../v2/SyncModel': syncModel,
     '../v2/ClientCaptureRouter': router,
+    '../v2/AskModel': askModel,
     '@kit.ArkTS': { util: { generateRandomUUID: () => 'uuid-1' } }
   }, { ...time.globals, $r: n => n }, true);
 
@@ -168,6 +182,19 @@ test('M2 端到端控制逻辑: Index.ets 直连服务端、同步、编辑批�
   assert.equal(ui.showClientCapture, true);
   assert.equal(ui.showEditor, false);
   assert.equal(ui.showConnect, false);
+  assert.equal(ui.showAsk, false);
+
+  // 4b. 全库与围绕本文 AI 问答及引用跳转
+  ui.openKnowledgeAsk();
+  assert.equal(ui.showAsk, true);
+  assert.equal(ui.showClientCapture, false);
+  await ui.submitAsk('测试全库提问');
+  assert.equal(ui.askTurns.length, 1);
+  assert.equal(ui.askTurns[0].answer, '服务端问答回复 [1]');
+  ui.openCitation(ui.askTurns[0].citations[0]);
+  assert.equal(ui.showAsk, false);
+  assert.equal(ui.activeItem.id, 'k1');
+  ui.openClientCapture('https://mp.weixin.qq.com/s/demo', '批注', '');
   await ui.handleClientPayloadSubmit({
     url: 'https://mp.weixin.qq.com/s/demo', platform: 'wechat', html: '<p>hi</p>', ssrJson: '',
     title: '演示', userNote: '批注', collectionId: '', tagNames: []

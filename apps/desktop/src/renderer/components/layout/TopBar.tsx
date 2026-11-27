@@ -187,7 +187,7 @@ export function TopBar({ updateAvailable, onShowUpdateDialog }: TopBarProps) {
         <WebLogoutButton />
       </div>
 
-      <WindowControls />
+      {runtimeCapabilities.desktopWindowControls && <WindowControls />}
     </header>
   );
 }

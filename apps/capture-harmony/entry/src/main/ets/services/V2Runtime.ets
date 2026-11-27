@@ -10,6 +10,7 @@ import {
   ServerClient
 } from './ServerClient';
 import { SyncCachePort, SyncCacheStore } from './SyncCacheStore';
+import { MediaCacheStore } from './MediaCacheStore';
 import { AuthMeResult, ServerConnection } from '../v2/ServerProtocol';
 import {
   SyncItem,
@@ -18,6 +19,7 @@ import {
   applyWikiPage
 } from '../v2/SyncModel';
 import { ClientPayloadRequest, splitMixedInput } from '../v2/ClientCaptureRouter';
+import { AskMode, AskResponse, AskTurn, buildAskRequestBody } from '../v2/AskModel';
 
 export class SyncProgress {
   itemsSynced: number = 0;
@@ -39,11 +41,13 @@ export class V2Runtime {
   readonly vault: ServerCredentialStore;
   readonly cache: SyncCachePort;
   readonly queue: DraftQueue;
+  mediaCache: MediaCacheStore | undefined;
 
-  constructor(queue: DraftQueue, cache: SyncCachePort, vault: ServerCredentialStore) {
+  constructor(queue: DraftQueue, cache: SyncCachePort, vault: ServerCredentialStore, mediaCache?: MediaCacheStore) {
     this.queue = queue;
     this.cache = cache;
     this.vault = vault;
+    this.mediaCache = mediaCache;
     this.snapshot = cache.load();
   }
 
@@ -61,8 +65,9 @@ export class V2Runtime {
     const store = await LocalStore.open(context);
     const queue = new DraftQueue(store, await store.load());
     const cache = new SyncCacheStore(context);
+    const mediaCache = new MediaCacheStore(context);
     const vault = new ServerCredentialStore();
-    const runtime = new V2Runtime(queue, cache, vault);
+    const runtime = new V2Runtime(queue, cache, vault, mediaCache);
     runtime.connection = await vault.load();
     if (runtime.connection) {
       runtime.client = new ServerClient(runtime.connection);
@@ -103,6 +108,7 @@ export class V2Runtime {
     this.client = undefined;
     if (clearCache) {
       this.cache.clear();
+      this.mediaCache?.clear();
       this.snapshot = new SyncSnapshot();
     }
   }
@@ -194,6 +200,12 @@ export class V2Runtime {
     const updated = await this.client.updateItem(id, patch);
     this.upsertLocalItem(updated);
     return updated;
+  }
+
+  async ask(mode: AskMode, question: string, itemId: string, turns: AskTurn[]): Promise<AskResponse> {
+    if (!this.client) throw new Error('请先连接归知服务端');
+    const body = buildAskRequestBody(mode, question, itemId, turns);
+    return this.client.ask(body);
   }
 
   private upsertLocalItem(item: SyncItem): void {

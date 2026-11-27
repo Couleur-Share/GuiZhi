@@ -15,10 +15,12 @@ import {
   BrainIcon,
   KeyboardIcon,
   PlugIcon,
+  SmartphoneIcon,
   WifiIcon,
   RadioTowerIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { isWebRuntime } from "../../runtime";
 import { useUIStore, type SettingsSectionId } from "../../stores/ui.store";
 // 直接指向文件而不走 ui 的桶文件：桶文件会把 ModelIcons 连同二十来个
 // provider SVG 一起拖进设置页的首屏依赖，dev 下每个都是一次单独请求
@@ -40,6 +42,7 @@ const SETTINGS_MENU = [
   // 紧跟模型服务：找 MCP 时的心理模型是「跟 AI 有关的设置」，
   // 而它与「数据」那边「把内容搬出去」是两回事
   { id: "mcp", labelKey: "settings.mcp", icon: PlugIcon },
+  { id: "devices", labelKey: "settings.devices", icon: SmartphoneIcon, webOnly: true },
   { id: "shortcuts", labelKey: "settings.shortcuts", icon: KeyboardIcon },
   { id: "about", labelKey: "settings.about", icon: InfoIcon },
 ];
@@ -53,6 +56,7 @@ const loadNetworkSettings = () => import("./NetworkSettings");
 const loadCaptureSettings = () => import("./CaptureSettings");
 const loadAISettings = () => import("./AISettingsPrototype");
 const loadMcpSettings = () => import("./mcp/McpSettings");
+const loadDeviceSettings = () => import("./DeviceSettings");
 
 const GeneralSettings = lazy(() =>
   loadGeneralSettings().then((module) => ({
@@ -97,6 +101,11 @@ const McpSettings = lazy(() =>
     default: module.McpSettings,
   })),
 );
+const DeviceSettings = lazy(() =>
+  loadDeviceSettings().then((module) => ({
+    default: module.DeviceSettings,
+  })),
+);
 
 /**
  * 应用启动后的空闲时段预热设置页及其所有分区。
@@ -137,7 +146,8 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
     useState<SettingsSectionId>("general");
   const contentScrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
-  const menuItems = SETTINGS_MENU;
+  const webRuntime = isWebRuntime();
+  const menuItems = SETTINGS_MENU.filter((item) => !item.webOnly || webRuntime);
 
   useEffect(() => {
     if (!pendingSettingsSection) {
@@ -175,6 +185,8 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
         return <AISettingsPrototype />;
       case "mcp":
         return <McpSettings />;
+      case "devices":
+        return <DeviceSettings />;
       case "shortcuts":
         return <ShortcutsSettings />;
       case "about":

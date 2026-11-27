@@ -21,6 +21,7 @@ export struct ItemDetailView {
   @Prop collections: SyncCollection[] = [];
   @Prop tags: SyncTag[] = [];
   @Prop serverOrigin: string = '';
+  @Prop authToken: string = '';
   @Prop connected: boolean = false;
   @Prop saving: boolean = false;
   @Prop settings: AppPreferences = new AppPreferences();
@@ -31,6 +32,7 @@ export struct ItemDetailView {
 
   onBack: () => void = () => {};
   onUpdate: (id: string, patch: ItemUpdatePatch) => Promise<void> = async () => {};
+  onAskArticle: () => void = () => {};
 
   aboutToAppear(): void {
     this.noteDraft = this.item.userNote || '';
@@ -128,6 +130,12 @@ export struct ItemDetailView {
 
         if (this.connected) {
           Button({ type: ButtonType.Circle }) {
+            SymbolGlyph($r('sys.symbol.message')).fontSize(18).fontColor([this.palette.accent])
+          }.width(40).height(40).backgroundColor(this.palette.soft)
+            .accessibilityText('围绕本文向 AI 提问')
+            .onClick(this.onAskArticle)
+
+          Button({ type: ButtonType.Circle }) {
             SymbolGlyph(this.item.isFavorite ? $r('sys.symbol.star_fill') : $r('sys.symbol.star'))
               .fontSize(20).fontColor([this.item.isFavorite ? this.palette.accent : $r('app.color.text_secondary')])
           }.width(40).height(40).backgroundColor($r('app.color.surface')).enabled(!this.saving)
@@ -195,8 +203,8 @@ export struct ItemDetailView {
       }.padding({ left: 16, right: 16, top: 10, bottom: 10 }).margin({ left: 12, right: 12, bottom: 8 })
         .backgroundColor($r('app.color.surface')).borderRadius(14)
 
-      // 内嵌 ArkWeb 阅读器
-      ArkWebReader({ html: this.readerHtml(), baseUrl: this.serverOrigin })
+      // 内嵌 ArkWeb 阅读器（支持鉴权图片加载与离线本地缓存）
+      ArkWebReader({ html: this.readerHtml(), baseUrl: this.serverOrigin, authToken: this.authToken })
     }.width('100%').height('100%').backgroundColor($r('app.color.page_background'))
   }
 }

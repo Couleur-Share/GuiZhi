@@ -25,6 +25,7 @@ export type SettingsSectionId = "general"
   | "capture"
   | "ai"
   | "mcp"
+  | "devices"
   | "shortcuts"
   | "about";
 

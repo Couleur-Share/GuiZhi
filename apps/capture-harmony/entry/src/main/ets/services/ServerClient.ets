@@ -9,6 +9,7 @@ import {
 } from '../v2/ServerProtocol';
 import { SyncItem, SyncItemsResponse, SyncWikiResponse } from '../v2/SyncModel';
 import { ClientPayloadRequest } from '../v2/ClientCaptureRouter';
+import { AskRequestBody, AskResponse } from '../v2/AskModel';
 
 interface ServerErrorBody {
   error?: string;
@@ -163,6 +164,15 @@ export class ServerClient {
       http.RequestMethod.POST,
       JSON.stringify(payload),
       45000
+    );
+  }
+
+  ask(body: AskRequestBody): Promise<AskResponse> {
+    return this.requestJson<AskResponse>(
+      '/api/ask',
+      http.RequestMethod.POST,
+      JSON.stringify(body),
+      120000
     );
   }
 }
