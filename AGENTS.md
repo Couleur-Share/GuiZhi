@@ -60,6 +60,7 @@ Go 侧在 `apps/desktop-go` 下运行 `go vet ./...` 与 `go test -count=1 ./...
 - 发版时读取 `.cursor/skills/guizhi-release/SKILL.md`。
 - 改 Viva 原生界面（`apps/desktop-go/viva/`、`native/`、`viva_*.go`）前，先读 [Viva 原生界面开发约定](docs/agents/viva-ui-development.md)；界面差异与偏差登记见 [Viva 原生界面对等台账](docs/agents/viva-parity-ledger.md)。
 - 手机收集中转服务的自托管说明见 [mobile-capture-ops.md](docs/mobile-capture-ops.md)；生产服务器的部署与升级约束属于维护者本机配置，不随仓库公开，由本机 skill `guizhi-linux-preflight` 指引。
+- `guizhi-server`（2.0 服务端）在维护者自有服务器上的运维事实以 GatewaySentry 文档站 `services/projects/guizhi.md` 为准，经 `gatewaysentry-docs-lookup` 查阅，持久变更后按 `gatewaysentry-ops-docs` 写回。
 
 ## Linux 收集服务预检
 
