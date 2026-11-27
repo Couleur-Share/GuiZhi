@@ -20,6 +20,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -294,12 +295,22 @@ func (p *aiProxy) perform(call *aiCall, req aiRequest) (*started, error) {
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
 		timer.Stop()
+		log.Printf("[ai] 请求失败 (%s): %s", httpReq.URL.Host, safeTransportErr(err))
 		return nil, p.classify(call, err, "fetch failed")
 	}
 	return &started{resp: resp, finish: func() { timer.Stop(); resp.Body.Close() }}, nil
 }
 
-// classify 还原 Node 里 fetch 失败时的 error.message。
+// safeTransportErr 脱敏传输层错误：剥离 *url.Error 中可能含 key 查询参数的完整 URL。
+func safeTransportErr(err error) string {
+	var ue *url.Error
+	if errors.As(err, &ue) && ue.Err != nil {
+		return ue.Op + ": " + ue.Err.Error()
+	}
+	return err.Error()
+}
+
+// classify 还原 Node 里 fetch 失败时的 error.message，并对常见的代理连通失败给出明确提示。
 func (p *aiProxy) classify(call *aiCall, err error, fallback string) error {
 	if cause := context.Cause(call.ctx); cause != nil {
 		return cause // 已取消 / 超时 / 父级关闭，原因即文案
@@ -307,6 +318,9 @@ func (p *aiProxy) classify(call *aiCall, err error, fallback string) error {
 	var fd *forbiddenDialError
 	if errors.As(err, &fd) {
 		return fd
+	}
+	if err != nil && strings.Contains(err.Error(), "proxyconnect") {
+		return errors.New("fetch failed: 代理连接失败，请检查「网络设置」中的代理配置")
 	}
 	return errors.New(fallback)
 }

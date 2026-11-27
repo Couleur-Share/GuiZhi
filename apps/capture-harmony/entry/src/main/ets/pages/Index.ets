@@ -408,6 +408,8 @@ struct Index {
   // ---- M2-4: 草稿编辑、直连发送、端侧抓取与批量管理 ----
 
   private openEditor(): void {
+    this.showConnect = false;
+    this.showClientCapture = false;
     this.editorError = '';
     if (!this.input.trim()) this.mode = this.settings.defaultMode;
     this.showEditor = true;
@@ -484,7 +486,7 @@ struct Index {
 
   private async sendDraft(draft: Draft): Promise<boolean> {
     if (!this.runtime || !this.connected) {
-      this.showConnect = true;
+      this.openConnectSheet();
       return false;
     }
     if (sendingFind(this.sendings, draft.requestId) !== undefined) return false;
@@ -540,7 +542,16 @@ struct Index {
     this.showEditor = true;
   }
 
+  private openConnectSheet(): void {
+    this.showEditor = false;
+    this.showClientCapture = false;
+    this.connectError = '';
+    this.showConnect = true;
+  }
+
   private openClientCapture(url: string, note: string, draftId: string): void {
+    this.showEditor = false;
+    this.showConnect = false;
     this.clientCaptureUrl = url;
     this.clientCaptureNote = note;
     this.clientCaptureDraftId = draftId;
@@ -756,8 +767,12 @@ struct Index {
   }
 
   build() {
+    // ArkUI 单节点仅支持绑定一个 bindSheet，链式调用会被后者覆盖；
+    // 三个半模态面板分别挂在独立的容器节点上，避免互斥冲突与点击无响应。
     Column() {
-      if (this.activeItem !== null) {
+      Column() {
+        Column() {
+          if (this.activeItem !== null) {
         ItemDetailView({
           item: this.activeItem,
           collections: this.collections,
@@ -780,7 +795,7 @@ struct Index {
             onAction: () => {
               if (this.selectedTab === 1) this.openEditor();
               else if (this.connected) this.syncLibrary(false);
-              else this.showConnect = true;
+              else this.openConnectSheet();
             }
           })
         }
@@ -823,7 +838,7 @@ struct Index {
                   settings: this.settings,
                   onSync: () => this.syncLibrary(false),
                   onOpenItem: (item: SyncItem) => { this.activeItem = item; },
-                  onOpenConnect: () => { this.showConnect = true; }
+                  onOpenConnect: () => { this.openConnectSheet(); }
                 })
               }.tabBar(this.tabStyle($r('sys.symbol.book'), $r('sys.symbol.book'), '知识库'))
 
@@ -849,7 +864,7 @@ struct Index {
                   onDelete: (draft: Draft) => { this.requestDelete([draft]); },
                   onEnterSelect: (draft: Draft) => { this.enterSelection(draft.requestId); },
                   onToggleSelect: (draft: Draft) => { this.toggleSelection(draft.requestId); },
-                  onConnect: () => { this.showConnect = true; }
+                  onConnect: () => { this.openConnectSheet(); }
                 })
               }.tabBar(this.tabStyle($r('sys.symbol.inbox'), $r('sys.symbol.inbox_fill'), '收集'))
 
@@ -861,7 +876,7 @@ struct Index {
                   endOffset: this.contentEndOffset(),
                   settings: this.settings,
                   onSync: () => this.syncLibrary(false),
-                  onOpenConnect: () => { this.showConnect = true; }
+                  onOpenConnect: () => { this.openConnectSheet(); }
                 })
               }.tabBar(this.tabStyle($r('sys.symbol.doc_text'), $r('sys.symbol.doc_text'), 'Wiki'))
 
@@ -878,7 +893,7 @@ struct Index {
                   onDetail: (visible: boolean) => { this.settingsDetail = visible; },
                   onChange: (value: AppPreferences) => { this.updateSettings(value); },
                   onReset: () => { this.resetSettings(); },
-                  onOpenConnect: () => { this.showConnect = true; },
+                  onOpenConnect: () => { this.openConnectSheet(); },
                   onClearCache: () => { this.clearLocalCache(); }
                 })
               }.tabBar(this.tabStyle($r('sys.symbol.gearshape'), $r('sys.symbol.gearshape_fill'), '设置'))
@@ -909,7 +924,7 @@ struct Index {
               onToggleAll: () => { this.toggleSelectAll(); },
               onSend: () => { this.sendSelected(); },
               onDelete: () => { this.deleteSelected(); },
-              onConnect: () => { this.exitSelection(); this.showConnect = true; }
+              onConnect: () => { this.exitSelection(); this.openConnectSheet(); }
             }).margin({ left: 16, right: 16, bottom: 12 }).constraintSize({ maxWidth: CONTENT_MAX_WIDTH })
           } else if (this.undoMessage !== '') {
             UndoBar({
@@ -921,21 +936,23 @@ struct Index {
           }
         }.layoutWeight(1).width('100%')
       }
+        }.width('100%').height('100%')
+          .bindSheet($$this.showClientCapture, this.CaptureWebSheet(), {
+            height: '95%', dragBar: true, showClose: false,
+            systemMaterial: panelMaterial(this.settings),
+            onWillDismiss: (action: DismissSheetAction) => { this.showClientCapture = false; action.dismiss(); }
+          })
+      }.width('100%').height('100%')
+        .bindSheet($$this.showConnect, this.ConnectSheet(), {
+          height: '90%', dragBar: true, showClose: false,
+          systemMaterial: panelMaterial(this.settings),
+          onWillDismiss: (action: DismissSheetAction) => { this.showConnect = false; action.dismiss(); }
+        })
     }.width('100%').height('100%').backgroundColor($r('app.color.page_background'))
       .bindSheet($$this.showEditor, this.EditorSheet(), {
         height: '85%', dragBar: true, showClose: false,
         systemMaterial: panelMaterial(this.settings),
-        onWillDismiss: () => { this.closeEditor(); }
-      })
-      .bindSheet($$this.showConnect, this.ConnectSheet(), {
-        height: '90%', dragBar: true, showClose: false,
-        systemMaterial: panelMaterial(this.settings),
-        onWillDismiss: () => { this.showConnect = false; }
-      })
-      .bindSheet($$this.showClientCapture, this.CaptureWebSheet(), {
-        height: '95%', dragBar: true, showClose: false,
-        systemMaterial: panelMaterial(this.settings),
-        onWillDismiss: () => { this.showClientCapture = false; }
+        onWillDismiss: (action: DismissSheetAction) => { this.closeEditor(); action.dismiss(); }
       })
       .padding({
         top: this.getUIContext().px2vp(this.safeTop),

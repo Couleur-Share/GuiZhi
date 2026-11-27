@@ -156,9 +156,18 @@ test('M2 端到端控制逻辑: Index.ets 直连服务端、同步、编辑批�
   assert.equal(ok, true);
   assert.equal(ui.drafts.length, 0);
 
-  // 4. 高风控平台端侧抓取回传 /api/capture/client-payload
+  // 4. 高风控平台端侧抓取回传 /api/capture/client-payload（与连接/编辑面板互斥）
+  ui.openConnectSheet();
+  assert.equal(ui.showConnect, true);
+  assert.equal(ui.showEditor, false);
+  assert.equal(ui.showClientCapture, false);
+  ui.openEditor();
+  assert.equal(ui.showEditor, true);
+  assert.equal(ui.showConnect, false);
   ui.openClientCapture('https://mp.weixin.qq.com/s/demo', '批注', '');
   assert.equal(ui.showClientCapture, true);
+  assert.equal(ui.showEditor, false);
+  assert.equal(ui.showConnect, false);
   await ui.handleClientPayloadSubmit({
     url: 'https://mp.weixin.qq.com/s/demo', platform: 'wechat', html: '<p>hi</p>', ssrJson: '',
     title: '演示', userNote: '批注', collectionId: '', tagNames: []
@@ -183,4 +192,11 @@ test('M2 端到端控制逻辑: Index.ets 直连服务端、同步、编辑批�
   ui.undoDelete();
   assert.equal(ui.visibleDrafts().length, 2);
   assert.equal(ui.undoMessage, '');
+});
+
+test('Index.ets 不得在同一节点链式绑定多个 bindSheet', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'entry', 'src', 'main', 'ets', 'pages', 'Index.ets'), 'utf8');
+  assert.equal(/\)\.bindSheet\([\s\S]*?\)\s*\.bindSheet\(/.test(src), false, '同一组件节点链式 .bindSheet 会导致前序半模态面板失效');
 });

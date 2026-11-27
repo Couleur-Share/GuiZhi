@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -91,6 +93,12 @@ func TestServerBackupLoop(t *testing.T) {
 func TestServerImportDesktopUserData(t *testing.T) {
 	l := newV2Library(t)
 	v2CreateItem(t, l, CreateInput{Title: optStr("桌面条目")})
+	if _, err := l.db.Transaction(context.Background(), []sqlite.Statement{{
+		SQL:  "INSERT OR REPLACE INTO settings (key, value) VALUES ('networkProxy', ?)",
+		Args: []any{`{"mode":"manual","protocol":"http","host":"127.0.0.1","port":7897}`},
+	}}); err != nil {
+		t.Fatalf("写入测试代理设置失败：%v", err)
+	}
 	rows, err := l.db.Query(context.Background(), "PRAGMA database_list")
 	if err != nil || len(rows.Values) == 0 {
 		t.Fatalf("无法定位测试库：%v", err)
@@ -113,6 +121,18 @@ func TestServerImportDesktopUserData(t *testing.T) {
 	}
 	if n := countItemsIn(t, Paths{UserData: dest}.DatabasePath()); n != 1 {
 		t.Errorf("导入后条目数 = %d", n)
+	}
+	if db, err := sqlite.Open(context.Background(), Paths{UserData: dest}.DatabasePath(), sqlite.OpenOptions{ReadOnly: true}); err == nil {
+		defer db.Close()
+		r, qErr := db.Query(context.Background(), "SELECT value FROM settings WHERE key = 'networkProxy'")
+		if qErr != nil {
+			t.Fatalf("查询 networkProxy 失败：%v", qErr)
+		}
+		if len(r.Values) != 0 {
+			t.Errorf("导入后应清除桌面端本地 networkProxy，实际仍存在：%v", r.Values)
+		}
+	} else {
+		t.Fatalf("打开导入后库失败：%v", err)
 	}
 	if _, err := os.Stat(filepath.Join(Paths{UserData: dest}.ImagesDir(), "keep.png")); err != nil {
 		t.Errorf("图片未复制：%v", err)
@@ -173,5 +193,25 @@ func TestServerImportDesktopPortable(t *testing.T) {
 				t.Errorf("残留临时目录：%s", e.Name())
 			}
 		}
+	}
+}
+
+func TestAIProxyErrorClassifyAndSanitize(t *testing.T) {
+	p := newAIProxy(nil)
+	call, release := p.begin(context.Background(), "req-proxy-err")
+	defer release()
+
+	raw := &url.Error{
+		Op:  "Get",
+		URL: "https://example.invalid/v1/models?key=super-secret-value",
+		Err: errors.New("proxyconnect tcp: dial tcp 127.0.0.1:7897: connect: connection refused"),
+	}
+	sanitized := safeTransportErr(raw)
+	if strings.Contains(sanitized, "super-secret-value") {
+		t.Fatalf("脱敏错误不得泄露 URL 查询参数：%s", sanitized)
+	}
+	classified := p.classify(call, raw, "fetch failed")
+	if !strings.Contains(classified.Error(), "代理连接失败") {
+		t.Fatalf("代理失败应返回可读提示，实际：%s", classified.Error())
 	}
 }

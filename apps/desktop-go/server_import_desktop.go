@@ -15,6 +15,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 type importDesktopResult struct {
@@ -63,9 +65,26 @@ func importDesktop(ctx context.Context, src, dest, password string) (res importD
 		cleanupFailedImport(paths)
 		return res, fmt.Errorf("迁移数据库失败：%w", err)
 	}
+	// 清除桌面端本机网络代理配置（如 Windows 本地 Clash 127.0.0.1:7897），避免迁到无头服务端后所有出站请求被拒。
+	if err := clearDesktopLocalSettings(ctx, paths.DatabasePath()); err != nil {
+		lease.release()
+		cleanupFailedImport(paths)
+		return res, fmt.Errorf("清理桌面本机设置失败：%w", err)
+	}
 	lease.release()
 	res.DatabasePath = paths.DatabasePath()
 	return res, nil
+}
+
+// clearDesktopLocalSettings 迁入服务端后移除依赖桌面本机环境的设置项（如本地代理）。
+func clearDesktopLocalSettings(ctx context.Context, dbPath string) error {
+	db, err := sqlite.Open(ctx, dbPath, sqlite.OpenOptions{BusyTimeout: dbWriteBusyTimeout})
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	_, err = db.Transaction(ctx, []sqlite.Statement{{SQL: "DELETE FROM settings WHERE key = 'networkProxy'"}})
+	return err
 }
 
 // checkImportTargetEmpty 目标已有库或媒体文件时拒绝，绝不覆盖现有数据。
