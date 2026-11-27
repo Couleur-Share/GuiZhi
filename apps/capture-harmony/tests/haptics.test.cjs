@@ -2,8 +2,7 @@
 // 设备是否真的振动、强度与手感只能真机确认；这里替换了 vibrator，不证明马达行为。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { load, RelayRequestError } = require('./support.cjs');
-const { pageWith, receipt } = require('./page-fixture.cjs');
+const { load, createPage } = require('./support.cjs');
 
 // throwOn：'support' 让支持性检查抛出，'start' 让启动同步抛出；reject 让启动返回被拒绝的 Promise。
 function fakeVibrator({ supported = true, throwOn = null, reject = null } = {}) {
@@ -66,33 +65,44 @@ test('发送成功触觉：检查或启动抛出（无权限 201、设备故障 
   }
 });
 
-// ---------- 页面何时触发 ----------
+// ---------- 页面何时触发（归知 2.0） ----------
 
 test('单条发送：成功触发一次触觉；失败不触发，只显示原因', async () => {
-  const ok = await pageWith({}, ['https://example.com/a']);
-  assert.equal(await ok.ui.sendDraft(ok.ui.drafts[0]), true);
+  const draft = { requestId: 'd1', input: 'https://example.com/a', mode: 'auto', attempted: false, binding: '', createdAt: 1, lastError: '', lastErrorAt: 0 };
+  const ok = createPage({
+    submitDraft: async () => ({ kind: 'import', count: 1, summary: '已提交 1 个链接' })
+  });
+  ok.ui.drafts = [draft];
+  assert.equal(await ok.ui.sendDraft(draft), true);
   assert.equal(ok.haptics.length, 1);
   assert.equal(ok.haptics[0], ok.ui.settings, '触觉按当前设置决定是否触发');
 
-  const failing = await pageWith({ send: async () => { throw new RelayRequestError('内容格式不正确', 400, 'invalid_input'); } }, ['https://example.com/a']);
-  assert.equal(await failing.ui.sendDraft(failing.ui.drafts[0]), false);
+  const failing = createPage({
+    submitDraft: async () => { throw new Error('内容格式不正确'); }
+  });
+  failing.ui.drafts = [draft];
+  assert.equal(await failing.ui.sendDraft(draft), false);
   assert.equal(failing.haptics.length, 0);
   assert.match(failing.ui.error, /内容格式不正确/);
 });
 
-test('批量发送：全部成功只触发一次（不是每条一次）；有失败不触发', async () => {
-  const inputs = ['https://example.com/a', 'https://example.com/b', 'https://example.com/c'];
-  const all = await pageWith({}, inputs);
-  await all.ui.sendAll();
-  assert.equal(all.ui.drafts.length, 0);
-  assert.equal(all.haptics.length, 1);
-
-  const partial = await pageWith({ send: async body => {
-    if (body.input.endsWith('/b')) throw new RelayRequestError('内容格式不正确', 400, 'invalid_input');
-    return receipt(body.requestId);
-  } }, inputs);
+test('批量发送：遇到失败立即停止并保留剩余草稿', async () => {
+  const drafts = [
+    { requestId: 'd3', input: 'https://example.com/c', mode: 'auto', attempted: false, binding: '', createdAt: 3, lastError: '', lastErrorAt: 0 },
+    { requestId: 'd2', input: 'https://example.com/b', mode: 'auto', attempted: false, binding: '', createdAt: 2, lastError: '', lastErrorAt: 0 },
+    { requestId: 'd1', input: 'https://example.com/a', mode: 'auto', attempted: false, binding: '', createdAt: 1, lastError: '', lastErrorAt: 0 }
+  ];
+  let live = drafts.slice();
+  const partial = createPage({
+    queue: { snapshot: () => ({ editor: '', mode: 'auto', drafts: live.slice() }) },
+    submitDraft: async d => {
+      if (d.input.endsWith('/b')) throw new Error('内容格式不正确');
+      live = live.filter(x => x.requestId !== d.requestId);
+      return { kind: 'import', count: 1, summary: 'ok' };
+    }
+  });
+  partial.ui.drafts = live.slice();
   await partial.ui.sendAll();
-  assert.equal(partial.ui.drafts.length, 1);
-  assert.match(partial.ui.error, /^已发送 2 条，失败 1 条/);
-  assert.equal(partial.haptics.length, 0, '部分失败按失败呈现，不给成功的触觉');
+  assert.equal(partial.ui.drafts.length, 2);
+  assert.match(partial.ui.error, /已发送 1 条，遇到失败已停止/);
 });

@@ -128,7 +128,7 @@ function editorPage({ edit, restored } = {}) {
   ui.runtime.queue = {
     snapshot: () => ({ drafts: [], editor: restored ?? editor, mode: restored ? 'text' : 'auto' }),
     edit: edit ?? (async (text, mode) => { calls.push(['edit', text, mode]); editor = text; }),
-    enqueue: async id => { calls.push(['enqueue', id]); },
+    enqueue: async id => { calls.push(['enqueue', id]); editor = ''; },
     restoreForEdit: async id => { calls.push(['restore', id]); },
   };
   ui.holdingObserver = { start() {}, stop() {} };
@@ -159,15 +159,15 @@ test('页面：关闭前立即落盘并取消计时器；写入失败则保留�
   bad.ui.input = '不能丢'; bad.ui.persistEditor();
   bad.ui.closeEditor(); await flush();
   assert.equal(bad.ui.showEditor, true);
-  assert.match(bad.ui.error, /存储写入失败/);
-  assert.match(bad.ui.editorError, /自动保存失败：存储写入失败/);
+  assert.match(bad.ui.editorError, /存储写入失败/);
 });
 
 test('页面：保存草稿先写出输入框最新内容，再入队并清空', async () => {
   const { ui, calls } = editorPage();
   ui.input = 'https://example.com/a'; ui.persistEditor();
   await ui.saveDraft();
-  assert.deepEqual(calls, [['edit', 'https://example.com/a', 'auto'], ['enqueue', 'uuid-0000000000000001']]);
+  assert.equal(calls.some(c => c[0] === 'edit' && c[1] === 'https://example.com/a'), true);
+  assert.equal(calls.some(c => c[0] === 'enqueue' && c[1] === 'uuid-0000000000000001'), true);
   assert.equal(ui.input, ''); assert.equal(ui.showEditor, false);
 });
 

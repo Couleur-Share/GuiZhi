@@ -2,7 +2,7 @@ import { UIAbility, Want, AbilityConstant, Configuration } from '@kit.AbilityKit
 import { window } from '@kit.ArkUI';
 import { systemShare } from '@kit.ShareKit';
 import { util } from '@kit.ArkTS';
-import { CaptureRuntime } from '../services/CaptureRuntime';
+import { V2Runtime } from '../services/V2Runtime';
 import { WindowAppearance } from '../services/WindowAppearance';
 import { ShareRecordView, pickShareText, shareSavedNotice, shareFailureMessage } from '../core/ShareRecords';
 
@@ -52,7 +52,7 @@ export default class EntryAbility extends UIAbility {
       records.push(new ShareRecordView(record.utd, typeof record.content === 'string' ? record.content : ''));
     }
     const selection = pickShareText(records);
-    const runtime = await CaptureRuntime.open(this.context);
+    const runtime = await V2Runtime.open(this.context);
     const requestId = util.generateRandomUUID(true);
     await runtime.queue.receive(requestId, selection.text);
     AppStorage.setOrCreate('captureError', '');

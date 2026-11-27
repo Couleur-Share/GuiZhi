@@ -45,7 +45,7 @@ function ability({ records, open, receive } = {}) {
     '@kit.AbilityKit': { UIAbility: class {}, AbilityConstant: {} }, '@kit.ArkUI': { window: {} },
     '@kit.ShareKit': { systemShare: { getSharedData: async () => ({ getRecords: () => records }) } },
     '@kit.ArkTS': { util: { generateRandomUUID: () => 'share-uuid-0000000001' } },
-    '../services/CaptureRuntime': { CaptureRuntime: { open: async () => {
+    '../services/V2Runtime': { V2Runtime: { open: async () => {
       if (open) throw open;
       return { queue: { receive: async (id, text) => { if (receive) throw receive; received.push({ id, text }); } } };
     } } },

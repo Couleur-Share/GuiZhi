@@ -380,3 +380,19 @@ pnpm --filter @guizhi/capture-relay exec tsx --test tests/harmony-core.test.ts
 ## 阶段 7 候补 spike（仅方案，未执行）
 
 图片分享转文字（OCR）、语音速记、桌面服务卡片三项都要真机才能证伪，目前只完成了 SDK 接口核对与实验方案，**没有 go / no-go 结论**。接口事实、判据（建议值）、成本、依赖与建议顺序见 [docs/phase7-spikes.md](docs/phase7-spikes.md)。
+
+## 2.0.0 归知 2.0 鸿蒙 NEXT 主力客户端（M2-1 ~ M2-4）
+
+2026-11-27 随归知 2.0 转型彻底切至直连自托管 `guizhi-server` 架构，主包（`default`）版本升至 `2.0.0`（`2000000`），不再依赖旧 `capture-relay` 配对或将阅读功能限制在 `.dev` 包，完整施工契约见 [docs/agents/m2-harmony-plan.md](../../docs/agents/m2-harmony-plan.md)：
+
+- **M2-1 认证与服务端直连**：`v2/ServerProtocol.ts` + `services/ServerCredentialStore.ets` + `services/ServerClient.ets` + `components/ServerConnectSheet.ets`。支持扫码（`guizhi://connect?...` / HTTPS 片段 / JSON）或手填 HTTPS 服务地址 + Device Bearer Token；凭证保存于系统 Asset Store（`DEVICE_UNLOCKED`、`SyncType.NEVER`），HTTP 客户端强制 `maxRedirects: 0`。
+- **M2-2 知识库、增量同步与离线检索**：`v2/SyncModel.ts` + `services/SyncCacheStore.ets` + `services/V2Runtime.ets` + `components/LibraryTab.ets`。对接 `/api/sync/changes`（`items` + `wiki` + `collections` + `tags` + `tombstones` 物理删除清理），应用私有沙箱原子落盘；支持离线全文检索（`title` / `userNote` 高权重 + T1 信源加权）、「待消化剪藏」筛选及合集/收藏过滤。
+- **M2-3 正文阅读、Wiki 与内嵌 ArkWeb**：`v2/ReaderHtml.ts` + `components/ArkWebReader.ets` + `components/ItemDetailView.ets` + `components/WikiTab.ets`。详情页置顶可编辑的个人批注（`user_note`）卡片并经 `knowledge:update` 同步回服务端；正文与 Wiki 经内嵌 `ArkWeb`（禁用脚本 + CSP + 外部链接交系统浏览器）高保真离线渲染。
+- **M2-4 系统分享与端侧登录态混合采集**：`v2/ClientCaptureRouter.ts` + `components/CaptureV2Tab.ets` + `components/ClientCaptureSheet.ets`。保留 Share Kit 与离线防丢草稿队列；混合输入自动保留链接外文字为 `userNote`；普通链接直连 `import:enqueue`，小红书/抖音/公众号/B 站/V2EX/LINUX DO/知乎支持在应用内持久登录态 `ArkWeb` 抽取 HTML + 平台 SSR JSON 回传 `/api/capture/client-payload`。
+
+真机待验收清单（需签名安装 `artifacts/harmony/hap/default/entry-default-unsigned.hap` 后在 Mate 80 Pro Max 执行）：
+
+1. 连接 `https://guizhi.couleurapp.com` + 设备 Bearer Token，重启确认凭证保留；
+2. 增量同步线上知识库与 Wiki，切飞行模式验证离线检索、详情 `ArkWeb` 阅读与 Wiki 查阅；
+3. 详情页编辑个人批注、切换收藏与合集，确认 Web 端即时可见；
+4. 系统分享普通链接与高风控平台链接，实测直连入队与应用内登录态抓取回传 `/api/capture/client-payload`。
