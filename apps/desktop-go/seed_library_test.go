@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 func seedEnvInt(name string, def int) int {

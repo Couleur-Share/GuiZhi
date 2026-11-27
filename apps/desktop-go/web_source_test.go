@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 type webSourceGolden struct {
@@ -44,6 +44,7 @@ func openWebSourceBase(t *testing.T, dir string) *Library {
 			t.Fatal(err)
 		}
 	}
+	upgradeGoldenCopy(t, work)
 	db, err := sqlite.Open(context.Background(), work, sqlite.OpenOptions{})
 	if err != nil {
 		t.Fatal(err)

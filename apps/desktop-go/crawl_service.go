@@ -18,7 +18,7 @@ import (
 	"regexp"
 	"sync"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 const crawlAbortMessage = "This operation was aborted" // DOMException AbortError 的 message
@@ -344,6 +344,8 @@ func (s *crawlService) persist(ctx context.Context, job crawlJob, page crawlPage
 			Title:    optString{Set: true, Val: result.Title},
 			Content:  optString{Set: true, Val: result.Markdown},
 			ItemType: optString{Set: true, Val: "webpage"},
+			// 爬取入库属于外部采集
+			SourceOrigin: optString{Set: true, Val: sourceOriginCapture},
 		}
 		if cid := job.Input.collectionIDString(); cid != "" {
 			in.CollectionID = optString{Set: true, Val: cid}

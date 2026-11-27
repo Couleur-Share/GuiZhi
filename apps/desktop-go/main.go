@@ -24,7 +24,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 type handler func(ctx context.Context, args []json.RawMessage) (any, error)

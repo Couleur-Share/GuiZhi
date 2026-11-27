@@ -24,8 +24,11 @@ CREATE TABLE knowledge_items (
 CREATE TABLE knowledge_item_tags (item_id TEXT NOT NULL, tag_id TEXT NOT NULL, PRIMARY KEY (item_id, tag_id));
 CREATE TABLE source_records (id TEXT PRIMARY KEY, item_id TEXT NOT NULL, source_type TEXT NOT NULL, source_uri TEXT, access_uri TEXT,
   normalized_uri TEXT, content_hash TEXT, platform TEXT, captured_at INTEGER NOT NULL);
-CREATE VIRTUAL TABLE knowledge_fts USING fts5(item_id UNINDEXED, title, content, tags);
+CREATE VIRTUAL TABLE knowledge_fts USING fts5(item_id UNINDEXED, title, user_note, content, tags);
 `
+
+// legacyFtsSchema 是迁移 0040 之前的四列索引结构，用来验证旧库的权重回退。
+const legacyFtsSchema = `CREATE VIRTUAL TABLE knowledge_fts USING fts5(item_id UNINDEXED, title, content, tags);`
 
 // segmentForTest 与生产的 SegmentTextForFts 等价（CJK 逐字、其余按空白分词），只在测试里造索引用。
 func segmentForTest(text string) string {
@@ -42,6 +45,7 @@ func segmentForTest(text string) string {
 
 type fixtureItem struct {
 	id, title, content, summary, transcript, itemType string
+	userNote                                          string // 只进 FTS 的 user_note 列（测试夹具的条目表没有该列，读路径也不读它）
 	collectionID                                      string
 	platform, sourceURI                               string
 	tags                                              []string
@@ -126,8 +130,8 @@ func insertItem(t *testing.T, db *sql.DB, it fixtureItem) {
 		exec(t, db, `INSERT INTO source_records (id, item_id, source_type, source_uri, platform, captured_at) VALUES (?, ?, 'url', ?, ?, ?)`,
 			"src-"+it.id, it.id, nullable(it.sourceURI), nullable(it.platform), it.updatedAt)
 	}
-	exec(t, db, "INSERT INTO knowledge_fts (item_id, title, content, tags) VALUES (?, ?, ?, ?)",
-		it.id, segmentForTest(it.title), segmentForTest(it.content), segmentForTest(strings.Join(it.tags, " ")))
+	exec(t, db, "INSERT INTO knowledge_fts (item_id, title, user_note, content, tags) VALUES (?, ?, ?, ?, ?)",
+		it.id, segmentForTest(it.title), segmentForTest(it.userNote), segmentForTest(it.content), segmentForTest(strings.Join(it.tags, " ")))
 }
 
 func nullable(s string) any {

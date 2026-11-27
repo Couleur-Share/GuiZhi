@@ -13,6 +13,14 @@ CREATE TABLE IF NOT EXISTS knowledge_selection_sets(id TEXT PRIMARY KEY,ids_json
 CREATE TABLE IF NOT EXISTS knowledge_batch_results(run_id TEXT NOT NULL,item_id TEXT NOT NULL,command_json TEXT NOT NULL,result_json TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(run_id,item_id));
 CREATE INDEX IF NOT EXISTS idx_knowledge_batch_updated ON knowledge_batch_results(updated_at DESC);
 
+CREATE TABLE IF NOT EXISTS sync_tombstones (
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  deleted_at INTEGER NOT NULL,
+  PRIMARY KEY (entity_type, entity_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sync_tombstones_deleted ON sync_tombstones(deleted_at);
+
 
 CREATE TABLE IF NOT EXISTS ask_session_meta(id TEXT PRIMARY KEY REFERENCES ask_sessions(id) ON DELETE CASCADE, custom_title TEXT, pinned INTEGER NOT NULL DEFAULT 0);
 CREATE VIRTUAL TABLE IF NOT EXISTS ask_session_fts USING fts5(session_id UNINDEXED,title,questions,answers);
@@ -221,6 +229,10 @@ CREATE TABLE IF NOT EXISTS knowledge_items (
   review_status TEXT NOT NULL DEFAULT 'clear'
     CHECK(review_status IN ('clear','needs_review')),
   review_reasons TEXT,
+  -- 用户对条目的个人批注（归知 2.0）：与外部采集的原文分开存放，独立编辑、独立检索。
+  user_note TEXT NOT NULL DEFAULT '',
+  -- 信源来源：manual 用户原创 / agent MCP 写入 / capture 外部采集；空串表示尚未回填。
+  source_origin TEXT NOT NULL DEFAULT '',
   deleted_at INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
@@ -627,6 +639,7 @@ CREATE INDEX IF NOT EXISTS idx_embeddings_model ON knowledge_embeddings(model);
 CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5(
   item_id UNINDEXED,
   title,
+  user_note,
   content,
   tags
 );
@@ -657,6 +670,16 @@ const knowledgeBatchSchema = `
 CREATE TABLE IF NOT EXISTS knowledge_selection_sets(id TEXT PRIMARY KEY,ids_json TEXT NOT NULL,created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS knowledge_batch_results(run_id TEXT NOT NULL,item_id TEXT NOT NULL,command_json TEXT NOT NULL,result_json TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(run_id,item_id));
 CREATE INDEX IF NOT EXISTS idx_knowledge_batch_updated ON knowledge_batch_results(updated_at DESC);
+`
+
+const syncTombstonesSchema = `
+CREATE TABLE IF NOT EXISTS sync_tombstones (
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  deleted_at INTEGER NOT NULL,
+  PRIMARY KEY (entity_type, entity_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sync_tombstones_deleted ON sync_tombstones(deleted_at);
 `
 
 const sourceRevisionsSchema = `CREATE TABLE IF NOT EXISTS source_capture_revisions (
@@ -904,4 +927,5 @@ var migrationNames = []string{
 	"0037-source-capture-revisions",
 	"0038-knowledge-batch-results",
 	"0039-wiki-checkpoint-source-cleanup",
+	"0040-v2-user-note-and-sync-tombstones",
 }

@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 var reQuotedPath = regexp.MustCompile(`'[^']*'`)

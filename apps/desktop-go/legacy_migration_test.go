@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 type legacyGolden struct {
@@ -130,6 +130,7 @@ func TestLegacyMigrationParity(t *testing.T) {
 				t.Fatal(err)
 			}
 			os.WriteFile(work, base, 0o644)
+			upgradeGoldenCopy(t, work)
 			ctx := context.Background()
 			db, err := sqlite.Open(ctx, work, sqlite.OpenOptions{})
 			if err != nil {
@@ -194,6 +195,16 @@ func TestLegacyMigrationParity(t *testing.T) {
 				}
 				if len(gotRows) == 0 && len(wantRows) == 0 {
 					continue
+				}
+				// 目标库由基准库升级而来，0040 的 user_note / source_origin 追加在行尾；基准没有这两列，对拍时裁掉，
+				// 它们的取值由 db_migrate_v2_test.go / 下面的专项断言验证。
+				if name == "items" && len(wantRows) > 0 {
+					width := len(wantRows[0])
+					for i, r := range gotRows {
+						if len(r) > width {
+							gotRows[i] = r[:width]
+						}
+					}
 				}
 				if !reflect.DeepEqual(wantRows, gotRows) {
 					wb, _ := json.Marshal(wantRows)

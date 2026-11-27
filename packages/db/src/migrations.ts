@@ -1,5 +1,6 @@
 import { KNOWLEDGE_BATCH_SCHEMA } from "./knowledge-batch-log";
 import { SOURCE_REVISIONS_SCHEMA } from "./source-revisions";
+import { SYNC_TOMBSTONES_SCHEMA } from "./sync-tombstones-schema";
 import { migrateAskHistory } from "./ask-history";
 import { WIKI_COMPILER_SCHEMA, WIKI_INVALIDATION_TRIGGERS } from "./wiki-compiler-schema";
 import { ASK_EVIDENCE_SCHEMA } from "./ask-evidence";
@@ -685,7 +686,49 @@ export const MIGRATIONS: Migration[] = [
       BEGIN DELETE FROM wiki_compile_blocks WHERE item_id=OLD.id; DELETE FROM wiki_compile_items WHERE item_id=OLD.id; UPDATE wiki_compile_jobs SET status='cancelled',error='编译来源已彻底删除' WHERE status IN ('running','paused','interrupted') AND NOT EXISTS(SELECT 1 FROM wiki_compile_items i WHERE i.job_id=wiki_compile_jobs.id); END;`);
     db.exec('DELETE FROM wiki_compile_blocks WHERE item_id NOT IN (SELECT id FROM knowledge_items); DELETE FROM wiki_compile_items WHERE item_id NOT IN (SELECT id FROM knowledge_items)');
   } },
+  { name: "0040-v2-user-note-and-sync-tombstones", up: migrateV2UserNoteAndTombstones },
 ];
+
+/**
+ * 0040（归知 2.0 / M1-0）：条目个人批注 user_note、信源来源 source_origin、同步删除墓碑，
+ * 并把 knowledge_fts 升级为带 user_note 列的 5 列结构。全部幂等：重放不会重复回填或重建。
+ * Go 实现见 apps/desktop-go/db_migrate.go 的 migrateV2UserNote。
+ */
+function migrateV2UserNoteAndTombstones(db: Database.Database): void {
+  addColumnIfMissing(db, "knowledge_items", "user_note", "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, "knowledge_items", "source_origin", "TEXT NOT NULL DEFAULT ''");
+  if (hasColumn(db, "knowledge_items", "source_origin")) {
+    // 只回填尚未标记的行：有来源记录的是外部采集，其余视为用户原创。
+    const hasSources = getTableDefinition(db, "source_records") !== "";
+    db.exec(`UPDATE knowledge_items SET source_origin = ${
+      hasSources
+        ? "CASE WHEN EXISTS(SELECT 1 FROM source_records sr WHERE sr.item_id = knowledge_items.id) THEN 'capture' ELSE 'manual' END"
+        : "'manual'"
+    } WHERE source_origin = ''`);
+  }
+  db.exec(SYNC_TOMBSTONES_SCHEMA);
+  upgradeKnowledgeFtsWithUserNote(db);
+}
+
+/**
+ * FTS5 不能 ALTER 加列：新建 5 列表 → 拷贝既有（已分词的）行 → 换名 → 重建 item_id→rowid 映射。
+ * 同一条目有重复索引行时只保留最新一行。库里还没有 knowledge_fts（全新安装，由 SCHEMA_INDEXES 直接建 5 列表）则跳过；
+ * 缺失索引行的条目由启动时的 backfillMissingFtsRows 补齐（那条路径已写入 user_note 列）。
+ */
+function upgradeKnowledgeFtsWithUserNote(db: Database.Database): void {
+  if (!getTableDefinition(db, "knowledge_fts") || hasColumn(db, "knowledge_fts", "user_note")) return;
+  db.exec(`
+    CREATE VIRTUAL TABLE knowledge_fts_v40 USING fts5(item_id UNINDEXED, title, user_note, content, tags);
+    INSERT INTO knowledge_fts_v40 (item_id, title, user_note, content, tags)
+      SELECT item_id, title, '', content, tags FROM knowledge_fts
+      WHERE rowid IN (SELECT MAX(rowid) FROM knowledge_fts WHERE item_id IS NOT NULL GROUP BY item_id);
+    DROP TABLE knowledge_fts;
+    ALTER TABLE knowledge_fts_v40 RENAME TO knowledge_fts;
+    CREATE TABLE IF NOT EXISTS knowledge_fts_map (item_id TEXT PRIMARY KEY, fts_rowid INTEGER NOT NULL);
+    DELETE FROM knowledge_fts_map;
+    INSERT INTO knowledge_fts_map (item_id, fts_rowid) SELECT item_id, rowid FROM knowledge_fts WHERE item_id IS NOT NULL;
+  `);
+}
 
 /** 当前代码期望的 schema 版本（= 迁移条数），写入 PRAGMA user_version */
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 var reRTMaskKey = regexp.MustCompile(`At$|updated`)

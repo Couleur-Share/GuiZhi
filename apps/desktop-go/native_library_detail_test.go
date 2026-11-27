@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 
 	"guizhi-mygo-shell/native/services"
 )

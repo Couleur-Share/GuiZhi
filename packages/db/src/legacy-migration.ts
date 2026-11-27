@@ -206,8 +206,8 @@ export function migrateLegacyDatabase(
       target.run(
         `INSERT INTO knowledge_items
            (id, title, content, summary, transcript, item_type, status, collection_id,
-            is_favorite, is_pinned, deleted_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            is_favorite, is_pinned, deleted_at, source_origin, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         row.Title ?? "",
         row.Content ?? "",
@@ -219,6 +219,8 @@ export function migrateLegacyDatabase(
         row.IsFavorite ? 1 : 0,
         row.IsPinned ? 1 : 0,
         deletedAt,
+        // 旧版条目带 SourceId 的是外部采集，其余视为用户原创（与迁移 0040 的回填规则一致）
+        row.SourceId ? "capture" : "manual",
         parseLegacyUtc(row.CreatedAtUtc),
         parseLegacyUtc(row.UpdatedAtUtc),
       );
@@ -274,7 +276,7 @@ export function migrateLegacyDatabase(
        FROM knowledge_items i`,
     ) as { id: string; title: string; content: string; tag_names: string | null }[]) {
       target.run(
-        "INSERT INTO knowledge_fts (item_id, title, content, tags) VALUES (?, ?, ?, ?)",
+        "INSERT INTO knowledge_fts (item_id, title, user_note, content, tags) VALUES (?, ?, '', ?, ?)",
         row.id,
         segmentTextForFts(row.title),
         segmentTextForFts(row.content),

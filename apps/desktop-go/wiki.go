@@ -13,7 +13,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 const (
@@ -545,13 +545,14 @@ func (l *Library) registerWiki(b *Bridge) {
 		l.writeMu.Lock()
 		defer l.writeMu.Unlock()
 		res, err := l.db.Transaction(ctx, []sqlite.Statement{
+			tombstoneStmt(tombstoneWikiPage, id, nowMs()),
 			{SQL: "DELETE FROM wiki_fts WHERE page_id = ?", Args: []any{id}},
 			{SQL: "DELETE FROM wiki_pages WHERE id = ?", Args: []any{id}},
 		})
 		if err != nil {
 			return nil, err
 		}
-		return res[1].Changes > 0, nil
+		return res[2].Changes > 0, nil
 	}
 	b.handlers["wiki:status"] = func(ctx context.Context, a []json.RawMessage) (any, error) {
 		count := func(sql string) (int64, error) {

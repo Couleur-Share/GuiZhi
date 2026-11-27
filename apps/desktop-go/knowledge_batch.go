@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // jsMember 对应 `v.key`：v 为 null/undefined 时抛 TypeError，消息与 V8 一致。

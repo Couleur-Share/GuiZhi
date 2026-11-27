@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 func e2eInvoke(t *testing.T, b *Bridge, channel string, args ...any) any {

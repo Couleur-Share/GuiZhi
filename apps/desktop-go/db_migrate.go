@@ -850,6 +850,7 @@ var dbMigrations = []dbMigration{
 		_, err := r.ExecContext(ctx, wikiCheckpointCleanupDelete)
 		return err
 	})},
+	{name: "0040-v2-user-note-and-sync-tombstones", up: migrateV2UserNote},
 }
 
 // schemaVersion 对应 SCHEMA_VERSION（迁移条数，写入 PRAGMA user_version）。

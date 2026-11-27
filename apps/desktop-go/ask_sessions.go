@@ -13,7 +13,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // bindArg 把 JS 值转成 SQLite 绑定参数。对象和数组在 TS 的 SQLite 绑定里会报错，这里同样返回错误。

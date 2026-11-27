@@ -1,5 +1,6 @@
 import { KNOWLEDGE_BATCH_SCHEMA } from "./knowledge-batch-log";
 import { SOURCE_REVISIONS_SCHEMA } from "./source-revisions";
+import { SYNC_TOMBSTONES_SCHEMA } from "./sync-tombstones-schema";
 import { ASK_HISTORY_SCHEMA, ASK_HISTORY_TRIGGERS } from "./ask-history";
 import { WIKI_COMPILER_SCHEMA, WIKI_INVALIDATION_TRIGGERS } from "./wiki-compiler-schema";
 import { ASK_EVIDENCE_SCHEMA } from "./ask-evidence";
@@ -21,6 +22,7 @@ import { RESEARCH_EVIDENCE_SCHEMA, RESEARCH_DOCUMENT_SCHEMA, RESEARCH_SERIES_SCH
 export const SCHEMA_TABLES = `
 ${SOURCE_REVISIONS_SCHEMA}
 ${KNOWLEDGE_BATCH_SCHEMA}
+${SYNC_TOMBSTONES_SCHEMA}
 ${ASK_HISTORY_SCHEMA}
 ${ASK_EVIDENCE_SCHEMA}
 ${WIKI_COMPILER_SCHEMA}
@@ -74,6 +76,10 @@ CREATE TABLE IF NOT EXISTS knowledge_items (
   review_status TEXT NOT NULL DEFAULT 'clear'
     CHECK(review_status IN ('clear','needs_review')),
   review_reasons TEXT,
+  -- 用户对条目的个人批注（归知 2.0）：与外部采集的原文分开存放，独立编辑、独立检索。
+  user_note TEXT NOT NULL DEFAULT '',
+  -- 信源来源：manual 用户原创 / agent MCP 写入 / capture 外部采集；空串表示尚未回填。
+  source_origin TEXT NOT NULL DEFAULT '',
   deleted_at INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
@@ -466,6 +472,7 @@ CREATE INDEX IF NOT EXISTS idx_embeddings_model ON knowledge_embeddings(model);
 CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5(
   item_id UNINDEXED,
   title,
+  user_note,
   content,
   tags
 );

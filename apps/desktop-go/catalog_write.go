@@ -10,7 +10,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 var tagColorKeys = map[string]bool{
@@ -177,11 +177,15 @@ func (l *Library) collectionUpdate(ctx context.Context, id string, in Collection
 func (l *Library) collectionDelete(ctx context.Context, id string) (any, error) {
 	l.writeMu.Lock()
 	defer l.writeMu.Unlock()
-	res, err := l.db.Transaction(ctx, []sqlite.Statement{{SQL: "DELETE FROM collections WHERE id = ?", Args: []any{id}}})
+	// 墓碑与 DELETE 同事务（先记后删）；条目的 collection_id 由外键置空，不属于墓碑。
+	res, err := l.db.Transaction(ctx, []sqlite.Statement{
+		tombstoneStmt(tombstoneCollection, id, nowMs()),
+		{SQL: "DELETE FROM collections WHERE id = ?", Args: []any{id}},
+	})
 	if err != nil {
 		return nil, err
 	}
-	return res[0].Changes > 0, nil
+	return res[1].Changes > 0, nil
 }
 
 func (l *Library) tagGet(ctx context.Context, id string) (any, error) {
@@ -267,11 +271,14 @@ func (l *Library) tagUpdate(ctx context.Context, id string, in TagUpdateInput) (
 func (l *Library) tagDelete(ctx context.Context, id string) (any, error) {
 	l.writeMu.Lock()
 	defer l.writeMu.Unlock()
-	res, err := l.db.Transaction(ctx, []sqlite.Statement{{SQL: "DELETE FROM tags WHERE id = ?", Args: []any{id}}})
+	res, err := l.db.Transaction(ctx, []sqlite.Statement{
+		tombstoneStmt(tombstoneTag, id, nowMs()),
+		{SQL: "DELETE FROM tags WHERE id = ?", Args: []any{id}},
+	})
 	if err != nil {
 		return nil, err
 	}
-	return res[0].Changes > 0, nil
+	return res[1].Changes > 0, nil
 }
 
 func (l *Library) registerCatalogWrite(b *Bridge) {

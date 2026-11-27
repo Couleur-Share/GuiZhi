@@ -14,7 +14,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 var (

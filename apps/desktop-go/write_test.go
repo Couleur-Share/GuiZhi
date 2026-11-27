@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 type writeOp struct {
@@ -53,6 +53,7 @@ func openWriteCopy(t *testing.T, dir, base string) *Library {
 	if err := os.WriteFile(work, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	upgradeGoldenCopy(t, work)
 	db, err := sqlite.Open(context.Background(), work, sqlite.OpenOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -394,6 +395,10 @@ func TestWriteParity(t *testing.T) {
 				}
 			}
 			goResults := runGoOps(t, l, sc.Ops)
+			// 基准是 TS 终版输出，没有 2.0 新增的 userNote / sourceOrigin；它们由 knowledge_v2_test.go 单独验证。
+			for i, r := range goResults {
+				goResults[i] = stripV2Fields(normalize(t, r)).(map[string]any)
+			}
 			if strings.HasPrefix(name, "sel.") {
 				if got := listAssetFiles(t, l.paths); !reflect.DeepEqual(sc.AssetFiles, got) {
 					t.Errorf("磁盘资产不一致\nTS: %v\nGo: %v", sc.AssetFiles, got)

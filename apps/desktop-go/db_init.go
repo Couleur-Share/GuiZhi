@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 const (
@@ -45,9 +47,9 @@ type dbInitOptions struct {
 	PID        int            // 测试注入；0 用当前进程
 }
 
-// openReadWrite 打开单连接读写 modernc 句柄（外键默认开启，busy_timeout 5s）。
+// openReadWrite 打开单连接读写 modernc 句柄（外键默认开启，busy_timeout 5s，与运行时共用 URI 转义）。
 func openReadWrite(path string) (*sql.DB, error) {
-	db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+fmt.Sprintf("?_pragma=busy_timeout(%d)&_pragma=foreign_keys(1)", dbBusyTimeoutMs))
+	db, err := sql.Open("sqlite", sqlite.DSN(path, sqlite.OpenOptions{BusyTimeout: time.Duration(dbBusyTimeoutMs) * time.Millisecond}))
 	if err != nil {
 		return nil, err
 	}

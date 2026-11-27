@@ -12,7 +12,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 type golden struct {
@@ -64,12 +64,27 @@ func loadGolden(t *testing.T) (golden, *Library) {
 	if err := os.WriteFile(work, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	upgradeGoldenCopy(t, work)
 	db, err := sqlite.Open(context.Background(), work, sqlite.OpenOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
 	return g, &Library{db: db}
+}
+
+// goldenSchemaVersion 是冻结基准生成时（TS 终版）的数据库结构版本，即迁移 0001–0039 共 39 条。
+const goldenSchemaVersion = 39
+
+// upgradeGoldenCopy 把冻结基准库的拷贝升到当前结构。基准来自 TS 终版（迁移 0001–0039），
+// 之后新增的迁移（如 0040 的 user_note / source_origin / sync_tombstones）只在拷贝上补齐，基准文件本身不改。
+func upgradeGoldenCopy(t *testing.T, dbPath string) {
+	t.Helper()
+	lease, err := initDatabaseFile(context.Background(), dbPath, dbInitOptions{})
+	if err != nil {
+		t.Fatalf("把基准库拷贝升级到当前结构失败：%v", err)
+	}
+	lease.release()
 }
 
 // normalize 经 JSON 往返，抹掉 Go/JS 在数字类型与键顺序上的表示差异。
@@ -173,9 +188,28 @@ func TestKnowledgeListParity(t *testing.T) {
 			t.Errorf("#%d %s：%v", i, c.Query, err)
 			continue
 		}
-		if want := rawToAny(t, c.Result); !reflect.DeepEqual(normalize(t, got), want) {
-			gb, _ := json.MarshalIndent(normalize(t, got), "", " ")
+		// 基准是 TS 终版输出，没有 2.0 新增的 userNote / sourceOrigin；它们由 knowledge_v2_test.go 单独验证。
+		gotNorm := stripV2Fields(normalize(t, got))
+		if want := rawToAny(t, c.Result); !reflect.DeepEqual(gotNorm, want) {
+			gb, _ := json.MarshalIndent(gotNorm, "", " ")
 			t.Errorf("#%d knowledge:list %s 不一致\nGo: %s\nTS: %s", i, c.Query, gb, c.Result)
 		}
 	}
+}
+
+// stripV2Fields 递归删掉 2.0 新增的条目字段，用于和冻结的 TS 基准对拍。
+func stripV2Fields(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		delete(x, "userNote")
+		delete(x, "sourceOrigin")
+		for k, e := range x {
+			x[k] = stripV2Fields(e)
+		}
+	case []any:
+		for i, e := range x {
+			x[i] = stripV2Fields(e)
+		}
+	}
+	return v
 }

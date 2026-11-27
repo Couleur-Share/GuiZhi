@@ -161,6 +161,10 @@ func TestLocalBackupParity(t *testing.T) {
 
 	t.Run("validate", func(t *testing.T) {
 		vdir := filepath.Join(goldenDir, "backup-golden", "validate")
+		// 基准生成时 TS 支持的结构版本是 39（future-version.db 是 v40）；之后新增迁移，这里还原当时的版本再对拍。
+		prev := supportedSchemaVersion
+		supportedSchemaVersion = goldenSchemaVersion
+		defer func() { supportedSchemaVersion = prev }()
 		for _, c := range g.Backup.Validate {
 			ok, msg := validateBackupFile(filepath.Join(vdir, c.Name))
 			if ok != c.Result.OK {

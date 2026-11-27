@@ -14,7 +14,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 const defaultImportConcurrency = 2
@@ -698,6 +698,7 @@ func (l *Library) importSaveItem(ctx context.Context, p importSaveParams) (strin
 
 	in := CreateInput{}
 	set := func(o *optString, v string) { *o = optString{Set: true, Val: v} }
+	set(&in.SourceOrigin, sourceOriginCapture) // 采集管线入库：信源来源为外部采集
 	if ex.Title != "" {
 		set(&in.Title, ex.Title)
 	}

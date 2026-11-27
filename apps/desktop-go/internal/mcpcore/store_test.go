@@ -144,3 +144,52 @@ func TestOpenConnectionSeesLaterCommits(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// 五列 knowledge_fts：user_note 的命中与 title 同权重（10），远高于正文（1）；旧四列库回退到旧权重且照常检索。
+func TestSearchRankingWithUserNoteColumn(t *testing.T) {
+	dir := newFixtureDir(t)
+	rw := openRW(t, filepath.Join(dir, "data", "knowledge.db"))
+	insertItem(t, rw, fixtureItem{id: "body", title: "普通标题", content: "含 noteprobe 的正文", updatedAt: 1_700_000_900_000})
+	insertItem(t, rw, fixtureItem{id: "note", title: "另一个标题", content: "没有关键词的正文", userNote: "我的批注 noteprobe", updatedAt: 1_700_000_100_000})
+	rw.Close()
+
+	ctx := context.Background()
+	st, err := openStore(ctx, filepath.Join(dir, "data", "knowledge.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.close()
+	if st.ftsRank != ftsRankV2 {
+		t.Fatalf("五列库应使用新权重：%s", st.ftsRank)
+	}
+	_, hits, err := st.search(ctx, searchQuery{match: "noteprobe", term: "noteprobe", limit: 10})
+	if err != nil || len(hits) != 2 || hits[0].id != "note" {
+		t.Fatalf("批注命中应排在正文命中之前（即便更旧）：%+v %v", hits, err)
+	}
+}
+
+func TestSearchOnLegacyFourColumnFts(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "data", "knowledge.db")
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rw := openRW(t, dbPath)
+	exec(t, rw, strings.Replace(testSchema, "CREATE VIRTUAL TABLE knowledge_fts USING fts5(item_id UNINDEXED, title, user_note, content, tags);", legacyFtsSchema, 1))
+	exec(t, rw, `INSERT INTO knowledge_items (id, title, content, created_at, updated_at) VALUES ('old', 't', 'legacyprobe', 1, 2)`)
+	exec(t, rw, `INSERT INTO knowledge_fts (item_id, title, content, tags) VALUES ('old', 't', 'legacyprobe', '')`)
+	rw.Close()
+
+	ctx := context.Background()
+	st, err := openStore(ctx, dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.close()
+	if st.ftsRank != ftsRankLegacy {
+		t.Fatalf("四列库应沿用旧权重：%s", st.ftsRank)
+	}
+	if _, hits, err := st.search(ctx, searchQuery{match: "legacyprobe", term: "legacyprobe", limit: 10}); err != nil || len(hits) != 1 {
+		t.Fatalf("旧库检索失败：%+v %v", hits, err)
+	}
+}

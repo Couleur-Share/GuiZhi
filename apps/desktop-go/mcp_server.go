@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // SDK 2.0.0 的 legacy 协商表（实测：2026-07-28 及未知版本回落到最新）。

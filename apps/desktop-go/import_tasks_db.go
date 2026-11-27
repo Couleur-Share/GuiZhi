@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // nstr 对应 patch 里「未传 / 传 null / 传字符串」三态的字段。

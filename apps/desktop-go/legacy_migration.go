@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 const (
@@ -340,13 +340,18 @@ func (d legacyDB) build(ctx context.Context) ([]sqlite.Statement, legacyMigratio
 			}
 			return 0
 		}
+		// 旧库有来源记录（SourceId）的是外部采集，其余视为用户原创（与迁移 0040 的存量回填同一口径）。
+		origin := sourceOriginManual
+		if r.truthy("SourceId") {
+			origin = sourceOriginCapture
+		}
 		add(`INSERT INTO knowledge_items
            (id, title, content, summary, transcript, item_type, status, collection_id,
-            is_favorite, is_pinned, deleted_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            is_favorite, is_pinned, source_origin, deleted_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			id, r.or("Title", ""), r.or("Content", ""), r["Summary"], r["Transcript"],
 			mapLegacyItemType(r["ItemType"]), mapLegacyStatus(r["Status"]), collectionID,
-			boolInt("IsFavorite"), boolInt("IsPinned"), deletedAt,
+			boolInt("IsFavorite"), boolInt("IsPinned"), origin, deletedAt,
 			parseLegacyUtc(r["CreatedAtUtc"]), parseLegacyUtc(r["UpdatedAtUtc"]))
 		if !itemIDs[id] {
 			itemOrder = append(itemOrder, id)

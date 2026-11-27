@@ -163,8 +163,9 @@ func TestDatabaseInitParity(t *testing.T) {
 	if len(g.Schema.Cases) == 0 {
 		t.Fatal("golden 缺少 schema 段")
 	}
-	if !reflect.DeepEqual(g.Schema.MigrationNames, migrationNames) {
-		t.Fatal("golden 的迁移清单与 schema_gen.go 不一致，请重新生成 gen-schema.mts")
+	// 基准冻结在 TS 终版（0001–0039）；其后的迁移是 2.0 新增，Go 清单必须以基准清单为前缀。
+	if n := len(g.Schema.MigrationNames); n == 0 || n > len(migrationNames) || !reflect.DeepEqual(g.Schema.MigrationNames, migrationNames[:n]) {
+		t.Fatal("golden 的迁移清单不是 schema_gen.go 迁移清单的前缀")
 	}
 	for name, c := range g.Schema.Cases {
 		t.Run(name, func(t *testing.T) {
@@ -184,9 +185,11 @@ func TestDatabaseInitParity(t *testing.T) {
 			}
 			lease.release()
 			got := dumpDatabase(t, work)
-			if got.UserVersion != c.Post.UserVersion {
-				t.Errorf("user_version go=%d ts=%d", got.UserVersion, c.Post.UserVersion)
+			if got.UserVersion != int64(len(migrationNames)) {
+				t.Errorf("user_version go=%d，迁移清单 %d 条", got.UserVersion, len(migrationNames))
 			}
+			// 基准是 TS 终版（0001–0039）：把 Go 的转储投影回该版本再对拍，2.0 新增内容由 db_migrate_v2_test.go 验证。
+			got = projectToGoldenBaseline(got, len(g.Schema.MigrationNames), c.Post)
 			gs, ws := normalizeJSON(t, got.Schema), normalizeJSON(t, c.Post.Schema)
 			if !reflect.DeepEqual(gs, ws) {
 				ga, wa := gs.([]any), ws.([]any)
@@ -239,6 +242,95 @@ func TestDatabaseInitParity(t *testing.T) {
 			}
 		})
 	}
+}
+
+// projectToGoldenBaseline 去掉迁移 0040 引入的差异，使 Go 转储可与 TS 终版基准逐项比较：
+// user_version 与 schema_migrations 只保留基准条数；sync_tombstones 整表忽略；
+// knowledge_items / knowledge_fts 的建表 SQL 以基准为准，列与数据去掉 user_note、source_origin。
+func projectToGoldenBaseline(d schemaDump, baselineVersion int, want schemaDump) schemaDump {
+	d.UserVersion = int64(baselineVersion)
+	wantSQL := map[string]any{}
+	for _, e := range want.Schema {
+		if len(e) == 4 && e[0] == "table" {
+			wantSQL[fmt.Sprint(e[1])] = e[3]
+		}
+	}
+	schema := make([][]any, 0, len(d.Schema))
+	for _, e := range d.Schema {
+		if fmt.Sprint(e[2]) == "sync_tombstones" {
+			continue
+		}
+		if e[0] == "table" && (e[1] == "knowledge_items" || e[1] == "knowledge_fts") {
+			if s, ok := wantSQL[fmt.Sprint(e[1])]; ok {
+				e = []any{e[0], e[1], e[2], s}
+			}
+		}
+		schema = append(schema, e)
+	}
+	d.Schema = schema
+	data := map[string]struct {
+		Columns []string `json:"columns"`
+		Rows    [][]any  `json:"rows"`
+	}{}
+	dropCols := map[string]map[string]bool{
+		"knowledge_items": {"user_note": true, "source_origin": true},
+		"knowledge_fts":   {"user_note": true},
+	}
+	for name, tbl := range d.Data {
+		if name == "sync_tombstones" {
+			continue
+		}
+		if name == "schema_migrations" {
+			later := map[string]bool{}
+			for _, n := range migrationNames[baselineVersion:] {
+				later[n] = true
+			}
+			var rows [][]any
+			for _, r := range tbl.Rows {
+				if !later[fmt.Sprint(r[0])] {
+					rows = append(rows, r)
+				}
+			}
+			tbl.Rows = rows
+		}
+		if strings.HasPrefix(name, "sqlite_stat") {
+			// schema_migrations 多一行（0040）会让它的统计行不同：该表的统计行改用基准的。
+			var rows [][]any
+			for _, r := range tbl.Rows {
+				if fmt.Sprint(r[0]) != "schema_migrations" {
+					rows = append(rows, r)
+				}
+			}
+			for _, r := range want.Data[name].Rows {
+				if fmt.Sprint(r[0]) == "schema_migrations" {
+					rows = append(rows, r)
+				}
+			}
+			tbl.Rows = rows
+		}
+		if drop := dropCols[name]; drop != nil {
+			var keep []int
+			var cols []string
+			for i, c := range tbl.Columns {
+				if !drop[c] {
+					keep = append(keep, i)
+					cols = append(cols, c)
+				}
+			}
+			rows := make([][]any, len(tbl.Rows))
+			for r, row := range tbl.Rows {
+				nr := make([]any, 0, len(keep))
+				for _, i := range keep {
+					nr = append(nr, row[i])
+				}
+				rows[r] = nr
+			}
+			tbl.Columns, tbl.Rows = cols, rows
+		}
+		data[name] = tbl
+	}
+	d.Data = data
+	return d
 }
 
 func sortedRows(v any) any {

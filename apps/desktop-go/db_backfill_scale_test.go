@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // seedIndexedItems 写入 n 条「条目 + 全文索引行 + 映射」齐全的数据（与生产写入同形），内容较短以便单测快速。

@@ -39,6 +39,14 @@ export const KNOWLEDGE_REVIEW_STATUSES = ["clear", "needs_review"] as const;
 export type KnowledgeReviewStatus =
   (typeof KNOWLEDGE_REVIEW_STATUSES)[number];
 
+/**
+ * 条目的信源来源：用户亲手写的、AI 经 MCP 写入的、外部采集（剪藏/导入）的。
+ * 整理视角靠它区分「我写的」与「待消化的剪藏」。
+ */
+export const KNOWLEDGE_SOURCE_ORIGINS = ["manual", "agent", "capture"] as const;
+
+export type KnowledgeSourceOrigin = (typeof KNOWLEDGE_SOURCE_ORIGINS)[number];
+
 export const TAG_COLOR_KEYS = [
   "red",
   "orange",
@@ -92,6 +100,10 @@ export interface KnowledgeItem {
   reviewReasons?: string[];
   /** 最近一次采集的来源 URI（source_records 联查带出；手工条目为 null） */
   sourceUri?: string | null;
+  /** 用户对条目的个人批注（与正文分开存放，参与全文检索，权重与标题相同） */
+  userNote?: string;
+  /** 信源来源：manual / agent / capture */
+  sourceOrigin?: KnowledgeSourceOrigin;
   /** 软删除时间；null 表示未在回收站 */
   deletedAt?: number | null;
   createdAt: number;
@@ -103,6 +115,8 @@ export interface KnowledgeItem {
 export interface KnowledgeItemListEntry {
   reviewStatus?: KnowledgeReviewStatus;
   reviewReasons?: string[];
+  userNote?: string;
+  sourceOrigin?: KnowledgeSourceOrigin;
   id: string;
   title: string;
   /** 正文前段纯文本摘要 */
@@ -178,6 +192,17 @@ export interface KnowledgeItemQuery {
   /** 不透明 keyset 游标；提供时优先于 offset。 */
   cursor?: string | null;
   offset?: number;
+  /** 整理视角：只看某个信源来源的条目 */
+  sourceOrigin?: KnowledgeSourceOrigin;
+  /** 整理视角：只看未归入任何知识库的条目（与 scope 叠加） */
+  uncategorizedOnly?: boolean;
+  /**
+   * 整理视角：「待消化剪藏」——来源为 capture、没有批注、未归知识库、未收藏，
+   * 且超过 staleDays 天没有更新。
+   */
+  staleUnreviewed?: boolean;
+  /** staleUnreviewed 的未更新天数阈值，默认 30；非正数按默认处理 */
+  staleDays?: number;
 }
 
 /**
@@ -234,6 +259,10 @@ export interface CreateKnowledgeItemInput {
   tagNames?: string[];
   reviewStatus?: KnowledgeReviewStatus;
   reviewReasons?: string[];
+  /** 个人批注；默认空 */
+  userNote?: string;
+  /** 信源来源；通过外部入口创建且未传时按 manual，采集管线显式传 capture */
+  sourceOrigin?: KnowledgeSourceOrigin;
 }
 
 export interface UpdateKnowledgeItemInput {
@@ -250,6 +279,8 @@ export interface UpdateKnowledgeItemInput {
   reviewReasons?: string[];
   /** 全量替换标签（按名称，缺失的自动创建） */
   tagNames?: string[];
+  userNote?: string;
+  sourceOrigin?: KnowledgeSourceOrigin;
 }
 
 /**

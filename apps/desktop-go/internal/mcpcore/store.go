@@ -22,7 +22,18 @@ const (
 	cacheSizeKiB = -2000
 )
 
-type store struct{ db *sql.DB }
+// bm25 权重按 knowledge_fts 的列序映射（UNINDEXED 的 item_id 也占一位）。
+// 归知 2.0 起是五列 (item_id, title, user_note, content, tags)：title=10, user_note=10, content=1, tags=5；
+// 尚未升级到迁移 0040 的旧库只有四列，沿用旧权重，免得 user_note 的权重错位到 content 上。
+const (
+	ftsRankV2     = "bm25(knowledge_fts, 0.0, 10.0, 10.0, 1.0, 5.0)"
+	ftsRankLegacy = "bm25(knowledge_fts, 0.0, 10.0, 1.0, 5.0)"
+)
+
+type store struct {
+	db      *sql.DB
+	ftsRank string // 与库里 knowledge_fts 列数匹配的 bm25 表达式
+}
 
 // readOnlyDSN 构造只读连接串：mode=ro + busy_timeout + cache_size。
 // 路径经 URL 转义（空格、#、?、% 与非 ASCII），Windows 盘符路径写成 file:///C:/...，UNC 写成 file:////host/share/...。
@@ -56,7 +67,21 @@ func openStore(ctx context.Context, dbPath string) (*store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &store{db: db}, nil
+	return &store{db: db, ftsRank: detectFtsRank(ctx, db)}, nil
+}
+
+// detectFtsRank 看 knowledge_fts 有没有 user_note 列来选 bm25 权重；探测失败（表不存在等）按新结构处理，
+// 真正的错误会在随后的检索里以原文报出。
+func detectFtsRank(ctx context.Context, db *sql.DB) string {
+	var n int
+	err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('knowledge_fts') WHERE name = 'user_note'`).Scan(&n)
+	if err == nil && n == 0 {
+		var cols int
+		if db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('knowledge_fts')`).Scan(&cols) == nil && cols > 0 {
+			return ftsRankLegacy
+		}
+	}
+	return ftsRankV2
 }
 
 func (s *store) close() error { return s.db.Close() }
@@ -142,7 +167,7 @@ func (s *store) search(ctx context.Context, q searchQuery) (int64, []searchHit, 
 		params = append(params, q.platform)
 	}
 	join := `JOIN (
-        SELECT item_id, bm25(knowledge_fts, 0.0, 10.0, 1.0, 5.0) AS fts_rank
+        SELECT item_id, ` + s.ftsRank + ` AS fts_rank
         FROM knowledge_fts
         WHERE knowledge_fts MATCH ?
       ) f ON f.item_id = i.id`

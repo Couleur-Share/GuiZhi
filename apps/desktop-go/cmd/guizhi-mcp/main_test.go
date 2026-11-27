@@ -31,7 +31,7 @@ CREATE TABLE knowledge_items (
 CREATE TABLE knowledge_item_tags (item_id TEXT NOT NULL, tag_id TEXT NOT NULL, PRIMARY KEY (item_id, tag_id));
 CREATE TABLE source_records (id TEXT PRIMARY KEY, item_id TEXT NOT NULL, source_type TEXT NOT NULL, source_uri TEXT, access_uri TEXT,
   normalized_uri TEXT, content_hash TEXT, platform TEXT, captured_at INTEGER NOT NULL);
-CREATE VIRTUAL TABLE knowledge_fts USING fts5(item_id UNINDEXED, title, content, tags);
+CREATE VIRTUAL TABLE knowledge_fts USING fts5(item_id UNINDEXED, title, user_note, content, tags);
 INSERT INTO knowledge_items (id, title, content, created_at, updated_at) VALUES ('e2e-1', 'standalone smoke', 'hello standalone mcp zebra', 1, 2);
 INSERT INTO knowledge_fts (item_id, title, content, tags) VALUES ('e2e-1', 'standalone smoke', 'hello standalone mcp zebra', '');
 `

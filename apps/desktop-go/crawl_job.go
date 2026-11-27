@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 type crawlSeed struct {

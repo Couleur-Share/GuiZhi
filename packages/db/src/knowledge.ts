@@ -11,6 +11,8 @@ import { listThemedReadingAssetFiles } from "./themed-reading";
 import { createHash, randomUUID } from "crypto";
 import type Database from "./adapter";
 import { buildFtsMatchQuery, segmentTextForFts } from "./fts";
+import { recordTombstone } from "./sync-tombstones-schema";
+import { KNOWLEDGE_SOURCE_ORIGINS } from "@guizhi/shared/types";
 import { extractAllLocalAssetRefs } from "@guizhi/shared/utils/media-refs";
 import { parseVideoMetaBlock } from "@guizhi/shared/utils/video-meta";
 import type {
@@ -25,6 +27,7 @@ import type {
   KnowledgeReviewStatus,
   KnowledgeItemStatus,
   KnowledgeSortField,
+  KnowledgeSourceOrigin,
   Tag,
   TagColorKey,
   UpdateKnowledgeItemInput,
@@ -43,6 +46,9 @@ interface ItemRow {
   is_pinned: number;
   review_status: KnowledgeReviewStatus;
   review_reasons: string | null;
+  /** 个人批注与信源来源（迁移 0040）；部分精简投影不携带 */
+  user_note?: string;
+  source_origin?: KnowledgeSourceOrigin;
   /** 仅 get() 的联查携带；其余查询为 undefined */
   source_uri?: string | null;
   /** 仅 list() 的联查携带（来源平台列） */
@@ -74,6 +80,34 @@ export const MISSING_FTS_ITEMS_SQL = `SELECT * FROM knowledge_items
        WHERE id NOT IN (SELECT item_id FROM knowledge_fts WHERE item_id IS NOT NULL)`;
 
 const LIST_DEFAULT_LIMIT = 200;
+
+/**
+ * knowledge_fts 的 bm25 权重，按列序位置映射（UNINDEXED 的 item_id 也占一位）：
+ * item_id=0、title=10、user_note=10、content=1、tags=5。个人批注是用户亲手写的，与标题同权重。
+ * 必须与 apps/desktop-go/knowledge_list.go 的 knowledgeFtsBM25 一致。
+ */
+const KNOWLEDGE_FTS_BM25 = "bm25(knowledge_fts, 0.0, 10.0, 10.0, 1.0, 5.0)";
+/** 「待消化剪藏」默认的未更新天数 */
+const DEFAULT_STALE_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function staleDaysOf(query: Pick<KnowledgeItemQuery, "staleDays">): number {
+  return typeof query.staleDays === "number" && query.staleDays > 0
+    ? query.staleDays
+    : DEFAULT_STALE_DAYS;
+}
+
+/** 校验并归一信源来源；未传取 fallback，非法值报错（不静默落成默认值）。 */
+function resolveSourceOrigin(
+  value: string | undefined | null,
+  fallback: KnowledgeSourceOrigin,
+): KnowledgeSourceOrigin {
+  if (value === undefined || value === null) return fallback;
+  if ((KNOWLEDGE_SOURCE_ORIGINS as readonly string[]).includes(value)) {
+    return value as KnowledgeSourceOrigin;
+  }
+  throw new Error(`sourceOrigin 无效：${JSON.stringify(value)}（可选 manual / agent / capture）`);
+}
 /** SQLite 参数上限在不同运行时不完全一致，批量写统一留出余量。 */
 const BULK_WRITE_CHUNK_SIZE = 400;
 const SNIPPET_MAX_LENGTH = 160;
@@ -182,6 +216,11 @@ interface KnowledgeListCursor {
 }
 
 function queryFingerprint(query: KnowledgeItemQuery): string {
+  // 2.0 的整理视角筛选只在设置时才进指纹，旧调用方的游标保持有效。
+  const organize: Record<string, unknown> = {};
+  if (query.sourceOrigin) organize.sourceOrigin = query.sourceOrigin;
+  if (query.uncategorizedOnly) organize.uncategorizedOnly = true;
+  if (query.staleUnreviewed) organize.staleUnreviewed = staleDaysOf(query);
   return JSON.stringify({
     scope: query.scope,
     collectionId: query.collectionId ?? null,
@@ -199,6 +238,7 @@ function queryFingerprint(query: KnowledgeItemQuery): string {
     includeArchived: query.includeArchived === true,
     sortBy: query.sortBy ?? "updatedAt",
     sortOrder: query.sortOrder ?? "desc",
+    ...organize,
   });
 }
 
@@ -333,7 +373,7 @@ function buildFacetCountSql(
 
   const joinClause = matchQuery
     ? `JOIN (
-        SELECT item_id, bm25(knowledge_fts,0,10,1,5) AS fts_rank FROM knowledge_fts
+        SELECT item_id, ${KNOWLEDGE_FTS_BM25} AS fts_rank FROM knowledge_fts
         WHERE knowledge_fts MATCH ?
       ) f ON f.item_id = i.id`
     : "";
@@ -438,6 +478,25 @@ export class KnowledgeItemDB {
       params.push(query.platform);
     }
 
+    // 整理视角（归知 2.0）：与 knowledge_list.go 的同名筛选一致
+    if (query.sourceOrigin) {
+      conditions.push("i.source_origin = ?");
+      params.push(resolveSourceOrigin(query.sourceOrigin, "manual"));
+    }
+    if (query.uncategorizedOnly) {
+      conditions.push("i.collection_id IS NULL");
+    }
+    if (query.staleUnreviewed) {
+      conditions.push(
+        "i.source_origin = 'capture'",
+        "i.user_note = ''",
+        "i.collection_id IS NULL",
+        "i.is_favorite = 0",
+        "i.updated_at < ?",
+      );
+      params.push(Date.now() - Math.floor(staleDaysOf(query) * DAY_MS));
+    }
+
     const searchTerm = query.search?.trim() || "";
     const matchQuery = searchTerm
       ? buildFtsMatchQuery(searchTerm, query.searchMode ?? "phrase")
@@ -453,10 +512,10 @@ export class KnowledgeItemDB {
     let joinClause = "";
     let orderClause = buildOrderClause(query.sortBy, query.sortOrder);
     if (matchQuery) {
-      // bm25 的权重按列序位置映射，UNINDEXED 的 item_id 也占一位，
-      // 首个 0.0 是它的占位，其后依次为 title / content / tags
+      // bm25 的权重按列序位置映射（见 KNOWLEDGE_FTS_BM25）：
+      // item_id 占位，其后依次为 title / user_note / content / tags
       joinClause = `JOIN (
-        SELECT item_id, bm25(knowledge_fts, 0.0, 10.0, 1.0, 5.0) AS fts_rank
+        SELECT item_id, ${KNOWLEDGE_FTS_BM25} AS fts_rank
         FROM knowledge_fts
         WHERE knowledge_fts MATCH ?
       ) f ON f.item_id = i.id`;
@@ -543,6 +602,7 @@ export class KnowledgeItemDB {
     const rows = this.db.all(
       `SELECT i.id, i.title, i.item_type, i.status, i.collection_id,
               i.is_favorite, i.is_pinned, i.deleted_at, i.created_at, i.updated_at, i.review_status, i.review_reasons,
+              i.user_note, i.source_origin,
               substr(i.content, 1, ${matchQuery ? SEARCH_SNIPPET_SOURCE_LENGTH : SNIPPET_SOURCE_LENGTH}) AS content,
               ${platformProjection} AS platform,
               ${matchQuery ? "f.fts_rank" : "NULL"} AS fts_rank,
@@ -563,6 +623,8 @@ export class KnowledgeItemDB {
       title: row.title,
       snippet: matchQuery ? makeSearchSnippet(row.content, searchTerm) : makeSnippet(row.content),
       reviewStatus: row.review_status ?? "clear", reviewReasons: parseReviewReasons(row.review_reasons),
+      userNote: row.user_note ?? "",
+      sourceOrigin: row.source_origin ?? "manual",
       itemType: row.item_type,
       status: row.status,
       collectionId: row.collection_id,
@@ -689,12 +751,15 @@ export class KnowledgeItemDB {
     const id = randomUUID();
     const tagNames = normalizeTagNames(input.tagNames);
     const reviewReasons = normalizeReviewReasons(input.reviewReasons);
+    const userNote = input.userNote ?? "";
+    // 外部入口创建且未传来源时视为用户原创；采集管线显式传 capture
+    const sourceOrigin = resolveSourceOrigin(input.sourceOrigin, "manual");
 
     const run = this.db.transaction(() => {
       this.db.run(
         `INSERT INTO knowledge_items
-           (id, title, content, transcript, item_type, status, collection_id, is_favorite, is_pinned, review_status, review_reasons, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)`,
+           (id, title, content, transcript, item_type, status, collection_id, is_favorite, is_pinned, review_status, review_reasons, user_note, source_origin, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
         id,
         input.title ?? "",
         input.content ?? "",
@@ -704,11 +769,13 @@ export class KnowledgeItemDB {
         input.collectionId ?? null,
         input.reviewStatus ?? (reviewReasons.length > 0 ? "needs_review" : "clear"),
         reviewReasons.length > 0 ? JSON.stringify(reviewReasons) : null,
+        userNote,
+        sourceOrigin,
         now,
         now,
       );
       const tags = this.replaceTags(id, tagNames, now);
-      this.writeFts(id, input.title ?? "", input.content ?? "", tags);
+      this.writeFts(id, input.title ?? "", userNote, input.content ?? "", tags);
     });
     run();
 
@@ -759,6 +826,11 @@ export class KnowledgeItemDB {
           ? "needs_review"
           : existing.review_status),
       reviewReasons,
+      userNote: input.userNote ?? existing.user_note ?? "",
+      sourceOrigin: resolveSourceOrigin(
+        input.sourceOrigin,
+        existing.source_origin ?? "manual",
+      ),
     };
 
     const run = this.db.transaction(() => {
@@ -766,7 +838,8 @@ export class KnowledgeItemDB {
         `UPDATE knowledge_items SET
            title = ?, content = ?, summary = ?, transcript = ?,
            item_type = ?, status = ?, collection_id = ?,
-           is_favorite = ?, is_pinned = ?, review_status = ?, review_reasons = ?, updated_at = ?
+           is_favorite = ?, is_pinned = ?, review_status = ?, review_reasons = ?,
+           user_note = ?, source_origin = ?, updated_at = ?
          WHERE id = ?`,
         next.title,
         next.content,
@@ -779,6 +852,8 @@ export class KnowledgeItemDB {
         next.isPinned ? 1 : 0,
         next.reviewStatus,
         next.reviewReasons.length > 0 ? JSON.stringify(next.reviewReasons) : null,
+        next.userNote,
+        next.sourceOrigin,
         now,
         id,
       );
@@ -790,7 +865,7 @@ export class KnowledgeItemDB {
         tags = this.loadTagsFor([id]).get(id) ?? [];
       }
 
-      this.writeFts(id, next.title, next.content, tags);
+      this.writeFts(id, next.title, next.userNote, next.content, tags);
       // 用户或模型明确写入摘要后，网页更新留下的旧摘要提示已经处理。
       if (input.summary !== undefined && this.db.get("SELECT name FROM sqlite_master WHERE type='table' AND name='web_source_baselines'")) {
         this.db.run("UPDATE web_source_baselines SET summary_stale=0 WHERE item_id=?", id);
@@ -872,9 +947,9 @@ export class KnowledgeItemDB {
       }
       for (const id of targetIds) {
         const existing = this.db.get(
-          "SELECT id, title, content FROM knowledge_items WHERE id = ?",
+          "SELECT id, title, content, user_note FROM knowledge_items WHERE id = ?",
           id,
-        ) as Pick<ItemRow, "id" | "title" | "content"> | undefined;
+        ) as Pick<ItemRow, "id" | "title" | "content" | "user_note"> | undefined;
         if (!existing) {
           continue;
         }
@@ -889,7 +964,7 @@ export class KnowledgeItemDB {
           normalizeTagNames([...kept, ...addNames]),
           now,
         );
-        this.writeFts(id, existing.title, existing.content, tags);
+        this.writeFts(id, existing.title, existing.user_note ?? "", existing.content, tags);
       }
     });
     run();
@@ -960,9 +1035,12 @@ export class KnowledgeItemDB {
       return 0;
     }
     let changed = 0;
+    const now = Date.now();
     const run = this.db.transaction(() => {
       for (const id of ids) {
         this.deleteFtsRow(id);
+        // 墓碑与 DELETE 同事务且排在它之前（先查得到实体才记）
+        recordTombstone(this.db, "item", id, now);
         changed += this.db.run(
           "DELETE FROM knowledge_items WHERE id = ?",
           id,
@@ -1074,6 +1152,7 @@ export class KnowledgeItemDB {
         this.writeFts(
           row.id,
           row.title,
+          row.user_note ?? "",
           row.content,
           tagsByItem.get(row.id) ?? [],
         );
@@ -1094,6 +1173,7 @@ export class KnowledgeItemDB {
         this.writeFts(
           row.id,
           row.title,
+          row.user_note ?? "",
           row.content,
           tagsByItem.get(row.id) ?? [],
         );
@@ -1119,6 +1199,8 @@ export class KnowledgeItemDB {
       isPinned: row.is_pinned === 1,
       reviewStatus: row.review_status ?? "clear",
       reviewReasons: parseReviewReasons(row.review_reasons),
+      userNote: row.user_note ?? "",
+      sourceOrigin: row.source_origin ?? "manual",
       sourceUri: row.source_uri ?? null,
       deletedAt: row.deleted_at,
       createdAt: row.created_at,
@@ -1217,14 +1299,16 @@ export class KnowledgeItemDB {
   private writeFts(
     itemId: string,
     title: string,
+    userNote: string,
     content: string,
     tags: Tag[],
   ): void {
     this.deleteFtsRow(itemId);
     const inserted = this.db.run(
-      "INSERT INTO knowledge_fts (item_id, title, content, tags) VALUES (?, ?, ?, ?)",
+      "INSERT INTO knowledge_fts (item_id, title, user_note, content, tags) VALUES (?, ?, ?, ?, ?)",
       itemId,
       segmentTextForFts(title),
+      segmentTextForFts(userNote),
       segmentTextForFts(content),
       segmentTextForFts(tags.map((tag) => tag.name).join(" ")),
     );

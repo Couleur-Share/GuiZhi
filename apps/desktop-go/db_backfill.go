@@ -7,7 +7,7 @@ import (
 	"context"
 	"log"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // backfillMissingKnowledgeFts 补齐缺失的条目 FTS 行，返回补写条数。
@@ -23,7 +23,7 @@ func (l *Library) backfillMissingKnowledgeFts(ctx context.Context) (int, error) 
 	// 注意：item_id 是 FTS5 的 UNINDEXED 列，对它做相关子查询（NOT EXISTS ... WHERE item_id = i.id）会让每个条目都全表扫一遍虚表，
 	// 是 O(n²)（实测 1.2 万条 23 s、3 万条 / 750 MB 超过 10 分钟，窗口出现前一直卡住）。
 	// 改用 NOT IN 非相关子查询：SQLite 把它物化成一次性的临时索引，整体 O(n log n)；排除 NULL 以免 NOT IN 的空值语义吞掉所有行。
-	rows, err := l.db.Query(ctx, `SELECT id, title, content FROM knowledge_items
+	rows, err := l.db.Query(ctx, `SELECT id, title, content, user_note FROM knowledge_items
        WHERE id NOT IN (SELECT item_id FROM knowledge_fts WHERE item_id IS NOT NULL)`)
 	if err != nil {
 		return 0, err
@@ -46,7 +46,7 @@ func (l *Library) backfillMissingKnowledgeFts(ctx context.Context) (int, error) 
 		for _, t := range tagsByItem[id] {
 			names = append(names, str(t["name"]))
 		}
-		s, err := l.writeFtsStmts(ctx, id, str(r[1]), str(r[2]), names)
+		s, err := l.writeFtsStmts(ctx, id, str(r[1]), str(r[3]), str(r[2]), names)
 		if err != nil {
 			return 0, err
 		}

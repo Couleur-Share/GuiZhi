@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // 编排测试：用 golden 里的真实库结构（schema 来自 TS 迁移），换库用桩 relaunch，仓库用假密钥保护器。

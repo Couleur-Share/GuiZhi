@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
 )
@@ -95,6 +95,10 @@ type CreateInput struct {
 	TagNames      optStrings `json:"tagNames"`
 	ReviewStatus  optString  `json:"reviewStatus"`
 	ReviewReasons optStrings `json:"reviewReasons"`
+	// UserNote 是用户对条目的个人批注；SourceOrigin 是信源来源（manual / agent / capture）。
+	// 通过 IPC 等外部入口创建且未传 sourceOrigin 时按 manual 处理；采集管线入库显式写 capture。
+	UserNote     optString `json:"userNote"`
+	SourceOrigin optString `json:"sourceOrigin"`
 }
 
 type UpdateInput struct {
@@ -110,6 +114,8 @@ type UpdateInput struct {
 	ReviewStatus  optString  `json:"reviewStatus"`
 	ReviewReasons optStrings `json:"reviewReasons"`
 	TagNames      optStrings `json:"tagNames"`
+	UserNote      optString  `json:"userNote"`
+	SourceOrigin  optString  `json:"sourceOrigin"`
 }
 
 type BulkUpdateInput struct {
@@ -202,7 +208,25 @@ var localeCollator = collate.New(language.Chinese)
 // ── 读 ──
 
 const itemColumns = `i.id, i.title, i.content, i.summary, i.transcript, i.item_type, i.status, i.collection_id,
-  i.is_favorite, i.is_pinned, i.review_status, i.review_reasons, i.deleted_at, i.created_at, i.updated_at`
+  i.is_favorite, i.is_pinned, i.review_status, i.review_reasons, i.deleted_at, i.created_at, i.updated_at,
+  i.user_note, i.source_origin`
+
+// 信源来源（knowledge_items.source_origin）：manual 用户原创 / agent MCP 写入 / capture 外部采集；空串表示库里尚未标记。
+const (
+	sourceOriginManual  = "manual"
+	sourceOriginAgent   = "agent"
+	sourceOriginCapture = "capture"
+)
+
+// resolveSourceOrigin 校验并取出来源；未传或 null 时用 def。
+func resolveSourceOrigin(o optString, def string) (string, error) {
+	v := o.orDefault(def)
+	switch v {
+	case sourceOriginManual, sourceOriginAgent, sourceOriginCapture:
+		return v, nil
+	}
+	return "", fmt.Errorf("sourceOrigin 无效：%q（可选 manual / agent / capture）", v)
+}
 
 func (l *Library) knowledgeGet(ctx context.Context, id string) (any, error) {
 	rows, err := l.db.Query(ctx, `SELECT `+itemColumns+`, (
@@ -235,7 +259,8 @@ func (l *Library) knowledgeGet(ctx context.Context, id string) (any, error) {
 		"itemType": r[5], "status": r[6], "collectionId": r[7],
 		"isFavorite": asInt(r[8]) == 1, "isPinned": asInt(r[9]) == 1,
 		"reviewStatus": reviewStatus, "reviewReasons": parseReviewReasons(r[11]),
-		"sourceUri": r[15], "deletedAt": r[12], "createdAt": r[13], "updatedAt": r[14],
+		"sourceUri": r[17], "deletedAt": r[12], "createdAt": r[13], "updatedAt": r[14],
+		"userNote": r[15], "sourceOrigin": r[16],
 		"tags": t,
 	}, nil
 }
@@ -276,15 +301,15 @@ func (l *Library) replaceTagsStmts(ctx context.Context, itemID string, names []s
 }
 
 // writeFtsStmts 对应 deleteFtsRow + writeFts：映射表有记录就按 rowid 删（避免 UNINDEXED 列线性扫描），否则按 item_id 删。
-func (l *Library) writeFtsStmts(ctx context.Context, itemID, title, content string, tagNames []string) ([]sqlite.Statement, error) {
+func (l *Library) writeFtsStmts(ctx context.Context, itemID, title, userNote, content string, tagNames []string) ([]sqlite.Statement, error) {
 	stmts, err := l.deleteFtsStmts(ctx, itemID)
 	if err != nil {
 		return nil, err
 	}
 	return append(stmts,
 		sqlite.Statement{
-			SQL:  "INSERT INTO knowledge_fts (item_id, title, content, tags) VALUES (?, ?, ?, ?)",
-			Args: []any{itemID, SegmentTextForFts(title), SegmentTextForFts(content), SegmentTextForFts(strings.Join(tagNames, " "))},
+			SQL:  "INSERT INTO knowledge_fts (item_id, title, user_note, content, tags) VALUES (?, ?, ?, ?, ?)",
+			Args: []any{itemID, SegmentTextForFts(title), SegmentTextForFts(userNote), SegmentTextForFts(content), SegmentTextForFts(strings.Join(tagNames, " "))},
 		},
 		sqlite.Statement{
 			SQL:  "INSERT OR REPLACE INTO knowledge_fts_map (item_id, fts_rowid) VALUES (?, last_insert_rowid())",
@@ -345,18 +370,23 @@ func (l *Library) knowledgeCreateStmts(ctx context.Context, in CreateInput) (str
 			reviewStatus = "needs_review"
 		}
 	}
+	origin, err := resolveSourceOrigin(in.SourceOrigin, sourceOriginManual)
+	if err != nil {
+		return "", nil, err
+	}
+	userNote := in.UserNote.orDefault("")
 	stmts := []sqlite.Statement{{
 		SQL: `INSERT INTO knowledge_items
-           (id, title, content, transcript, item_type, status, collection_id, is_favorite, is_pinned, review_status, review_reasons, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)`,
+           (id, title, content, transcript, item_type, status, collection_id, is_favorite, is_pinned, review_status, review_reasons, user_note, source_origin, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
 		Args: []any{id, title, content, in.Transcript.sql(nil), in.ItemType.orDefault("note"), in.Status.orDefault("active"),
-			in.CollectionID.sql(nil), reviewStatus, reviewReasonsSQL(reasons), now, now},
+			in.CollectionID.sql(nil), reviewStatus, reviewReasonsSQL(reasons), userNote, origin, now, now},
 	}}
 	tagStmts, resolved, err := l.replaceTagsStmts(ctx, id, tagNames, now, map[string][2]string{})
 	if err != nil {
 		return "", nil, err
 	}
-	ftsStmts, err := l.writeFtsStmts(ctx, id, title, content, resolved)
+	ftsStmts, err := l.writeFtsStmts(ctx, id, title, userNote, content, resolved)
 	if err != nil {
 		return "", nil, err
 	}
@@ -409,16 +439,23 @@ func (l *Library) knowledgeUpdateStmts(ctx context.Context, id string, in Update
 	if in.IsPinned.Set {
 		isPin = in.IsPinned.Val
 	}
+	userNote := in.UserNote.orDefault(str(e[15]))
+	origin := str(e[16])
+	if in.SourceOrigin.Set && !in.SourceOrigin.Null {
+		if origin, err = resolveSourceOrigin(in.SourceOrigin, origin); err != nil {
+			return nil, false, err
+		}
+	}
 	now := nowMs()
 	stmts = []sqlite.Statement{{
 		SQL: `UPDATE knowledge_items SET
            title = ?, content = ?, summary = ?, transcript = ?,
            item_type = ?, status = ?, collection_id = ?,
-           is_favorite = ?, is_pinned = ?, review_status = ?, review_reasons = ?, updated_at = ?
+           is_favorite = ?, is_pinned = ?, review_status = ?, review_reasons = ?, user_note = ?, source_origin = ?, updated_at = ?
          WHERE id = ?`,
 		Args: []any{title, content, in.Summary.sql(e[3]), in.Transcript.sql(e[4]),
 			in.ItemType.orDefault(str(e[5])), in.Status.orDefault(str(e[6])), in.CollectionID.sql(e[7]),
-			b2i(isFav), b2i(isPin), reviewStatus, reviewReasonsSQL(reasons), now, id},
+			b2i(isFav), b2i(isPin), reviewStatus, reviewReasonsSQL(reasons), userNote, origin, now, id},
 	}}
 	var tagNames []string
 	if in.TagNames.Set {
@@ -430,7 +467,7 @@ func (l *Library) knowledgeUpdateStmts(ctx context.Context, id string, in Update
 	} else if tagNames, err = l.currentTagNames(ctx, id); err != nil {
 		return nil, false, err
 	}
-	ftsStmts, err := l.writeFtsStmts(ctx, id, title, content, tagNames)
+	ftsStmts, err := l.writeFtsStmts(ctx, id, title, userNote, content, tagNames)
 	if err != nil {
 		return nil, false, err
 	}
@@ -532,7 +569,7 @@ func (l *Library) bulkUpdateStmts(ctx context.Context, ids []string, in BulkUpda
 	}
 	if touchesTags {
 		for _, id := range target {
-			rows, err := l.db.Query(ctx, "SELECT id, title, content FROM knowledge_items WHERE id = ?", id)
+			rows, err := l.db.Query(ctx, "SELECT id, title, content, user_note FROM knowledge_items WHERE id = ?", id)
 			if err != nil {
 				return nil, 0, err
 			}
@@ -541,6 +578,7 @@ func (l *Library) bulkUpdateStmts(ctx context.Context, ids []string, in BulkUpda
 			}
 			title, _ := rows.Values[0][1].(string)
 			content, _ := rows.Values[0][2].(string)
+			userNote, _ := rows.Values[0][3].(string)
 			current, err := l.currentTagNames(ctx, id)
 			if err != nil {
 				return nil, 0, err
@@ -555,7 +593,7 @@ func (l *Library) bulkUpdateStmts(ctx context.Context, ids []string, in BulkUpda
 			if err != nil {
 				return nil, 0, err
 			}
-			ftsStmts, err := l.writeFtsStmts(ctx, id, title, content, resolved)
+			ftsStmts, err := l.writeFtsStmts(ctx, id, title, userNote, content, resolved)
 			if err != nil {
 				return nil, 0, err
 			}
@@ -612,12 +650,14 @@ func (l *Library) restore(ctx context.Context, ids []string) (any, error) {
 
 // deleteForeverStmts 生成彻底删除的语句与各条 DELETE 的下标（其 Changes 之和即返回值）；调用方须持有 writeMu。
 func (l *Library) deleteForeverStmts(ctx context.Context, ids []string) (stmts []sqlite.Statement, deletes []int, err error) {
+	now := nowMs()
 	for _, id := range ids {
 		fts, err := l.deleteFtsStmts(ctx, id)
 		if err != nil {
 			return nil, nil, err
 		}
 		stmts = append(stmts, fts...)
+		stmts = append(stmts, tombstoneStmt(tombstoneItem, id, now)) // 墓碑与 DELETE 同事务，且排在它之前
 		deletes = append(deletes, len(stmts))
 		stmts = append(stmts, sqlite.Statement{SQL: "DELETE FROM knowledge_items WHERE id = ?", Args: []any{id}})
 	}

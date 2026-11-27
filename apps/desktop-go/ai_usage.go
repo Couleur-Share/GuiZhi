@@ -10,7 +10,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 const aiUsageRetentionDays = 90

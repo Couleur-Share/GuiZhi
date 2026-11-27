@@ -274,19 +274,20 @@ func TestMcpInstallParity(t *testing.T) {
 
 // TestMcpStdioParity：同一批 JSON-RPC 请求喂给 Go server，响应（按 id 对应）必须与真实 TS server 一致。
 func TestMcpStdioParity(t *testing.T) {
-	checkMcpStdioGolden(t, func(in string, out *strings.Builder, dataDir string) {
+	checkMcpStdioGolden(t, true, func(in string, out *strings.Builder, dataDir string) {
 		runMcpServer(context.Background(), strings.NewReader(in), out, dataDir)
 	})
 }
 
 // TestStandaloneMcpGoldenStdio：独立版（mcpcore）对同一份 TS 基准也必须一致。
 func TestStandaloneMcpGoldenStdio(t *testing.T) {
-	checkMcpStdioGolden(t, func(in string, out *strings.Builder, dataDir string) {
+	checkMcpStdioGolden(t, false, func(in string, out *strings.Builder, dataDir string) {
 		mcpcore.RunStdio(context.Background(), strings.NewReader(in), out, mcpcore.Options{DataDir: dataDir, ServerVersion: mcpServerVersion})
 	})
 }
 
-func checkMcpStdioGolden(t *testing.T, run func(in string, out *strings.Builder, dataDir string)) {
+// upgrade：主程序内置 server 读的是已迁移的库，拷贝先升到当前结构；独立版则直接读未迁移的基准库，验证对旧四列索引的兼容。
+func checkMcpStdioGolden(t *testing.T, upgrade bool, run func(in string, out *strings.Builder, dataDir string)) {
 	t.Helper()
 	dir, g := loadMcpGolden(t)
 	st := g.MCP.Stdio
@@ -303,6 +304,9 @@ func checkMcpStdioGolden(t *testing.T, run func(in string, out *strings.Builder,
 	}
 	if err := os.WriteFile(filepath.Join(dataDir, "data", "knowledge.db"), raw, 0o600); err != nil {
 		t.Fatal(err)
+	}
+	if upgrade {
+		upgradeGoldenCopy(t, filepath.Join(dataDir, "data", "knowledge.db"))
 	}
 	var in strings.Builder
 	for _, r := range st.Requests {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // openSQLiteMemoryPair 建一个临时 WAL 库并返回读写 / 只读两条连接（只读必须在库已建好后打开）。

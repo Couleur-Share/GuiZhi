@@ -22,7 +22,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 const chWikiCompiler = "wiki:compiler"

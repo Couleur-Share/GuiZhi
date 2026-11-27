@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // writeMu 串行化写操作：MyGo 事务不能穿插读取，写入采用先读后写，需保证读到写之间无他人插入。
@@ -225,7 +225,7 @@ func buildFacetCountSql(q FacetCountsQuery, omit string) facetSQL {
 	join := ""
 	if hasMatch {
 		join = `JOIN (
-        SELECT item_id, bm25(knowledge_fts,0,10,1,5) AS fts_rank FROM knowledge_fts
+        SELECT item_id, ` + knowledgeFtsBM25 + ` AS fts_rank FROM knowledge_fts
         WHERE knowledge_fts MATCH ?
       ) f ON f.item_id = i.id`
 		params = append([]any{match}, params...)

@@ -6,6 +6,7 @@ import { flushWikiInvalidations } from "./wiki-publish";
 import { randomUUID } from "crypto";
 import type Database from "./adapter";
 import { buildFtsMatchQuery, segmentTextForFts } from "./fts";
+import { recordTombstone } from "./sync-tombstones-schema";
 import type {
   WikiApplyCompilationInput,
   WikiBacklinkCounts,
@@ -627,6 +628,8 @@ export class WikiDB {
   deletePage(pageId: string): boolean {
     let removed = false;
     const run = this.db.transaction(() => {
+      // 墓碑与 DELETE 同事务且排在它之前；clearAll（全量重建）不是用户删除，不写墓碑
+      recordTombstone(this.db, "wiki_page", pageId);
       this.db.run("DELETE FROM wiki_fts WHERE page_id = ?", pageId);
       removed =
         this.db.run("DELETE FROM wiki_pages WHERE id = ?", pageId).changes > 0;

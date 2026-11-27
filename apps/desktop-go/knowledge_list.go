@@ -12,9 +12,10 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // ListQuery 对应 KnowledgeItemQuery。可选字段用指针，以区分「未传」与「空串」（指纹要区分 null 与 ""）。
@@ -36,6 +37,28 @@ type ListQuery struct {
 	Limit           *float64 `json:"limit"`
 	Cursor          *string  `json:"cursor"`
 	Offset          float64  `json:"offset"`
+
+	// 归知 2.0 整理视角：按信源来源筛选；仅看未归合集；「待消化剪藏」
+	// （source_origin=capture、无批注、未归合集、未收藏、超过 StaleDays 天未更新，默认 30 天）。
+	SourceOrigin      *string  `json:"sourceOrigin"`
+	UncategorizedOnly bool     `json:"uncategorizedOnly"`
+	StaleUnreviewed   bool     `json:"staleUnreviewed"`
+	StaleDays         *float64 `json:"staleDays"`
+}
+
+// defaultStaleDays 是「待消化剪藏」默认的未更新天数。
+const defaultStaleDays = 30
+
+// knowledgeFtsBM25 是 knowledge_fts 的 bm25 权重（按列序映射，UNINDEXED 的 item_id 也占一位）：
+// item_id=0, title=10, user_note=10, content=1, tags=5。
+const knowledgeFtsBM25 = `bm25(knowledge_fts, 0.0, 10.0, 10.0, 1.0, 5.0)`
+
+// staleDays 返回「待消化」的未更新天数；未传或非正数取默认 30 天。
+func (q ListQuery) staleDays() float64 {
+	if q.StaleDays != nil && *q.StaleDays > 0 {
+		return *q.StaleDays
+	}
+	return defaultStaleDays
 }
 
 func deref(p *string, def string) string {
@@ -104,6 +127,16 @@ func (q ListQuery) fingerprint() string {
 	add("includeArchived", fmt.Sprintf("%t", q.IncludeArchived))
 	add("sortBy", jsonString(deref(q.SortBy, "updatedAt")))
 	add("sortOrder", jsonString(deref(q.SortOrder, "desc")))
+	// 2.0 的筛选键只在设置时才进指纹，旧调用方的游标保持有效。
+	if so := deref(q.SourceOrigin, ""); so != "" {
+		add("sourceOrigin", jsonString(so))
+	}
+	if q.UncategorizedOnly {
+		add("uncategorizedOnly", "true")
+	}
+	if q.StaleUnreviewed {
+		add("staleUnreviewed", strconv.FormatFloat(q.staleDays(), 'f', -1, 64))
+	}
 	b.WriteString("}")
 	return b.String()
 }
@@ -219,6 +252,22 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 		params = append(params, platform)
 	}
 
+	if so := deref(q.SourceOrigin, ""); so != "" {
+		if so != sourceOriginManual && so != sourceOriginAgent && so != sourceOriginCapture {
+			return nil, fmt.Errorf("sourceOrigin 无效：%q（可选 manual / agent / capture）", so)
+		}
+		cond = append(cond, "i.source_origin = ?")
+		params = append(params, so)
+	}
+	if q.UncategorizedOnly {
+		cond = append(cond, "i.collection_id IS NULL")
+	}
+	if q.StaleUnreviewed {
+		cutoff := nowMs() - int64(q.staleDays()*24*60*60*1000)
+		cond = append(cond, "i.source_origin = 'capture'", "i.user_note = ''", "i.collection_id IS NULL", "i.is_favorite = 0", "i.updated_at < ?")
+		params = append(params, cutoff)
+	}
+
 	searchTerm := strings.TrimFunc(q.Search, jsSpace)
 	var match string
 	var hasMatch bool
@@ -248,7 +297,7 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 	order := fmt.Sprintf("ORDER BY i.is_pinned DESC, %s %s, i.id %s", sortColumn, direction, direction)
 	if hasMatch {
 		join = `JOIN (
-        SELECT item_id, bm25(knowledge_fts, 0.0, 10.0, 1.0, 5.0) AS fts_rank
+        SELECT item_id, ` + knowledgeFtsBM25 + ` AS fts_rank
         FROM knowledge_fts
         WHERE knowledge_fts MATCH ?
       ) f ON f.item_id = i.id`
@@ -334,7 +383,8 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
               substr(i.content, 1, %d) AS content,
               %s AS platform,
               %s AS fts_rank,
-              %s AS sort_value
+              %s AS sort_value,
+              i.user_note, i.source_origin
        FROM knowledge_items i %s %s %s LIMIT ? OFFSET ?`, sourceLen, projection, rankCol, sortColumn, join, pageWhere, order)
 	args := append(append(append([]any{}, projectionParams...), pageParams...), int64(limit)+1, int64(offset))
 	rows, err := l.rdb().Query(ctx, sql, args...)
@@ -378,6 +428,7 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 			"itemType": r[2], "status": r[3], "collectionId": r[4],
 			"isFavorite": asInt(r[5]) == 1, "isPinned": asInt(r[6]) == 1,
 			"platform": r[13], "deletedAt": r[7], "createdAt": r[8], "updatedAt": r[9],
+			"userNote": r[16], "sourceOrigin": r[17],
 			"tags": tags,
 		})
 	}

@@ -19,7 +19,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/sqlite"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 // persistedSettingsKeys 是 settings 表里允许读写的键（双向白名单），

@@ -4,6 +4,7 @@
  */
 import { randomUUID } from "crypto";
 import type Database from "./adapter";
+import { recordTombstone } from "./sync-tombstones-schema";
 import type {
   Collection,
   CreateCollectionInput,
@@ -106,7 +107,12 @@ export class CollectionDB {
   }
 
   delete(id: string): boolean {
-    const result = this.db.run("DELETE FROM collections WHERE id = ?", id);
-    return result.changes > 0;
+    let removed = false;
+    // 墓碑与 DELETE 同事务且排在它之前
+    this.db.transaction(() => {
+      recordTombstone(this.db, "collection", id);
+      removed = this.db.run("DELETE FROM collections WHERE id = ?", id).changes > 0;
+    })();
+    return removed;
   }
 }
