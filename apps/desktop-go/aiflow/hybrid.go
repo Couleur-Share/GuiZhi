@@ -30,6 +30,8 @@ type SearchHit struct {
 	Snippet       string
 	// MatchText 是语义检索实际命中的那段分块正文；有它才知道该读文档的哪一段。空串表示没有。
 	MatchText string
+	// Tier 是条目的信源层级（见 source_tier.go）；空表示来源未知，不标注也不加权。
+	Tier SourceTier
 }
 
 // MergeHybridResults 对应 mergeHybridResults：RRF 融合两路排名，score(doc) = Σ 1/(k + rank)。
@@ -42,6 +44,7 @@ func MergeHybridResults(ftsHits, semanticHits []SearchHit, limit int) []SearchHi
 	order := []string{} // 首次出现的顺序：同分时按它排（JS 的 sort 稳定）
 	meta := map[string]SearchHit{}
 	matchTexts := map[string]string{}
+	tiers := map[string]SourceTier{}
 
 	accumulate := func(hits []SearchHit, preferMeta bool) {
 		for rank, h := range hits {
@@ -57,10 +60,17 @@ func MergeHybridResults(ftsHits, semanticHits []SearchHit, limit int) []SearchHi
 					matchTexts[h.ID] = h.MatchText
 				}
 			}
+			if h.Tier != TierUnknown && tiers[h.ID] == TierUnknown {
+				tiers[h.ID] = h.Tier
+			}
 		}
 	}
 	accumulate(ftsHits, true)
 	accumulate(semanticHits, false)
+	// 信源温和加权：T1 略微上浮；未知来源与 T3 系数为 1，没有来源信息时排序与加权前完全一致。
+	for id, tier := range tiers {
+		scores[id] *= TierBoost(tier)
+	}
 
 	sort.SliceStable(order, func(i, j int) bool { return scores[order[i]] > scores[order[j]] })
 	keep := limit
@@ -77,6 +87,7 @@ func MergeHybridResults(ftsHits, semanticHits []SearchHit, limit int) []SearchHi
 		if matchText := matchTexts[id]; matchText != "" {
 			h.MatchText = matchText
 		}
+		h.Tier = tiers[id]
 		out = append(out, h)
 	}
 	return out
@@ -90,6 +101,9 @@ type KnowledgeListEntry struct {
 	Title         string
 	// Snippet 为 nil 表示没有摘录。
 	Snippet *string
+	// SourceOrigin / UserNote 来自 knowledge.list 的同名字段，用于判定信源层级；空串表示没有。
+	SourceOrigin string
+	UserNote     string
 }
 
 // SemanticSearchHit 对应 SemanticSearchHit：语义检索按条目聚合后的命中（条目内取最高分块）。
@@ -208,7 +222,7 @@ func (h *Hybrid) HybridSearchItems(ctx context.Context, query string, limit int,
 		return nil, ErrAborted
 	}
 	if len(semanticHits) == 0 {
-		return ftsHits, nil
+		return RerankByTier(ftsHits), nil
 	}
 	return MergeHybridResults(ftsHits, semanticHits, limit), nil
 }
@@ -220,7 +234,8 @@ func (h *Hybrid) searchByFTS(ctx context.Context, query string, limit int) ([]Se
 	}
 	hits := make([]SearchHit, len(entries))
 	for i, entry := range entries {
-		hit := SearchHit{ID: entry.ID, ReviewStatus: entry.ReviewStatus, ReviewReasons: entry.ReviewReasons, Title: entry.Title}
+		hit := SearchHit{ID: entry.ID, ReviewStatus: entry.ReviewStatus, ReviewReasons: entry.ReviewReasons, Title: entry.Title,
+			Tier: ClassifySourceTier(entry.SourceOrigin, entry.UserNote)}
 		if hit.Title == "" {
 			hit.Title = "无标题"
 		}

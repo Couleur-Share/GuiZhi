@@ -47,6 +47,28 @@ type QAItemContent struct {
 	Title         string
 	Content       string
 	Transcript    *string // nil 对应 null / undefined
+	// SourceOrigin（manual / agent / capture）与 UserNote（个人批注）决定信源层级，见 source_tier.go；空串表示没有。
+	SourceOrigin string
+	UserNote     string
+}
+
+// Tier 返回条目的信源层级；来源信息缺失时为 TierUnknown。
+func (c *QAItemContent) Tier() SourceTier { return ClassifySourceTier(c.SourceOrigin, c.UserNote) }
+
+// sourceHeader 是条目标题后的信源标注（含结尾空格）；未知层级返回空串。
+func (c *QAItemContent) sourceHeader() string {
+	if label := c.Tier().Label(); label != "" {
+		return label + " "
+	}
+	return ""
+}
+
+// noteBlock 把个人批注置顶给模型；没有批注返回空串。批注是用户亲笔，优先于外部原文采信。
+func (c *QAItemContent) noteBlock() string {
+	if note := jsTrim(c.UserNote); note != "" {
+		return "个人批注（用户亲笔，优先于下方外部原文采信）：" + note + "\n"
+	}
+	return ""
 }
 
 // QADeps 对应 QaDeps：问答引擎的全部依赖。可缺省的成员与 TS 的可选成员一一对应——
