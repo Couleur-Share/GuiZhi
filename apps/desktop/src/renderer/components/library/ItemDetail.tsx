@@ -10,6 +10,7 @@ import { ArticleAskReader } from "../ask/ArticleAskReader";
 import { SourceCaptureRevisions } from "./SourceCaptureRevisions";
 import { ArticleToolsPanel } from "./ArticleToolsPanel";
 import { SourceCommentsProvider } from "./SourceCommentsContext";
+import { UserNoteCard } from "./UserNoteCard";
 
 /**
  * 条目详情：头部（标题 / 元信息 / 标签）+ 正文面板。
@@ -90,6 +91,11 @@ export function ItemDetail({ onClose }: { onClose?: () => void }) {
           // 空白笔记没有可提问的正文，不摆这个入口
           onToggleAsk={item.itemType === "note" && !item.content.trim() ? undefined : () => { setToolsItemId(null); setAskItemId(askItemId === item.id ? null : item.id); }}
         />
+
+        {/* 回收站里的条目只读：没有批注就不占位 */}
+        {!isTrashed || item.userNote?.trim() ? (
+          <UserNoteCard key={`note:${item.id}`} item={item} readOnly={isTrashed} />
+        ) : null}
 
         {!isTrashed ? (
           <ArticleToolsPanel

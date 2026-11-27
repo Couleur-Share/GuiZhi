@@ -94,14 +94,16 @@ describe("快速采集识别分享口令", () => {
     expect(enqueue).toHaveBeenCalledWith([
       {
         kind: "url",
-        input: "https://example.com/a",
-        collectionId: null,
-        tagNames: undefined,
-      },
-    ]);
-  });
+          input: "https://example.com/a",
+          collectionId: null,
+          tagNames: undefined,
+          // 链接旁的自述文字作为随手记预填并随提交带上
+          userNote: "明天看这个",
+        },
+      ]);
+    });
 
-  it("作者主页链接按普通网页采集，不再提供浏览作品入口", async () => {
+    it("作者主页链接按普通网页采集，不再提供浏览作品入口", async () => {
     const user = await pasteDraft("https://www.xiaohongshu.com/user/profile/abc");
     expect(screen.queryByRole("button", { name: "浏览作者作品" })).not.toBeInTheDocument();
 

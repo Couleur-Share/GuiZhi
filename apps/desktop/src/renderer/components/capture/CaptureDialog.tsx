@@ -52,6 +52,11 @@ export function CaptureDialog({ isOpen, onClose }: CaptureDialogProps) {
   const [draftOverride, setDraftOverride] = useState<"urls" | "text" | null>(
     null,
   );
+  /**
+   * 按链接采集时的个人批注。null = 用户没动过，沿用从混合输入里提取的附言（自动预填）；
+   * 一旦用户编辑（哪怕清空）就以用户输入为准，不再被粘贴内容覆盖。
+   */
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -64,6 +69,7 @@ export function CaptureDialog({ isOpen, onClose }: CaptureDialogProps) {
       setTagDraft("");
       setIsDragOver(false);
       setDraftOverride(null);
+      setNoteDraft(null);
     }
   }, [isOpen, fetchCollections, fetchTags]);
 
@@ -85,6 +91,9 @@ export function CaptureDialog({ isOpen, onClose }: CaptureDialogProps) {
     () => resolveCaptureAction(parsedDraft, draftOverride),
     [parsedDraft, draftOverride],
   );
+  const noteValue =
+    noteDraft ??
+    (captureAction.kind === "urls" ? (captureAction.accompanyingNote ?? "") : "");
   const canSubmit = captureAction.kind !== "empty" || filePaths.length > 0;
   const matchingTags = tagDraft.trim()
     ? tags
@@ -102,12 +111,15 @@ export function CaptureDialog({ isOpen, onClose }: CaptureDialogProps) {
     const targetTags = tagNames.length > 0 ? tagNames : undefined;
 
     if (captureAction.kind === "urls") {
+      // 同一批链接共用一条批注：它是对「这批东西为什么收」的说明
+      const userNote = noteValue.trim() || undefined;
       for (const url of captureAction.urls) {
         inputs.push({
           kind: "url",
           input: url,
           collectionId: targetCollection,
           tagNames: targetTags,
+          ...(userNote ? { userNote } : {}),
         });
       }
     } else if (captureAction.kind === "text") {
@@ -160,14 +172,27 @@ export function CaptureDialog({ isOpen, onClose }: CaptureDialogProps) {
     }
   };
 
-  const handleDrop = (event: React.DragEvent) => {
+  const handleDrop = async (event: React.DragEvent) => {
     event.preventDefault();
     setIsDragOver(false);
     const dropped: string[] = [];
+    // 浏览器（内置 Web 端）拿不到本地路径：先收集，再统一上传成服务端路径
+    const withoutPath: File[] = [];
     for (const file of Array.from(event.dataTransfer.files)) {
       const path = window.electron?.getPathForFile?.(file);
       if (path) {
         dropped.push(path);
+      } else {
+        withoutPath.push(file);
+      }
+    }
+    if (withoutPath.length > 0 && window.guizhiWeb) {
+      try {
+        dropped.push(...(await window.guizhiWeb.uploadFiles(withoutPath)));
+      } catch (error) {
+        showToast(t("capture.uploadFailed", "上传文件失败"), "error", {
+          detail: error instanceof Error ? error.message : String(error),
+        });
       }
     }
     if (dropped.length > 0) {
@@ -228,7 +253,7 @@ export function CaptureDialog({ isOpen, onClose }: CaptureDialogProps) {
             setIsDragOver(true);
           }}
           onDragLeave={() => setIsDragOver(false)}
-          onDrop={handleDrop}
+          onDrop={(event) => void handleDrop(event)}
           className={`rounded-xl border transition-colors ${
             isDragOver
               ? "border-primary bg-primary/5"
@@ -297,6 +322,26 @@ export function CaptureDialog({ isOpen, onClose }: CaptureDialogProps) {
             ) : null}
           </div>
         </div>
+
+        {captureAction.kind === "urls" ? (
+          <label className="block space-y-1.5 rounded-xl border border-border px-3 py-2">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <StickyNoteIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("capture.userNoteLabel", "个人批注 / 收藏理由（可选）")}
+            </span>
+            <textarea
+              value={noteValue}
+              data-testid="capture-user-note"
+              onChange={(event) => setNoteDraft(event.target.value)}
+              rows={2}
+              placeholder={t(
+                "capture.userNotePlaceholder",
+                "为什么收藏它？写下你的想法，之后搜索与问答会优先参考",
+              )}
+              className="w-full resize-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none"
+            />
+          </label>
+        ) : null}
 
         {filePaths.length > 0 ? (
           <div className="space-y-1 rounded-xl border border-border p-3">

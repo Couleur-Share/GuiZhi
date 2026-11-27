@@ -109,6 +109,7 @@ export function ItemList() {
   const loadError = useKnowledgeStore((state) => state.loadError);
   const fetchList = useKnowledgeStore((state) => state.fetchList);
   const scope = useKnowledgeStore((state) => state.scope);
+  const staleUnreviewed = useKnowledgeStore((state) => state.staleUnreviewed);
   const selectedId = useKnowledgeStore((state) => state.selectedId);
   const selectItem = useKnowledgeStore((state) => state.selectItem);
   const searchQuery = useKnowledgeStore((state) => state.searchQuery.trim());
@@ -219,7 +220,9 @@ export function ItemList() {
           <div className="flex h-32 items-center justify-center px-6 text-center text-sm text-muted-foreground">
             {scope === "trash"
               ? t("library.trashEmpty", "回收站是空的")
-              : t("library.listEmpty", "暂无条目，点击右上角 + 新建")}
+              : staleUnreviewed
+                ? t("library.staleUnreviewedEmpty", "没有待消化的剪藏，外部采集的内容都已批注或归类")
+                : t("library.listEmpty", "暂无条目，点击右上角 + 新建")}
           </div>
         ) : (
           <div

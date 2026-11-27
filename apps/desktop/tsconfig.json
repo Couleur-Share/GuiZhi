@@ -29,6 +29,11 @@
       "electron": ["../desktop-go/shim/electron.ts"]
     }
   },
-  "include": ["src/**/*", "../../packages/**/*"],
+  "include": [
+    "src/**/*",
+    "../../packages/**/*",
+    "../desktop-go/shim/web.ts",
+    "../desktop-go/shim/web-client.ts"
+  ],
   "exclude": ["node_modules", "out"]
 }

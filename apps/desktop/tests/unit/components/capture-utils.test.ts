@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  extractAccompanyingNote,
   extractUrlsFromText,
   isHttpUrlLike,
   parseCaptureDraft,
@@ -181,6 +182,7 @@ https://example.com/c`;
       urls: ["https://example.com/a"],
       text: draft,
       prefer: "text",
+      accompanyingNote: "明天看这个",
     });
   });
 
@@ -219,6 +221,31 @@ describe("resolveCaptureAction", () => {
     ).toEqual({ kind: "text", text: "明天看 https://example.com/a" });
   });
 
+  it("改为按链接采集时带出链接之外的用户附言，不丢随手写的感想", () => {
+    expect(
+      resolveCaptureAction(
+        parseCaptureDraft("明天看 https://example.com/a"),
+        "urls",
+      ),
+    ).toEqual({
+      kind: "urls",
+      urls: ["https://example.com/a"],
+      accompanyingNote: "明天看",
+    });
+  });
+
+  it("平台分享口令默认采集链接时不带样板文字", () => {
+    const action = resolveCaptureAction(
+      parseCaptureDraft(DOUYIN_SHARE_TEXT),
+      null,
+    );
+    expect(action).toEqual({
+      kind: "urls",
+      urls: ["https://v.douyin.com/0lZNY93J6Ck/"],
+    });
+    expect(action).not.toHaveProperty("accompanyingNote");
+  });
+
   it("改判后按用户选的走", () => {
     expect(
       resolveCaptureAction(parseCaptureDraft(DOUYIN_SHARE_TEXT), "text"),
@@ -228,6 +255,51 @@ describe("resolveCaptureAction", () => {
         parseCaptureDraft("明天看 https://example.com/a"),
         "urls",
       ),
-    ).toEqual({ kind: "urls", urls: ["https://example.com/a"] });
+    ).toEqual({
+      kind: "urls",
+      urls: ["https://example.com/a"],
+      accompanyingNote: "明天看",
+    });
+  });
+});
+
+describe("extractAccompanyingNote", () => {
+  it("取出链接前后的用户文字并保留换行", () => {
+    expect(
+      extractAccompanyingNote(
+        "这篇讲 RAG 的评测方法\nhttps://example.com/a\n\n\n回头对照第三节",
+        ["https://example.com/a"],
+      ),
+    ).toBe("这篇讲 RAG 的评测方法\n\n回头对照第三节");
+  });
+
+  it("多个链接各自被剔除，短链接是长链接前缀时不会削出残片", () => {
+    expect(
+      extractAccompanyingNote("两篇对比着看 https://ex.com/a https://ex.com/a/b", [
+        "https://ex.com/a",
+        "https://ex.com/a/b",
+      ]),
+    ).toBe("两篇对比着看");
+  });
+
+  it("只有链接时没有附言", () => {
+    expect(extractAccompanyingNote("https://ex.com/a", ["https://ex.com/a"])).toBe("");
+  });
+
+  it("平台分享口令样板不算用户附言", () => {
+    expect(
+      extractAccompanyingNote(XHS_PC_SHARE_TEXT, [XHS_PC_SHARE_URL]),
+    ).toBe("");
+    expect(
+      extractAccompanyingNote(
+        "78 【标题 - 作者】😆 http://xhslink.com/a/abc123，复制本条信息，打开【小红书】查看",
+        ["http://xhslink.com/a/abc123"],
+      ),
+    ).toBe("");
+    expect(
+      extractAccompanyingNote("【某个教程-哔哩哔哩】 https://b23.tv/abc123", [
+        "https://b23.tv/abc123",
+      ]),
+    ).toBe("");
   });
 });

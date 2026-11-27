@@ -6,7 +6,8 @@
   "scripts": {
     "gen": "tsx jsgen/build-themed.mts && tsx jsgen/build-pipeline.mts && tsx jsgen/build.mts && tsx jsgen/build-render-scripts.mts && tsx jsgen/build-reader.mts && pnpm gen:native",
     "gen:native": "node scripts/gen-native-theme.mjs && node scripts/gen-native-icons.mjs && node scripts/gen-native-brand-icons.mjs && node scripts/gen-viva-brand-icons.mjs && node scripts/gen-native-i18n.mjs --force",
-    "test": "vitest run --config jsrc/vitest.config.ts"
+    "test": "vitest run --config jsrc/vitest.config.ts",
+    "build:web": "pnpm --filter @guizhi/desktop exec vite build --config ../desktop-go/vite.web.config.ts && pnpm --filter @guizhi/desktop exec vite build --config ../desktop-go/vite.web-preload.config.ts"
   },
   "dependencies": {
     "css-tree": "^3.2.1",

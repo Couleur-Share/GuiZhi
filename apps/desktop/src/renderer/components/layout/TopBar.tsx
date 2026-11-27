@@ -6,6 +6,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useKnowledgeStore } from "../../stores/knowledge.store";
 import { getRuntimeCapabilities } from "../../runtime";
 import { useShortcutLabel } from "../../hooks/useShortcutLabel";
+import { WebLogoutButton } from "../app/WebAuthGate";
 import { NewItemButton } from "./NewItemButton";
 import { WindowControls } from "./WindowControls";
 import { useSidebarCollapse } from "./use-sidebar-collapse";
@@ -183,6 +184,7 @@ export function TopBar({ updateAvailable, onShowUpdateDialog }: TopBarProps) {
           )}
 
         <NewItemButton />
+        <WebLogoutButton />
       </div>
 
       <WindowControls />

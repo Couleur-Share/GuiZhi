@@ -1366,7 +1366,21 @@
     "backToReading": "Back to reading",
     "loadingItem": "Loading item…",
     "deleteEvidenceHint": "Past answers keep the excerpts they cited by default. The option below only clears related evidence and links; the answer text stays unchanged.",
-    "deleteEvidenceClear": "Also clear related evidence from past Q&A"
+    "deleteEvidenceClear": "Also clear related evidence from past Q&A",
+    "staleUnreviewed": "Clips to digest",
+    "staleUnreviewedEmpty": "No clips waiting to be digested — everything captured is annotated or filed",
+    "userNoteTitle": "My note",
+    "userNotePlaceholder": "Write your take or key conclusion — search and Q&A weigh it first",
+    "userNoteSaving": "Saving…",
+    "userNoteSaved": "Saved",
+    "userNoteSaveFailed": "Save failed",
+    "actionSaveUserNote": "Save personal note",
+    "sourcePersonal": "Personal note",
+    "sourcePersonalTip": "Written by you or an Agent; preferred in search and Q&A",
+    "sourceAnnotated": "Annotated source",
+    "sourceAnnotatedTip": "Captured from outside, with your own note attached; treated as personal knowledge in retrieval",
+    "sourceExternal": "External clip",
+    "sourceExternalTip": "Captured from outside with no personal note; not manually verified"
   },
   "migration": {
     "title": "Legacy GuiZhi data found",
@@ -1579,7 +1593,10 @@
     "submit": "Capture",
     "enqueued": "Added to capture queue ({{count}} items)",
     "tagsPlaceholder": "Tags (press Enter)",
-    "existingTags": "Existing tags"
+    "existingTags": "Existing tags",
+    "userNoteLabel": "Personal note / why you saved it (optional)",
+    "userNotePlaceholder": "Why save it? Write your thoughts — search and Q&A will weigh them first",
+    "uploadFailed": "File upload failed"
   },
   "imports": {
     "nodeseekOpenVerification": "Website verification",
@@ -1949,5 +1966,17 @@
     "title": "Command palette",
     "placeholder": "Search knowledge, Wiki, tasks, settings or actions…",
     "noResults": "No matching results"
+  },
+  "webAuth": {
+    "title": "Sign in to GuiZhi",
+    "expiredTitle": "Session expired",
+    "description": "Enter the server admin password or access token.",
+    "secretLabel": "Admin password / Token",
+    "login": "Sign in",
+    "loginFailed": "Sign-in failed, please try again",
+    "shimMissing": "Web runtime is not ready (web preload is missing)",
+    "unreachableTitle": "Cannot reach the server",
+    "logout": "Sign out",
+    "logoutFailed": "Sign-out failed"
   }
 }
