@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 原生界面启动路径（-native，长期分支 feat/native-ui）。

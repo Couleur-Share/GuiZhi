@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 设置页「采集与转写」「MCP 设置」分区的主包适配器（native/services/capture_tools.go、mcp.go）。

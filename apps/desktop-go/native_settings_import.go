@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 首次启动时，把旧版（React 渲染层）的设置与界面偏好导入原生界面的存储。

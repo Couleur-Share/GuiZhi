@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 知识库 AI 工具（摘要、标签建议、图片 OCR 与局部更新字段）的原生服务适配器。

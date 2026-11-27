@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 原生界面的设置服务：services.Settings 的实现。

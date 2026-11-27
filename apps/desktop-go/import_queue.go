@@ -699,6 +699,9 @@ func (l *Library) importSaveItem(ctx context.Context, p importSaveParams) (strin
 	in := CreateInput{}
 	set := func(o *optString, v string) { *o = optString{Set: true, Val: v} }
 	set(&in.SourceOrigin, sourceOriginCapture) // 采集管线入库：信源来源为外部采集
+	if ex.UserNote != "" {
+		set(&in.UserNote, ex.UserNote) // 采集附言单独存放，不混入外部原文
+	}
 	if ex.Title != "" {
 		set(&in.Title, ex.Title)
 	}

@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Wiki 模块（目录、搜索、详情与编辑、关系图谱、全文编译、更新建议）的原生服务适配器：services.Wiki → wiki:* 处理器与 aiflow.WikiDriver。

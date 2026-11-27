@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 首次启动导入旧版 React 渲染层的设置与界面偏好（localStorage）。

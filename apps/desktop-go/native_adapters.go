@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 原生界面（native/…）与主包之间的适配层。

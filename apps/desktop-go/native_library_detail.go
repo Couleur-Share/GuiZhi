@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 条目详情（viva/screens/library 的详情栏）与主包之间的适配层：把 knowledge:get、knowledge:saveDraft 与

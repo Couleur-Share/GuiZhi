@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 主题阅读（AI 阅读页）的原生服务适配器：services.ThemedReading → themedReading:* 处理器。

@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 显示设置里「背景图」的主包适配器（native/services/appearance_images.go）。

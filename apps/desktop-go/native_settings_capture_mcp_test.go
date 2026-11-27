@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 设置页「采集与转写」「MCP 设置」两个分区的主包适配器集成测试：

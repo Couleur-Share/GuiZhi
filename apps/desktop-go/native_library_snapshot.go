@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 公众号网页快照（viva/screens/library 的快照面板）与主包之间的适配层：读取快照、导出 HTML、补采入队，

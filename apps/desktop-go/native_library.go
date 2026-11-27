@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 知识库侧栏（viva/screens/library）与主包之间的适配层：把 collection:*、tag:*、knowledge:counts 这几个

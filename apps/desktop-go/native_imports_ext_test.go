@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // docSiteAdapter 与 platformAuthAdapter 的测试：

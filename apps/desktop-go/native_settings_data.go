@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 设置页「数据与备份」分区的主包适配器（native/services/data_backup.go）。

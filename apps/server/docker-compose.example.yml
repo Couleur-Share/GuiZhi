@@ -1,0 +1,46 @@
+# 归知 2.0 服务端示例编排。复制为 docker-compose.yml，并在同目录创建 .env（权限 0600，不要提交）：
+#   GUIZHI_AUTH_TOKEN=<管理密码，同时是管理员 Bearer，建议 openssl rand -hex 24>
+#   GUIZHI_MASTER_KEY=<32 字节主密钥：openssl rand -hex 32；丢失后已加密的外部密钥无法恢复>
+# 只绑定本机回环端口：公网访问必须经反向代理（OpenResty/Caddy 等）终结 TLS，
+# 并在反代上设置 X-Forwarded-Proto；反代与本服务同机时再加 GUIZHI_TRUST_PROXY=1。
+# 首次迁移桌面数据（目标目录须为空，且服务未启动）：
+#   docker compose run --rm -v /path/to/desktop-userdata:/import:ro guizhi-server import-desktop --src /import --dest /data
+
+services:
+  guizhi-server:
+    build:
+      context: ../..
+      dockerfile: apps/server/Dockerfile
+      args:
+        VERSION: "2.0.0"
+    image: guizhi-server:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GUIZHI_LISTEN: "0.0.0.0:8790"
+      GUIZHI_BACKUP_INTERVAL: "24h"   # 0 关闭定时备份
+      GUIZHI_BACKUP_KEEP: "14"
+      GUIZHI_BACKUP_DIR: "/data/server-backups"
+    ports:
+      - "127.0.0.1:8790:8790"
+    volumes:
+      - guizhi-data:/data
+      # - ./web-dist:/app/web:ro      # Web 端构建产物（pnpm 构建后的 dist 目录）
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "/app/guizhi-server", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  guizhi-data:

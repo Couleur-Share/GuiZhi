@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 旧版数据迁移（native/services/migration.go）的主包适配器。

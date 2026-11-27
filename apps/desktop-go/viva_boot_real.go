@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 真实产品实例（非自动化）才接的外壳能力：登录项、启动即隐藏、窗口位置与大小记忆。

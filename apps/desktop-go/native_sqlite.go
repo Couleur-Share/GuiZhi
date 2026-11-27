@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // SQLite 原生库（MyGo 0.9 起是原生模块 Sqlitecore.dll）：随壳分发，放在 GuiZhi.exe 同目录，

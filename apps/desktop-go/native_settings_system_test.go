@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 设置页三个分区（快捷键、网络与 FlareSolverr、关于）的主包适配器集成测试：

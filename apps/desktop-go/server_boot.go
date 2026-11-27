@@ -1,0 +1,123 @@
+package main
+
+// 服务端 Library 装配（归知 2.0 / M1-A）：与桌面 main.go 的初始化顺序一致，但不创建窗口、托盘、
+// 快捷键、更新器与本机对话框，也不登记依赖它们的频道（见 server_channels.go 的白名单）。
+// 无 build tag：Windows 单测可以直接在临时目录里拉起完整的 Library 与 Bridge；入口见 server_main.go。
+// Headless Library assembly mirroring main.go without any desktop shell.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"sync"
+	"time"
+
+	sqlite "guizhi-mygo-shell/internal/sqldb"
+)
+
+// serverRuntime 是装配好的服务端内核；Shutdown 幂等，退出前调用。
+type serverRuntime struct {
+	Lib      *Library
+	Bridge   *Bridge
+	Paths    Paths
+	Shutdown func()
+}
+
+// bootServerLibrary 在 dataDir（与桌面 userData 同构：data/knowledge.db、data/assets、config）上拉起内核。
+// box 为主密钥加解密器，用于备份仓库密钥保护；nil 表示未配置主密钥。
+func bootServerLibrary(ctx context.Context, dataDir string, box *secretBox) (*serverRuntime, error) {
+	if dataDir == "" {
+		return nil, errors.New("未指定数据目录")
+	}
+	paths := Paths{UserData: dataDir}
+	for _, d := range []string{paths.DataDir(), paths.ConfigDir(), paths.ImagesDir(), paths.VideosDir(), paths.LogsDir()} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			return nil, fmt.Errorf("无法创建数据目录 %s：%w", d, err)
+		}
+	}
+	dbPath := paths.DatabasePath()
+	lease, err := initDatabaseFile(ctx, dbPath, dbInitOptions{BackupsDir: paths.BackupsDir()})
+	if err != nil {
+		return nil, fmt.Errorf("数据库初始化失败：%w", err)
+	}
+	db, err := sqlite.Open(ctx, dbPath, sqlite.OpenOptions{BusyTimeout: dbWriteBusyTimeout})
+	if err != nil {
+		lease.release()
+		return nil, fmt.Errorf("打开数据库失败：%w", err)
+	}
+	roDB, roErr := sqlite.Open(ctx, dbPath, sqlite.OpenOptions{ReadOnly: true})
+	if roErr != nil {
+		log.Printf("[db] 打开只读连接失败，读查询回落到读写连接：%v", roErr)
+		roDB = nil
+	}
+	configureSQLiteMemory(ctx, db, roDB)
+	var bgIntegrity *integrityBackground
+	if integrityRecheckDue.Load() {
+		bgIntegrity = startBackgroundIntegrityCheck(ctx, dbPath, integrityBgStartDelay, time.Now)
+	}
+	shutdownDB := sync.OnceFunc(func() {
+		bgIntegrity.Stop()
+		if roDB != nil {
+			roDB.Close()
+		}
+		db.Close()
+		writeCleanShutdownMarker(dbPath)
+		lease.release()
+	})
+
+	b := &Bridge{handlers: map[string]handler{}, sends: map[string]func([]json.RawMessage){}, seen: map[string]int{}, missing: map[string]int{}, db: db}
+	lib := &Library{db: db, ro: roDB, integrityStop: bgIntegrity.Stop, dbPath: dbPath, configDir: paths.ConfigDir(), paths: paths, appData: dataDir}
+	lib.protector = newServerKeyProtector(box)
+	lib.platformCap = newPlatformSessions(lib, dataDir)
+	raw, found := lib.readRawSetting(ctx, "networkProxy")
+	applyStoredNetworkProxy(raw, found)
+	lib.backfillMissingFts(ctx)
+	lib.extractOverride = lib.extractWithClientPayload // 先于 registerImport：队列创建时读取
+	lib.jobs = newBackgroundJobRuntime(lib, func(job map[string]any) { lib.pushMain(chBackgroundJobAvail, job) })
+	registerServerHandlers(lib, b)
+	if err := lib.imports.Recover(ctx); err != nil {
+		log.Printf("[import] 恢复遗留任务失败：%v", err)
+	}
+	lib.jobs.Start()
+
+	var once sync.Once
+	return &serverRuntime{Lib: lib, Bridge: b, Paths: paths, Shutdown: func() {
+		once.Do(func() { shutdownLibrary(lib, shutdownDB) })
+	}}, nil
+}
+
+// registerServerHandlers 登记服务端会用到的处理器；桌面专属的（窗口、托盘、快捷键、更新器、本机对话框相关）不登记。
+func registerServerHandlers(lib *Library, b *Bridge) {
+	lib.register(b)
+	lib.registerList(b)
+	lib.registerWrite(b)
+	lib.registerKnowledgeCleanup(b)
+	lib.registerKnowledgeBatch(b)
+	lib.registerCatalogWrite(b)
+	lib.registerInboxWrite(b)
+	lib.registerAskSessions(b)
+	lib.registerAIUsage(b)
+	lib.registerSemantic(b)
+	lib.registerWiki(b)
+	lib.registerWikiCompiler(b)
+	lib.registerKnowledgeDraft(b)
+	lib.registerAppRuntime(b)
+	lib.registerBackgroundJobs(b)
+	lib.registerImport(b)
+	lib.registerCrawl(b)
+	lib.registerWebSnapshot(b)
+	lib.registerMedia(b)
+	lib.registerArticleAsk(b)
+	lib.registerThemedReading(b)
+	lib.registerExport(b)
+	lib.registerInbox(b)
+	lib.registerImportList(b)
+	lib.registerSettings(b)
+	renderer := &rendererBackupSettings{}
+	lib.registerBackup(b, renderer)
+	b.registerSimpleBoot(renderer)
+	newAIProxy(lib.configuredAIHosts).register(b)
+}

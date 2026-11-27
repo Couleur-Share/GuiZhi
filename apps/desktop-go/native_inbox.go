@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 处理中心（services.Inbox）的主包适配：把 inbox:*、semantic:*、wiki:compiler、import:retry 等现有 IPC 处理器，

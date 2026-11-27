@@ -28,6 +28,8 @@ type extractedContent struct {
 	Transcript     *string
 	DegradedReason string
 	WarningReason  string
+	// UserNote 是采集时用户随手写下的附言（归知 2.0）：入库时写入新条目的 user_note，不并入外部原文。
+	UserNote string
 }
 
 const textFileMaxBytes = 5 * 1024 * 1024

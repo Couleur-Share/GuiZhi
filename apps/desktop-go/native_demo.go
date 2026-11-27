@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 原生界面的演示数据：给 pnpm shot:native 与帧预算测试一份确定的、有代表性的库内容。

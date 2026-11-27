@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 路径的平台能力接线：文件/目录对话框、外部链接、打开路径、资源管理器定位。
@@ -31,30 +33,6 @@ func wireVivaPlatform(lib *Library) {
 	lib.openExternal = webLinkOpener(vapp.OpenURL)
 	lib.openPath = openPathNative
 	lib.showItemInFolder = func(p string) { _ = vapp.RevealPath(p) }
-}
-
-// 以下三个是 Library 上系统外壳打开能力的统一入口（data_path.go 的 shell:openPath、updater_native.go 的更新器经它们调用）。
-// 没有注入实现（单元测试）时给安全兜底：打开类返回错误，定位类什么都不做，绝不触发真实的系统窗口。
-var errShellUnavailable = errors.New("系统外壳尚未接入")
-
-func (l *Library) shellOpenExternal(url string) error {
-	if l.openExternal == nil {
-		return errShellUnavailable
-	}
-	return l.openExternal(url)
-}
-
-func (l *Library) shellOpenPath(path string) error {
-	if l.openPath == nil {
-		return errShellUnavailable
-	}
-	return l.openPath(path)
-}
-
-func (l *Library) shellShowItemInFolder(path string) {
-	if l.showItemInFolder != nil {
-		l.showItemInFolder(path)
-	}
 }
 
 // wireVivaDialogs 用 Viva 的对话框替换 Library 的文件/目录选择与保存。

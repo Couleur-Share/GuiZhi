@@ -25,8 +25,6 @@ import (
 	"sync"
 	"syscall"
 	"time"
-
-	"github.com/egoist/mygo"
 )
 
 type aiRequest struct {
@@ -59,8 +57,6 @@ type ipcPush struct {
 	Channel string `json:"channel"`
 	Args    []any  `json:"args"`
 }
-
-var ipcEvent = mygo.NewEvent[ipcPush]("ipc")
 
 const (
 	chAIHTTPRequest     = "ai:httpRequest"
@@ -379,7 +375,7 @@ func aiStreamSinkFrom(ctx context.Context) func(channel string, payload aiStream
 func (p *aiProxy) stream(ctx context.Context, req aiRequest) aiResponse {
 	call, release := p.begin(ctx, req.RequestID)
 	defer release()
-	page := mygo.CallerPage(ctx)
+	emitPage := callerStreamEmitter(ctx) // 桌面：调用方窗口页面；服务端：nil（流式块经 withAIStreamSink 进 SSE）
 	sink := aiStreamSinkFrom(ctx)
 	push := func(channel string, payload aiStreamPayload) {
 		payload.RequestID = req.RequestID
@@ -391,10 +387,10 @@ func (p *aiProxy) stream(ctx context.Context, req aiRequest) aiResponse {
 			sink(channel, payload)
 			return
 		}
-		if page == nil {
+		if emitPage == nil {
 			return
 		}
-		if err := ipcEvent.EmitPage(page, ipcPush{Channel: channel, Args: []any{payload}}); err != nil {
+		if err := emitPage(channel, payload); err != nil {
 			log.Printf("[ai] 推送 %s 失败：%v", channel, err)
 		}
 	}

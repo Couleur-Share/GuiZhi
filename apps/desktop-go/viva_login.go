@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 路径的开机自启（登录项）与「启动即隐藏」判定（台账 B-024）。

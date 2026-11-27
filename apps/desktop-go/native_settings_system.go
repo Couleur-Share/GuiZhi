@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 设置页「快捷键」「网络与 FlareSolverr」「关于」三个分区的系统能力适配器（native/services/settings_system.go）。

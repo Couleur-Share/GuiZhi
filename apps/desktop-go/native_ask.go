@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // AI 问答（全局问答、围绕本文提问）的原生服务适配器：services.Ask → 现有 IPC 处理器与 aiflow。

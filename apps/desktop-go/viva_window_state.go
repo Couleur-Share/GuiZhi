@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 窗口的位置与大小记忆（台账 B-027）：userData/window-state.json，格式与 Electron 版、React 版互通

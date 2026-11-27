@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 对应 apps/desktop/src/main/index.ts 里的 window:* 频道：归知窗口是无边框的，

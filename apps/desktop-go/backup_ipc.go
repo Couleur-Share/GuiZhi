@@ -49,6 +49,10 @@ func (l *Library) repositoryConfigDir() string {
 // backupRepository 对应 getBackupRepository()：按需创建单例。
 func (l *Library) backupRepository() *backupRepository {
 	if l.backup.repo == nil {
+		protector := l.protector
+		if protector == nil {
+			protector = newKeyProtector(l.paths.UserData)
+		}
 		l.backup.repo = &backupRepository{
 			paths: repoPaths{
 				RepositoryDir: filepath.Join(l.backupsDir(), "repository"),
@@ -58,7 +62,7 @@ func (l *Library) backupRepository() *backupRepository {
 				VideosDir:     l.paths.VideosDir(),
 			},
 			schemaVersion: supportedSchemaVersion,
-			protector:     newKeyProtector(l.paths.UserData),
+			protector:     protector,
 		}
 	}
 	return l.backup.repo

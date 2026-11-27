@@ -1,3 +1,5 @@
+//go:build !server
+
 // 阶段 0 验证原型：归知现有渲染进程 + 未改动的 preload，跑在 MyGo 窗口里。
 // Go 侧只有一个绑定服务 Bridge（Invoke/Send），按原 IPC 频道名分发；
 // 未实现的频道会记录下来，用来量出“渲染进程启动到底需要多少个频道”。
@@ -17,7 +19,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -26,85 +27,6 @@ import (
 	"github.com/egoist/mygo"
 	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
-
-type handler func(ctx context.Context, args []json.RawMessage) (any, error)
-
-// Bridge 是渲染进程唯一的 Go 入口，对应 Electron 的 ipcMain.handle / ipcMain.on。
-type Bridge struct {
-	mu       sync.Mutex
-	handlers map[string]handler
-	sends    map[string]func([]json.RawMessage) // ipcRenderer.send 对应的单向频道
-	seen     map[string]int                     // 渲染进程调用过的频道及次数
-	missing  map[string]int                     // 其中尚未实现的
-	db       *sqlite.DB
-}
-
-func (b *Bridge) Invoke(ctx context.Context, channel string, args string) (string, error) {
-	var list []json.RawMessage
-	if args != "" {
-		if err := json.Unmarshal([]byte(args), &list); err != nil {
-			return "", fmt.Errorf("参数不是 JSON 数组：%w", err)
-		}
-	}
-	b.mu.Lock()
-	b.seen[channel]++
-	h := b.handlers[channel]
-	if h == nil {
-		b.missing[channel]++
-	}
-	b.mu.Unlock()
-	if h == nil {
-		return "", fmt.Errorf("频道未实现：%s", channel)
-	}
-	v, err := h(ctx, list)
-	if err != nil {
-		return "", err
-	}
-	out, err := json.Marshal(v)
-	return string(out), err
-}
-
-// Send 对应 ipcRenderer.send：单向，无返回值。
-func (b *Bridge) Send(channel string, args string) {
-	b.mu.Lock()
-	b.seen["(send) "+channel]++
-	h := b.sends[channel]
-	b.mu.Unlock()
-	if h == nil {
-		return
-	}
-	var list []json.RawMessage
-	_ = json.Unmarshal([]byte(args), &list)
-	h(list)
-}
-
-func (b *Bridge) report() {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	keys := func(m map[string]int) []string {
-		s := make([]string, 0, len(m))
-		for k := range m {
-			s = append(s, k)
-		}
-		sort.Strings(s)
-		return s
-	}
-	fmt.Printf("\n渲染进程启动期间调用了 %d 个不同频道，其中 %d 个未实现：\n", len(b.seen), len(b.missing))
-	for _, k := range keys(b.seen) {
-		mark := "  "
-		if b.missing[k] > 0 {
-			mark = "✗ "
-		}
-		fmt.Printf("  %s%-48s ×%d\n", mark, k, b.seen[k])
-	}
-}
-
-// rendererScheme 是渲染资源的自定义协议名；WebView2 里页面 origin 固定为 http://guizhi.localhost，
-// localStorage 因此能跨启动保留（见 verify/run-localstorage-persist.ps1）。
-const rendererScheme = "guizhi"
-
-// rendererOrigin 是页面在 WebView2 里看到的 location.origin（自定义协议在 Windows 上落在 http://<协议>.localhost）。
-const rendererOrigin = "http://" + rendererScheme + ".localhost"
 
 func main() {
 	if runCaptureChildIfRequested() { // 采集浏览器子进程：只托管隐藏窗口，不走正常启动流程
@@ -499,22 +421,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-}
-
-// shutdownLibrary 是正常退出时的收尾：先停各后台服务，最后关库（React 版与原生版共用）。
-func shutdownLibrary(lib *Library, shutdownDB func()) {
-	if lib.crawl != nil { // 对应 closeWebCapture：先暂停运行中的批次，再关库
-		lib.crawl.close(context.Background())
-	}
-	lib.platformCap.close()       // 取消进行中的登录采集并回收其浏览器进程
-	lib.readingViews().closeAll() // 关闭所有主题阅读视图并释放素材租约
-	if lib.themedRT != nil {      // 对应 shutdownThemedReading：把活动任务标为已中断并等执行线程退出
-		lib.themedRT.shutdown(context.Background())
-	}
-	if lib.funasrEng != nil { // 对应 will-quit：停掉由本进程拉起的转写服务
-		lib.funasrEng.stop()
-	}
-	shutdownDB()
 }
 
 // benchX 基准模式下把窗口挪到所有显示器之外（与 Electron 版的 offscreen 模式对应）。

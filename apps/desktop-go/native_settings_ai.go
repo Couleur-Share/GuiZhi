@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 设置页「AI 模型服务」分区的原生服务适配器（services.AISettings）。

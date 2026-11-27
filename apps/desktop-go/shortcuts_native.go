@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // shortcutNative 的 MyGo 实现：把系统级快捷键接到 mygo.GlobalShortcut。
@@ -47,31 +49,6 @@ func (n *mygoShortcutNative) register(action, accelerator string) bool {
 	n.registered = append(n.registered, accelerator)
 	n.mu.Unlock()
 	return true
-}
-
-// toggleWindowForShowApp 对应 shortcuts.ts 的同名函数：最小化 → 还原并聚焦；可见 → 隐藏；否则显示并聚焦。
-func toggleWindowForShowApp(win interface {
-	IsMinimized() bool
-	IsVisible() bool
-	Restore()
-	Show()
-	Hide()
-	Focus()
-}, onVisibility func(bool)) {
-	switch {
-	case win.IsMinimized():
-		win.Restore()
-		win.Show()
-		win.Focus()
-		onVisibility(true)
-	case win.IsVisible():
-		win.Hide()
-		onVisibility(false)
-	default:
-		win.Show()
-		win.Focus()
-		onVisibility(true)
-	}
 }
 
 func (n *mygoShortcutNative) fire(action string) {

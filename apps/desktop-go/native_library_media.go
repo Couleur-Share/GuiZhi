@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 知识库媒体动作（转写、AI 排版、总结、刷新论坛讨论）及其进度推送的原生服务适配器。

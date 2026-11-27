@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 路径的系统级快捷键：shortcutNative 的 Viva 实现，接到 app.RegisterGlobalShortcut。

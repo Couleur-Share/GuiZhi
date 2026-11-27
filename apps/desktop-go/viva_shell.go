@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 外壳接线（-viva-shell）：把 appLifecycle（关闭策略、托盘命令、窗口显隐，与 React 路径共用，见 app_lifecycle.go）

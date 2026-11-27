@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 生命周期的 mygo 适配：窗口/托盘/开机自启的真实实现。逻辑在 app_lifecycle.go，这里只做转接。

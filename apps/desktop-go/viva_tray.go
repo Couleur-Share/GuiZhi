@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 路径的托盘：把 appLifecycle 的托盘接口（trayPort）接到 Viva 的状态栏图标（AddStatusItem）上。

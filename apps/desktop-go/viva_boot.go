@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // Viva 原生界面启动路径（-viva，长期分支 feat/viva-ui）。

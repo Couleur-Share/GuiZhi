@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 背景图适配器（native_settings_appearance.go）的集成测试：真实的 IPC 处理器（app_runtime.go）+ 临时数据目录

@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 文章工具侧栏（viva/screens/library）与主包之间的适配层：来源评论的读取与重新采集、网页来源版本的读取与采用。
