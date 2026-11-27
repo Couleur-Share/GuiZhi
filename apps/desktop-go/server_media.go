@@ -180,7 +180,11 @@ func (s *HTTPServer) handleUpload(w http.ResponseWriter, r *http.Request, _ prin
 		respondError(w, http.StatusBadRequest, "没有收到文件")
 		return
 	}
-	respondJSON(w, http.StatusCreated, map[string]any{"ok": true, "files": saved})
+	paths := make([]string, len(saved))
+	for i, f := range saved {
+		paths[i] = f.Name
+	}
+	respondJSON(w, http.StatusCreated, map[string]any{"ok": true, "files": saved, "paths": paths})
 }
 
 func (s *HTTPServer) saveUploadPart(part *multipart.Part) (uploadedFile, int, error) {

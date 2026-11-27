@@ -88,7 +88,7 @@ func runServe() error {
 		WebDistDir: envOr("GUIZHI_WEB_DIST", "/app/web"),
 		MasterKey:  masterKey, AdminToken: adminToken,
 		TrustProxy: envOr("GUIZHI_TRUST_PROXY", "") == "1",
-		// MCPHandler 由 M1-B 的 server_mcp*.go 接入；当前为 nil，/mcp 返回 501。
+		MCPHandler: newRemoteMCPHandler(rt.Lib, rt.Paths.ConfigDir(), nil),
 	})
 	if err != nil {
 		return err

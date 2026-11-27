@@ -31,6 +31,7 @@ export interface EventSourceLike {
   onopen: ((event: unknown) => void) | null;
   onmessage: ((event: { data: string }) => void) | null;
   onerror: ((event: unknown) => void) | null;
+  addEventListener?: (type: string, listener: (event: { data: string }) => void) => void;
   close(): void;
 }
 
@@ -84,7 +85,7 @@ async function parseJsonBody(res: Response): Promise<unknown> {
   return text.trim() === "" ? undefined : JSON.parse(text);
 }
 
-/** 从上传响应里取服务端路径：兼容 {paths}、{files:[{path}]} 与裸数组。 */
+/** 从上传响应里取服务端路径：兼容 {paths}、{files:[{path|name}]} 与裸数组。 */
 export function extractUploadedPaths(body: unknown): string[] {
   const isPathList = (value: unknown): value is string[] => Array.isArray(value) && value.every((v) => typeof v === "string");
   if (isPathList(body)) return body;
@@ -92,7 +93,11 @@ export function extractUploadedPaths(body: unknown): string[] {
     const record = body as { paths?: unknown; files?: unknown };
     if (isPathList(record.paths)) return record.paths;
     if (Array.isArray(record.files)) {
-      const paths = record.files.map((f) => (f && typeof f === "object" ? (f as { path?: unknown }).path : undefined));
+      const paths = record.files.map((f) => {
+        if (!f || typeof f !== "object") return undefined;
+        const entry = f as { path?: unknown; name?: unknown };
+        return typeof entry.path === "string" ? entry.path : typeof entry.name === "string" ? entry.name : undefined;
+      });
       if (paths.every((p): p is string => typeof p === "string")) return paths;
     }
   }
@@ -116,12 +121,17 @@ export function createWebClient(deps: WebClientDeps) {
     return res;
   }
 
-  const postArgs = (kind: "rpc" | "send", channel: string, args: unknown[]) =>
-    request(`/api/${kind}/${encodeURIComponent(channel)}`, {
+  let sseClientId = "";
+
+  const postArgs = (kind: "rpc" | "send", channel: string, args: unknown[]) => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (kind === "rpc" && sseClientId) headers["X-Guizhi-Client"] = sseClientId;
+    return request(`/api/${kind}/${encodeURIComponent(channel)}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify(args),
     });
+  };
 
   async function uploadFiles(files: File[]): Promise<string[]> {
     if (files.length === 0) return [];
@@ -167,8 +177,18 @@ export function createWebClient(deps: WebClientDeps) {
       attempt = 0;
     };
     es.onmessage = (event) => dispatchEvent(event.data);
+    es.addEventListener?.("ipc", (event) => dispatchEvent(event.data));
+    es.addEventListener?.("ready", (event) => {
+      try {
+        const parsed = JSON.parse(event.data) as { clientId?: unknown };
+        if (typeof parsed.clientId === "string") sseClientId = parsed.clientId;
+      } catch {
+        /* 忽略畸形 ready 帧 */
+      }
+    });
     es.onerror = () => {
       // EventSource 自带的重连对 401 / 反代断流不可控：统一关掉，自己退避重连
+      sseClientId = "";
       es.close();
       if (source === es) source = null;
       scheduleReconnect();

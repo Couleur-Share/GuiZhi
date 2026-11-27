@@ -10683,6 +10683,118 @@ func LibraryDeleteEvidenceClear() string {
 	return "同时清除历史问答中的相关证据"
 }
 
+// LibraryStaleUnreviewed 是 library.staleUnreviewed：待消化剪藏
+func LibraryStaleUnreviewed() string {
+	if useEn() {
+		return "Clips to digest"
+	}
+	return "待消化剪藏"
+}
+
+// LibraryStaleUnreviewedEmpty 是 library.staleUnreviewedEmpty：没有待消化的剪藏，外部采集的内容都已批注或归类
+func LibraryStaleUnreviewedEmpty() string {
+	if useEn() {
+		return "No clips waiting to be digested — everything captured is annotated or filed"
+	}
+	return "没有待消化的剪藏，外部采集的内容都已批注或归类"
+}
+
+// LibraryUserNoteTitle 是 library.userNoteTitle：个人批注
+func LibraryUserNoteTitle() string {
+	if useEn() {
+		return "My note"
+	}
+	return "个人批注"
+}
+
+// LibraryUserNotePlaceholder 是 library.userNotePlaceholder：写下你的看法或核心结论，搜索与问答会优先参考
+func LibraryUserNotePlaceholder() string {
+	if useEn() {
+		return "Write your take or key conclusion — search and Q&A weigh it first"
+	}
+	return "写下你的看法或核心结论，搜索与问答会优先参考"
+}
+
+// LibraryUserNoteSaving 是 library.userNoteSaving：保存中…
+func LibraryUserNoteSaving() string {
+	if useEn() {
+		return "Saving…"
+	}
+	return "保存中…"
+}
+
+// LibraryUserNoteSaved 是 library.userNoteSaved：已保存
+func LibraryUserNoteSaved() string {
+	if useEn() {
+		return "Saved"
+	}
+	return "已保存"
+}
+
+// LibraryUserNoteSaveFailed 是 library.userNoteSaveFailed：保存失败
+func LibraryUserNoteSaveFailed() string {
+	if useEn() {
+		return "Save failed"
+	}
+	return "保存失败"
+}
+
+// LibraryActionSaveUserNote 是 library.actionSaveUserNote：保存个人批注
+func LibraryActionSaveUserNote() string {
+	if useEn() {
+		return "Save personal note"
+	}
+	return "保存个人批注"
+}
+
+// LibrarySourcePersonal 是 library.sourcePersonal：个人记录
+func LibrarySourcePersonal() string {
+	if useEn() {
+		return "Personal note"
+	}
+	return "个人记录"
+}
+
+// LibrarySourcePersonalTip 是 library.sourcePersonalTip：你自己或 Agent 写入的内容，检索与问答时优先参考
+func LibrarySourcePersonalTip() string {
+	if useEn() {
+		return "Written by you or an Agent; preferred in search and Q&A"
+	}
+	return "你自己或 Agent 写入的内容，检索与问答时优先参考"
+}
+
+// LibrarySourceAnnotated 是 library.sourceAnnotated：含批注资料
+func LibrarySourceAnnotated() string {
+	if useEn() {
+		return "Annotated source"
+	}
+	return "含批注资料"
+}
+
+// LibrarySourceAnnotatedTip 是 library.sourceAnnotatedTip：外部采集的资料，附有你的个人批注，检索时按个人真知对待
+func LibrarySourceAnnotatedTip() string {
+	if useEn() {
+		return "Captured from outside, with your own note attached; treated as personal knowledge in retrieval"
+	}
+	return "外部采集的资料，附有你的个人批注，检索时按个人真知对待"
+}
+
+// LibrarySourceExternal 是 library.sourceExternal：外部剪藏
+func LibrarySourceExternal() string {
+	if useEn() {
+		return "External clip"
+	}
+	return "外部剪藏"
+}
+
+// LibrarySourceExternalTip 是 library.sourceExternalTip：外部采集且没有个人批注，未经人工核实
+func LibrarySourceExternalTip() string {
+	if useEn() {
+		return "Captured from outside with no personal note; not manually verified"
+	}
+	return "外部采集且没有个人批注，未经人工核实"
+}
+
 // MigrationTitle 是 migration.title：发现旧版归知数据
 func MigrationTitle() string {
 	if useEn() {
@@ -12305,6 +12417,30 @@ func CaptureExistingTags() string {
 		return "Existing tags"
 	}
 	return "已有标签"
+}
+
+// CaptureUserNoteLabel 是 capture.userNoteLabel：个人批注 / 收藏理由（可选）
+func CaptureUserNoteLabel() string {
+	if useEn() {
+		return "Personal note / why you saved it (optional)"
+	}
+	return "个人批注 / 收藏理由（可选）"
+}
+
+// CaptureUserNotePlaceholder 是 capture.userNotePlaceholder：为什么收藏它？写下你的想法，之后搜索与问答会优先参考
+func CaptureUserNotePlaceholder() string {
+	if useEn() {
+		return "Why save it? Write your thoughts — search and Q&A will weigh them first"
+	}
+	return "为什么收藏它？写下你的想法，之后搜索与问答会优先参考"
+}
+
+// CaptureUploadFailed 是 capture.uploadFailed：上传文件失败
+func CaptureUploadFailed() string {
+	if useEn() {
+		return "File upload failed"
+	}
+	return "上传文件失败"
 }
 
 // ImportsNodeseekOpenVerification 是 imports.nodeseekOpenVerification：网页验证
@@ -15129,6 +15265,86 @@ func CommandPaletteNoResults() string {
 		return "No matching results"
 	}
 	return "没有匹配结果"
+}
+
+// WebAuthTitle 是 webAuth.title：登录归知
+func WebAuthTitle() string {
+	if useEn() {
+		return "Sign in to GuiZhi"
+	}
+	return "登录归知"
+}
+
+// WebAuthExpiredTitle 是 webAuth.expiredTitle：登录已过期
+func WebAuthExpiredTitle() string {
+	if useEn() {
+		return "Session expired"
+	}
+	return "登录已过期"
+}
+
+// WebAuthDescription 是 webAuth.description：请输入服务器的管理员口令或访问 Token。
+func WebAuthDescription() string {
+	if useEn() {
+		return "Enter the server admin password or access token."
+	}
+	return "请输入服务器的管理员口令或访问 Token。"
+}
+
+// WebAuthSecretLabel 是 webAuth.secretLabel：管理员口令 / Token
+func WebAuthSecretLabel() string {
+	if useEn() {
+		return "Admin password / Token"
+	}
+	return "管理员口令 / Token"
+}
+
+// WebAuthLogin 是 webAuth.login：登录
+func WebAuthLogin() string {
+	if useEn() {
+		return "Sign in"
+	}
+	return "登录"
+}
+
+// WebAuthLoginFailed 是 webAuth.loginFailed：登录失败，请重试
+func WebAuthLoginFailed() string {
+	if useEn() {
+		return "Sign-in failed, please try again"
+	}
+	return "登录失败，请重试"
+}
+
+// WebAuthShimMissing 是 webAuth.shimMissing：Web 运行环境未就绪（缺少 web preload）
+func WebAuthShimMissing() string {
+	if useEn() {
+		return "Web runtime is not ready (web preload is missing)"
+	}
+	return "Web 运行环境未就绪（缺少 web preload）"
+}
+
+// WebAuthUnreachableTitle 是 webAuth.unreachableTitle：无法连接服务器
+func WebAuthUnreachableTitle() string {
+	if useEn() {
+		return "Cannot reach the server"
+	}
+	return "无法连接服务器"
+}
+
+// WebAuthLogout 是 webAuth.logout：退出登录
+func WebAuthLogout() string {
+	if useEn() {
+		return "Sign out"
+	}
+	return "退出登录"
+}
+
+// WebAuthLogoutFailed 是 webAuth.logoutFailed：退出登录失败
+func WebAuthLogoutFailed() string {
+	if useEn() {
+		return "Sign-out failed"
+	}
+	return "退出登录失败"
 }
 
 // NativeIslandStarting 是 native.island.starting：正在打开阅读视图…

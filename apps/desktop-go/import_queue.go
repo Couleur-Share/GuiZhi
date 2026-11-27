@@ -144,14 +144,16 @@ type importQueue struct {
 	running    map[string]context.CancelFunc
 	paused     bool
 	sourceRuns map[string]chan struct{}
-	webVerify  map[string]bool // webVerificationTasks
-	saveMu     sync.Mutex      // 判重 + 入库的原子段
+	webVerify  map[string]bool   // webVerificationTasks
+	userNotes  map[string]string // 任务入队时附带的个人批注（userNote），入库时回填
+	saveMu     sync.Mutex        // 判重 + 入库的原子段
 }
 
 func newImportQueue(l *Library, extract importExtractFn, onChanged func(map[string]any)) *importQueue {
 	return &importQueue{
 		l: l, concurrency: defaultImportConcurrency, extract: extract, onChanged: onChanged,
 		running: map[string]context.CancelFunc{}, sourceRuns: map[string]chan struct{}{}, webVerify: map[string]bool{},
+		userNotes: map[string]string{},
 		resolveSource: func(_ context.Context, raw string) (string, bool) { return sourceIdentity(raw) },
 	}
 }
@@ -276,8 +278,12 @@ func (q *importQueue) Enqueue(ctx context.Context, inputs jsArr) ([]map[string]a
 			return tasks, err
 		}
 		tasks = append(tasks, task)
+		taskID := task["id"].(string)
 		q.mu.Lock()
-		q.pending = append(q.pending, task["id"].(string))
+		if note, ok := jsGet(input, "userNote").(string); ok && jsTrim(note) != "" {
+			q.userNotes[taskID] = jsTrim(note)
+		}
+		q.pending = append(q.pending, taskID)
 		q.mu.Unlock()
 		q.notify(task)
 	}
@@ -300,6 +306,7 @@ func (q *importQueue) Cancel(ctx context.Context, id string) (bool, error) {
 		return false, nil
 	}
 	q.pending = slices.Delete(q.pending, i, i+1)
+	delete(q.userNotes, id)
 	q.mu.Unlock()
 	task, err := q.l.importTaskUpdate(ctx, id, taskPatch{status: sp("canceled"), stage: nnull()})
 	if err != nil {
@@ -699,8 +706,17 @@ func (l *Library) importSaveItem(ctx context.Context, p importSaveParams) (strin
 	in := CreateInput{}
 	set := func(o *optString, v string) { *o = optString{Set: true, Val: v} }
 	set(&in.SourceOrigin, sourceOriginCapture) // 采集管线入库：信源来源为外部采集
-	if ex.UserNote != "" {
-		set(&in.UserNote, ex.UserNote) // 采集附言单独存放，不混入外部原文
+	note := ex.UserNote
+	if note == "" && l.imports != nil {
+		if id, ok := task["id"].(string); ok {
+			l.imports.mu.Lock()
+			note = l.imports.userNotes[id]
+			delete(l.imports.userNotes, id)
+			l.imports.mu.Unlock()
+		}
+	}
+	if note != "" {
+		set(&in.UserNote, note) // 采集附言单独存放，不混入外部原文
 	}
 	if ex.Title != "" {
 		set(&in.Title, ex.Title)

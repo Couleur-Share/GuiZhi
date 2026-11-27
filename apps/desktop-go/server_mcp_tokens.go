@@ -297,8 +297,8 @@ func (s *mcpTokenStore) Resolve(token string) (*MCPTokenRecord, bool) {
 	return found.clone(), true
 }
 
-// bearerToken 取出 Authorization: Bearer 后的 Token（scheme 不区分大小写）。
-func bearerToken(header string) string {
+// mcpBearerToken 取出 Authorization: Bearer 后的 Token（scheme 不区分大小写）。
+func mcpBearerToken(header string) string {
 	scheme, rest, ok := strings.Cut(strings.TrimSpace(header), " ")
 	if !ok || !strings.EqualFold(scheme, "Bearer") {
 		return ""

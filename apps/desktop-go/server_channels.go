@@ -33,6 +33,7 @@ var serverInvokeAllow = stringSet(
 	"knowledge:bulkUpdate", "knowledge:counts", "knowledge:create", "knowledge:deleteForever", "knowledge:emptyTrash",
 	"knowledge:get", "knowledge:list", "knowledge:moveToTrash", "knowledge:restore", "knowledge:saveDraft",
 	"knowledge:selection", "knowledge:setStatus", "knowledge:update",
+	"mcp:createToken", "mcp:listTokens", "mcp:revokeToken", "mcp:updateTokenScope",
 	"media:capabilities", "media:formatTranscript", "media:refreshForumDiscussion", "media:summarize",
 	"semantic:applyEmbeddings", "semantic:clear", "semantic:listPending", "semantic:search", "semantic:status",
 	"settings:get", "settings:set",

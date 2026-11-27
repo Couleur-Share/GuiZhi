@@ -14126,6 +14126,146 @@ func (msgs Messages) LibraryDeleteEvidenceClear() string {
 	return Catalog.Format(msgs.locale, "library_deleteEvidenceClear", nil)
 }
 
+// LibraryStaleUnreviewed says "待消化剪藏"
+// in the language the app shows.
+func LibraryStaleUnreviewed() string { return In(i18n.Locale()).LibraryStaleUnreviewed() }
+
+// LibraryStaleUnreviewed says "待消化剪藏"
+// in the language of msgs.
+func (msgs Messages) LibraryStaleUnreviewed() string {
+	return Catalog.Format(msgs.locale, "library_staleUnreviewed", nil)
+}
+
+// LibraryStaleUnreviewedEmpty says "没有待消化的剪藏，外部采集的内容都已批注或归类"
+// in the language the app shows.
+func LibraryStaleUnreviewedEmpty() string { return In(i18n.Locale()).LibraryStaleUnreviewedEmpty() }
+
+// LibraryStaleUnreviewedEmpty says "没有待消化的剪藏，外部采集的内容都已批注或归类"
+// in the language of msgs.
+func (msgs Messages) LibraryStaleUnreviewedEmpty() string {
+	return Catalog.Format(msgs.locale, "library_staleUnreviewedEmpty", nil)
+}
+
+// LibraryUserNoteTitle says "个人批注"
+// in the language the app shows.
+func LibraryUserNoteTitle() string { return In(i18n.Locale()).LibraryUserNoteTitle() }
+
+// LibraryUserNoteTitle says "个人批注"
+// in the language of msgs.
+func (msgs Messages) LibraryUserNoteTitle() string {
+	return Catalog.Format(msgs.locale, "library_userNoteTitle", nil)
+}
+
+// LibraryUserNotePlaceholder says "写下你的看法或核心结论，搜索与问答会优先参考"
+// in the language the app shows.
+func LibraryUserNotePlaceholder() string { return In(i18n.Locale()).LibraryUserNotePlaceholder() }
+
+// LibraryUserNotePlaceholder says "写下你的看法或核心结论，搜索与问答会优先参考"
+// in the language of msgs.
+func (msgs Messages) LibraryUserNotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "library_userNotePlaceholder", nil)
+}
+
+// LibraryUserNoteSaving says "保存中…"
+// in the language the app shows.
+func LibraryUserNoteSaving() string { return In(i18n.Locale()).LibraryUserNoteSaving() }
+
+// LibraryUserNoteSaving says "保存中…"
+// in the language of msgs.
+func (msgs Messages) LibraryUserNoteSaving() string {
+	return Catalog.Format(msgs.locale, "library_userNoteSaving", nil)
+}
+
+// LibraryUserNoteSaved says "已保存"
+// in the language the app shows.
+func LibraryUserNoteSaved() string { return In(i18n.Locale()).LibraryUserNoteSaved() }
+
+// LibraryUserNoteSaved says "已保存"
+// in the language of msgs.
+func (msgs Messages) LibraryUserNoteSaved() string {
+	return Catalog.Format(msgs.locale, "library_userNoteSaved", nil)
+}
+
+// LibraryUserNoteSaveFailed says "保存失败"
+// in the language the app shows.
+func LibraryUserNoteSaveFailed() string { return In(i18n.Locale()).LibraryUserNoteSaveFailed() }
+
+// LibraryUserNoteSaveFailed says "保存失败"
+// in the language of msgs.
+func (msgs Messages) LibraryUserNoteSaveFailed() string {
+	return Catalog.Format(msgs.locale, "library_userNoteSaveFailed", nil)
+}
+
+// LibraryActionSaveUserNote says "保存个人批注"
+// in the language the app shows.
+func LibraryActionSaveUserNote() string { return In(i18n.Locale()).LibraryActionSaveUserNote() }
+
+// LibraryActionSaveUserNote says "保存个人批注"
+// in the language of msgs.
+func (msgs Messages) LibraryActionSaveUserNote() string {
+	return Catalog.Format(msgs.locale, "library_actionSaveUserNote", nil)
+}
+
+// LibrarySourcePersonal says "个人记录"
+// in the language the app shows.
+func LibrarySourcePersonal() string { return In(i18n.Locale()).LibrarySourcePersonal() }
+
+// LibrarySourcePersonal says "个人记录"
+// in the language of msgs.
+func (msgs Messages) LibrarySourcePersonal() string {
+	return Catalog.Format(msgs.locale, "library_sourcePersonal", nil)
+}
+
+// LibrarySourcePersonalTip says "你自己或 Agent 写入的内容，检索与问答时优先参考"
+// in the language the app shows.
+func LibrarySourcePersonalTip() string { return In(i18n.Locale()).LibrarySourcePersonalTip() }
+
+// LibrarySourcePersonalTip says "你自己或 Agent 写入的内容，检索与问答时优先参考"
+// in the language of msgs.
+func (msgs Messages) LibrarySourcePersonalTip() string {
+	return Catalog.Format(msgs.locale, "library_sourcePersonalTip", nil)
+}
+
+// LibrarySourceAnnotated says "含批注资料"
+// in the language the app shows.
+func LibrarySourceAnnotated() string { return In(i18n.Locale()).LibrarySourceAnnotated() }
+
+// LibrarySourceAnnotated says "含批注资料"
+// in the language of msgs.
+func (msgs Messages) LibrarySourceAnnotated() string {
+	return Catalog.Format(msgs.locale, "library_sourceAnnotated", nil)
+}
+
+// LibrarySourceAnnotatedTip says "外部采集的资料，附有你的个人批注，检索时按个人真知对待"
+// in the language the app shows.
+func LibrarySourceAnnotatedTip() string { return In(i18n.Locale()).LibrarySourceAnnotatedTip() }
+
+// LibrarySourceAnnotatedTip says "外部采集的资料，附有你的个人批注，检索时按个人真知对待"
+// in the language of msgs.
+func (msgs Messages) LibrarySourceAnnotatedTip() string {
+	return Catalog.Format(msgs.locale, "library_sourceAnnotatedTip", nil)
+}
+
+// LibrarySourceExternal says "外部剪藏"
+// in the language the app shows.
+func LibrarySourceExternal() string { return In(i18n.Locale()).LibrarySourceExternal() }
+
+// LibrarySourceExternal says "外部剪藏"
+// in the language of msgs.
+func (msgs Messages) LibrarySourceExternal() string {
+	return Catalog.Format(msgs.locale, "library_sourceExternal", nil)
+}
+
+// LibrarySourceExternalTip says "外部采集且没有个人批注，未经人工核实"
+// in the language the app shows.
+func LibrarySourceExternalTip() string { return In(i18n.Locale()).LibrarySourceExternalTip() }
+
+// LibrarySourceExternalTip says "外部采集且没有个人批注，未经人工核实"
+// in the language of msgs.
+func (msgs Messages) LibrarySourceExternalTip() string {
+	return Catalog.Format(msgs.locale, "library_sourceExternalTip", nil)
+}
+
 // MigrationTitle says "发现旧版归知数据"
 // in the language the app shows.
 func MigrationTitle() string { return In(i18n.Locale()).MigrationTitle() }
@@ -16180,6 +16320,36 @@ func CaptureExistingTags() string { return In(i18n.Locale()).CaptureExistingTags
 // in the language of msgs.
 func (msgs Messages) CaptureExistingTags() string {
 	return Catalog.Format(msgs.locale, "capture_existingTags", nil)
+}
+
+// CaptureUserNoteLabel says "个人批注 / 收藏理由（可选）"
+// in the language the app shows.
+func CaptureUserNoteLabel() string { return In(i18n.Locale()).CaptureUserNoteLabel() }
+
+// CaptureUserNoteLabel says "个人批注 / 收藏理由（可选）"
+// in the language of msgs.
+func (msgs Messages) CaptureUserNoteLabel() string {
+	return Catalog.Format(msgs.locale, "capture_userNoteLabel", nil)
+}
+
+// CaptureUserNotePlaceholder says "为什么收藏它？写下你的想法，之后搜索与问答会优先参考"
+// in the language the app shows.
+func CaptureUserNotePlaceholder() string { return In(i18n.Locale()).CaptureUserNotePlaceholder() }
+
+// CaptureUserNotePlaceholder says "为什么收藏它？写下你的想法，之后搜索与问答会优先参考"
+// in the language of msgs.
+func (msgs Messages) CaptureUserNotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "capture_userNotePlaceholder", nil)
+}
+
+// CaptureUploadFailed says "上传文件失败"
+// in the language the app shows.
+func CaptureUploadFailed() string { return In(i18n.Locale()).CaptureUploadFailed() }
+
+// CaptureUploadFailed says "上传文件失败"
+// in the language of msgs.
+func (msgs Messages) CaptureUploadFailed() string {
+	return Catalog.Format(msgs.locale, "capture_uploadFailed", nil)
 }
 
 // ImportsNodeseekOpenVerification says "网页验证"
@@ -19780,6 +19950,106 @@ func CommandPaletteNoResults() string { return In(i18n.Locale()).CommandPaletteN
 // in the language of msgs.
 func (msgs Messages) CommandPaletteNoResults() string {
 	return Catalog.Format(msgs.locale, "commandPalette_noResults", nil)
+}
+
+// WebAuthTitle says "登录归知"
+// in the language the app shows.
+func WebAuthTitle() string { return In(i18n.Locale()).WebAuthTitle() }
+
+// WebAuthTitle says "登录归知"
+// in the language of msgs.
+func (msgs Messages) WebAuthTitle() string {
+	return Catalog.Format(msgs.locale, "webAuth_title", nil)
+}
+
+// WebAuthExpiredTitle says "登录已过期"
+// in the language the app shows.
+func WebAuthExpiredTitle() string { return In(i18n.Locale()).WebAuthExpiredTitle() }
+
+// WebAuthExpiredTitle says "登录已过期"
+// in the language of msgs.
+func (msgs Messages) WebAuthExpiredTitle() string {
+	return Catalog.Format(msgs.locale, "webAuth_expiredTitle", nil)
+}
+
+// WebAuthDescription says "请输入服务器的管理员口令或访问 Token。"
+// in the language the app shows.
+func WebAuthDescription() string { return In(i18n.Locale()).WebAuthDescription() }
+
+// WebAuthDescription says "请输入服务器的管理员口令或访问 Token。"
+// in the language of msgs.
+func (msgs Messages) WebAuthDescription() string {
+	return Catalog.Format(msgs.locale, "webAuth_description", nil)
+}
+
+// WebAuthSecretLabel says "管理员口令 / Token"
+// in the language the app shows.
+func WebAuthSecretLabel() string { return In(i18n.Locale()).WebAuthSecretLabel() }
+
+// WebAuthSecretLabel says "管理员口令 / Token"
+// in the language of msgs.
+func (msgs Messages) WebAuthSecretLabel() string {
+	return Catalog.Format(msgs.locale, "webAuth_secretLabel", nil)
+}
+
+// WebAuthLogin says "登录"
+// in the language the app shows.
+func WebAuthLogin() string { return In(i18n.Locale()).WebAuthLogin() }
+
+// WebAuthLogin says "登录"
+// in the language of msgs.
+func (msgs Messages) WebAuthLogin() string {
+	return Catalog.Format(msgs.locale, "webAuth_login", nil)
+}
+
+// WebAuthLoginFailed says "登录失败，请重试"
+// in the language the app shows.
+func WebAuthLoginFailed() string { return In(i18n.Locale()).WebAuthLoginFailed() }
+
+// WebAuthLoginFailed says "登录失败，请重试"
+// in the language of msgs.
+func (msgs Messages) WebAuthLoginFailed() string {
+	return Catalog.Format(msgs.locale, "webAuth_loginFailed", nil)
+}
+
+// WebAuthShimMissing says "Web 运行环境未就绪（缺少 web preload）"
+// in the language the app shows.
+func WebAuthShimMissing() string { return In(i18n.Locale()).WebAuthShimMissing() }
+
+// WebAuthShimMissing says "Web 运行环境未就绪（缺少 web preload）"
+// in the language of msgs.
+func (msgs Messages) WebAuthShimMissing() string {
+	return Catalog.Format(msgs.locale, "webAuth_shimMissing", nil)
+}
+
+// WebAuthUnreachableTitle says "无法连接服务器"
+// in the language the app shows.
+func WebAuthUnreachableTitle() string { return In(i18n.Locale()).WebAuthUnreachableTitle() }
+
+// WebAuthUnreachableTitle says "无法连接服务器"
+// in the language of msgs.
+func (msgs Messages) WebAuthUnreachableTitle() string {
+	return Catalog.Format(msgs.locale, "webAuth_unreachableTitle", nil)
+}
+
+// WebAuthLogout says "退出登录"
+// in the language the app shows.
+func WebAuthLogout() string { return In(i18n.Locale()).WebAuthLogout() }
+
+// WebAuthLogout says "退出登录"
+// in the language of msgs.
+func (msgs Messages) WebAuthLogout() string {
+	return Catalog.Format(msgs.locale, "webAuth_logout", nil)
+}
+
+// WebAuthLogoutFailed says "退出登录失败"
+// in the language the app shows.
+func WebAuthLogoutFailed() string { return In(i18n.Locale()).WebAuthLogoutFailed() }
+
+// WebAuthLogoutFailed says "退出登录失败"
+// in the language of msgs.
+func (msgs Messages) WebAuthLogoutFailed() string {
+	return Catalog.Format(msgs.locale, "webAuth_logoutFailed", nil)
 }
 
 // NativeIslandStarting says "正在打开阅读视图…"

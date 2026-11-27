@@ -116,6 +116,7 @@ func registerServerHandlers(lib *Library, b *Bridge) {
 	lib.registerInbox(b)
 	lib.registerImportList(b)
 	lib.registerSettings(b)
+	lib.registerMcpTokens(b)
 	renderer := &rendererBackupSettings{}
 	lib.registerBackup(b, renderer)
 	b.registerSimpleBoot(renderer)

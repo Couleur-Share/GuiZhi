@@ -40,7 +40,7 @@ func newRemoteMCPHandler(lib *Library, configDir string, resolveAuth func(r *htt
 	m := &remoteMCP{lib: lib, tokens: mcpTokensFor(configDir), resolveAuth: resolveAuth}
 	if m.resolveAuth == nil {
 		m.resolveAuth = func(r *http.Request) (*MCPTokenRecord, bool) {
-			return m.tokens.Resolve(bearerToken(r.Header.Get("Authorization")))
+			return m.tokens.Resolve(mcpBearerToken(r.Header.Get("Authorization")))
 		}
 	}
 	return m
