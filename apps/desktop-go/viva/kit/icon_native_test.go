@@ -30,7 +30,7 @@ func renderCells(t *testing.T, n, width int, draw func(c ui.C, i int)) image.Ima
 		})
 	}})
 	var canvas gfx.Canvas
-	session, err := headless.Open(page.Config(app.Config{Title: t.Name(), Width: n * width, Height: cellH}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: n * width, Height: cellH}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

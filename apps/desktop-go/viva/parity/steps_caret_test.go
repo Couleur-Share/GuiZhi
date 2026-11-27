@@ -30,7 +30,7 @@ func caretSession(t *testing.T) (*headless.Session, func() int) {
 		})
 	}})
 	var canvas gfx.Canvas
-	session, err := headless.Open(page.Config(app.Config{Title: t.Name(), Width: 300, Height: 60}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 300, Height: 60}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

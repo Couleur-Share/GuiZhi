@@ -44,7 +44,7 @@ func TestPaintSurfaceSnapsLikeChromium(t *testing.T) {
 		})
 	}})
 	var canvas gfx.Canvas
-	session, err := headless.Open(page.Config(app.Config{Title: "surface", Width: 200, Height: 600}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ui.Configure(page, app.Config{Title: "surface", Width: 200, Height: 600}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

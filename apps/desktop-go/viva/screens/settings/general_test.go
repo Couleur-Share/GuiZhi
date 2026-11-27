@@ -42,7 +42,7 @@ func openGeneral(t *testing.T, store sscreen.Store) *rig {
 		Theme: &look.Theme, Background: &bg,
 	})
 	var canvas gfx.Canvas
-	session, err := headless.Open(page.Config(app.Config{Title: t.Name(), Width: 1280, Height: 800}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 1280, Height: 800}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}

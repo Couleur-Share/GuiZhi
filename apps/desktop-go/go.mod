@@ -13,7 +13,7 @@ require (
 	github.com/refraction-networking/utls v1.8.2
 	github.com/syndtr/goleveldb v1.0.0
 	github.com/tdewolff/parse/v2 v2.8.20
-	github.com/vivaui/viva v0.6.4
+	github.com/vivaui/viva v0.6.10-0.20261126065524-e1487a1a73ce
 	golang.org/x/crypto v0.57.0
 	golang.org/x/image v0.46.0
 	golang.org/x/net v0.59.0

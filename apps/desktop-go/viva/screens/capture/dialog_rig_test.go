@@ -104,7 +104,7 @@ func newRig(t *testing.T, mutate ...func(*rig)) *rig {
 		Theme: &r.look.Theme, Background: &bg,
 	})
 	var canvas gfx.Canvas
-	config := pg.Config(app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnFileDrop = r.dialog.FileDrop // 与 Root 的接线一致：系统文件拖放交给对话框
 	session, err := headless.Open(config, &canvas, headless.Options{Scale: 1})
 	if err != nil {

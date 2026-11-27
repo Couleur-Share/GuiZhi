@@ -65,7 +65,7 @@ func openRootSize(t *testing.T, width, height int, mutate func(*Options)) *rootF
 	t.Cleanup(f.root.Close)
 	page := ui.NewPage(ui.PageConfig{View: f.root.View, Theme: f.root.ThemeRef(), Background: f.root.BackgroundRef()})
 	var canvas gfx.Canvas
-	config := page.Config(vapp.Config{Title: "test", Width: width, Height: height})
+	config := ui.Configure(page, vapp.Config{Title: "test", Width: width, Height: height})
 	bindInput(&config, f.root) // 与 Run 同一处接线：OnKey（Tab 可达、提示收起）与 OnScroll（滚轮之后的悬停刷新）
 	session, err := headless.Open(config, &canvas, headless.Options{Scale: 1})
 	if err != nil {

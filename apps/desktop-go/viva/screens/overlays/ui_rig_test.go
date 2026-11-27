@@ -80,7 +80,7 @@ func newUIRig(t *testing.T, mutate ...func(*uiRig)) *uiRig {
 		},
 		Theme: &r.look.Theme, Background: &bg,
 	})
-	config := pg.Config(app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnKey = kit.KeyFirst(r.look.OnKey, config.OnKey)
 	session, err := headless.Open(config, &r.canvas, headless.Options{Scale: 1})
 	if err != nil {

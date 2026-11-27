@@ -32,7 +32,7 @@ func TestWaitTextPrefixSeesStateChangedByAGoroutineWithoutInvalidate(t *testing.
 		ui.Text(c, "waiting")
 	}})
 	var canvas gfx.Canvas
-	session, err := headless.Open(page.Config(app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}
@@ -58,7 +58,7 @@ func TestWaitTextPrefixSeesStateChangedByAGoroutineWithoutInvalidate(t *testing.
 func TestWaitTextPrefixReportsAbsence(t *testing.T) {
 	page := ui.NewPage(ui.PageConfig{View: func(c ui.C) { ui.Text(c, "waiting") }})
 	var canvas gfx.Canvas
-	session, err := headless.Open(page.Config(app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}
@@ -122,7 +122,7 @@ func TestWaitSidebarLoadedWaitsForEachOfTheThreeReads(t *testing.T) {
 
 			page := ui.NewPage(ui.PageConfig{View: func(c ui.C) { ui.Text(c, "sidebar") }})
 			var canvas gfx.Canvas
-			session, err := headless.Open(page.Config(app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
+			session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
 			if err != nil {
 				t.Fatalf("打开无头会话失败：%v", err)
 			}

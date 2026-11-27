@@ -335,7 +335,7 @@ func (s *smoke) runApp(want map[string]bool) *report {
 	page := ui.NewPage(ui.PageConfig{View: s.view, Theme: &s.theme, Background: &s.bg, Invalidator: &s.inv})
 	origin := gfx.Point{X: 60, Y: 40}
 	err := vapp.RunApplication(func(a *vapp.Application) error {
-		config := page.Config(vapp.Config{
+		config := ui.Configure(page, vapp.Config{
 			Title: "reader-smoke", Class: smokeClass, Width: contentW, Height: contentH, Origin: &origin,
 			Web: s.web, Invalidator: &s.inv, OnWake: s.drain,
 		})

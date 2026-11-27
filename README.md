@@ -6,6 +6,7 @@
   <a href="https://github.com/Couleur-Share/GuiZhi/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Couleur-Share/GuiZhi?include_prereleases&style=flat-square&color=2ea043" /></a>
   <a href="#下载安装"><img alt="Platform" src="https://img.shields.io/badge/Windows_x64-1f6feb?style=flat-square" /></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-8250df?style=flat-square" /></a>
+  <a href="https://awesomemygo.dev/apps/guizhi"><img alt="Listed on Awesome MyGo" src="https://awesomemygo.dev/badge.svg" height="20" /></a>
 </p>
 
 <p align="center">

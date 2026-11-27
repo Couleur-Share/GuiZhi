@@ -127,7 +127,7 @@ func newRig(t *testing.T, mutate ...func(*rig)) *rig {
 		},
 		Theme: &r.look.Theme, Background: &bg,
 	})
-	config := pg.Config(app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnKey = kit.KeyFirst(r.look.OnKey, config.OnKey) // 与窗口同一处接线（app.bindInput）：钩子在先，页面的按键路由在后
 	config.OnShortcut = kit.KeyFirst(r.look.OnShortcut, config.OnShortcut)
 	session, err := headless.Open(config, &r.canvas, headless.Options{Scale: 1})

@@ -131,7 +131,7 @@ func newUIRig(t *testing.T, mutate ...func(*uiRig)) *uiRig {
 		},
 		Theme: &r.look.Theme, Background: &bg,
 	})
-	config := pg.Config(app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnKey = kit.KeyFirst(r.look.OnKey, config.OnKey)
 	// 与窗口同一处接线：滚轮先问窗口级钩子（图谱缩放），再交给页面。
 	next := config.OnScroll

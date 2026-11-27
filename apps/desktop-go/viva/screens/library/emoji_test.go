@@ -33,7 +33,7 @@ func renderEmoji(t *testing.T, width, height int, draw func(c ui.C, s *Screen, l
 		ui.Row(c).Pad(emojiProbeTop).Gap(30).Background(white).Children(func() { draw(c, s, look) })
 	}, Theme: &look.Theme})
 	var canvas gfx.Canvas
-	session, err := headless.Open(page.Config(app.Config{Title: t.Name(), Width: width, Height: height}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: width, Height: height}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}

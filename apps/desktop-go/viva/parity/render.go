@@ -100,7 +100,7 @@ func render(s Scene, v Variant, region Region, wantImage bool) (*Facts, image.Im
 	}
 	page := ui.NewPage(ui.PageConfig{View: view, Theme: &look.Theme, Background: &background})
 	var canvas gfx.Canvas
-	config := page.Config(app.Config{Title: s.ID, Width: region.Width, Height: region.Height})
+	config := ui.Configure(page, app.Config{Title: s.ID, Width: region.Width, Height: region.Height})
 	config.OnKey = kit.KeyFirst(look.OnKey, config.OnKey) // 与窗口同一处接线（app.bindInput）
 	// 带修饰键的可打印字符（知识库详情的 Ctrl+S、Ctrl+F、Alt+Z）单走 OnShortcut，同样与窗口一致。
 	config.OnShortcut = kit.KeyFirst(look.OnShortcut, config.OnShortcut)
@@ -197,7 +197,7 @@ func collectViva(session *headless.Session, scene string, v Variant, region Regi
 	snap := session.Snapshot()
 	f := &Facts{
 		Schema: SchemaVersion, Scene: scene, Variant: v, Region: region,
-		Capture: Capture{DPR: 1, Engine: "viva v0.6.4"},
+		Capture: Capture{DPR: 1, Engine: "viva v0.6.9"},
 	}
 	var secure []secureBox // 口令框的外框与所在层：同层、框里的文字（占位符或圆点）不进事实，口径同渲染层（见下）
 	for _, n := range session.Access() {
