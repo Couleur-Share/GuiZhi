@@ -17,6 +17,8 @@ type QAKnowledgeItem struct {
 	Title         string // 空串在 NewQADeps 里回落为「无标题」
 	Content       string
 	Transcript    *string
+	SourceOrigin  string // manual / agent / capture，空串表示没有
+	UserNote      string
 }
 
 // QAStore 是全局问答依赖的存取方，每个方法对应渲染层的一个 IPC 调用；条目或页面不存在返回 nil。
@@ -59,6 +61,7 @@ func NewQADeps(runner *Runner, hybrid *Hybrid, store QAStore, onWarning func(mes
 				ReviewStatus: item.ReviewStatus, ReviewReasons: item.ReviewReasons, UpdatedAt: item.UpdatedAt,
 				Title:   orDefault(item.Title, "无标题"),
 				Content: item.Content, Transcript: item.Transcript,
+				SourceOrigin: item.SourceOrigin, UserNote: item.UserNote,
 			}, nil
 		},
 		WikiCatalog:     store.WikiCatalog,

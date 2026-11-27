@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"guizhi-mygo-shell/aiflow"
 )
 
 const (
@@ -25,6 +27,31 @@ type aiHandoffItem struct {
 	Tags        []string
 	Collection  string
 	CreatedAtMs int64
+	// UserNote 是用户（或其 Agent）写下的个人批注，在交接稿里独立置顶；SourceOrigin 为 manual / agent / capture。
+	// 两者都为空时不输出信源标注与批注段，保持旧交接稿逐字节不变。
+	UserNote     string
+	SourceOrigin string
+}
+
+// handoffTierNotes 是各信源层级的一句话采信指引，跟在显式信源标注后面。
+var handoffTierNotes = map[aiflow.SourceTier]string{
+	aiflow.TierPersonal:  "用户或其 Agent 的第一手记录，优先采信。",
+	aiflow.TierAnnotated: "外部资料，附有用户本人的批注；批注优先于原文。",
+	aiflow.TierExternal:  "外部平台采集的原文，未经用户核实，采信前请交叉验证。",
+}
+
+// handoffTier 判定交接条目的信源层级；来源与批注都缺失时为 TierUnknown。
+func handoffTier(item aiHandoffItem) aiflow.SourceTier {
+	return aiflow.ClassifySourceTier(item.SourceOrigin, item.UserNote)
+}
+
+// buildHandoffSourceLine 是标题下的显式信源层级标注；层级未知返回空串。
+func buildHandoffSourceLine(item aiHandoffItem) string {
+	tier := handoffTier(item)
+	if tier == aiflow.TierUnknown {
+		return ""
+	}
+	return tier.Label() + " " + handoffTierNotes[tier]
 }
 
 type aiHandoffResult struct {
@@ -222,6 +249,9 @@ func buildHandoffFrontmatter(item aiHandoffItem, meta *videoMeta) string {
 		}
 	}
 	lines = append(lines, "type: "+item.ItemType)
+	if level := handoffTier(item).Level(); level != "" {
+		lines = append(lines, "source_tier: "+jsonString(level))
+	}
 	if item.Collection != "" {
 		lines = append(lines, "collection: "+jsonString(item.Collection))
 	}
@@ -297,7 +327,14 @@ func buildAiHandoff(item aiHandoffItem, includeFullText bool) aiHandoffResult {
 	if title == "" {
 		title = "无标题"
 	}
-	parts := []string{buildHandoffFrontmatter(item, meta), "", "# " + title, "", buildReadingNotes(item, transcript != "", hasAssets)}
+	parts := []string{buildHandoffFrontmatter(item, meta), "", "# " + title, ""}
+	if line := buildHandoffSourceLine(item); line != "" {
+		parts = append(parts, line, "")
+	}
+	parts = append(parts, buildReadingNotes(item, transcript != "", hasAssets))
+	if note := jsTrim(item.UserNote); note != "" {
+		parts = append(parts, "", "## 个人批注", "", note)
+	}
 	if meta != nil && meta.description != "" {
 		parts = append(parts, "", "**平台简介**："+meta.description)
 	}

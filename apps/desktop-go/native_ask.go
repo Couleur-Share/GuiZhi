@@ -236,6 +236,8 @@ type askItem struct {
 	Title         string   `json:"title"`
 	Content       string   `json:"content"`
 	Transcript    *string  `json:"transcript"`
+	UserNote      string   `json:"userNote"`
+	SourceOrigin  string   `json:"sourceOrigin"`
 }
 
 func getAskItem(ctx context.Context, b *Bridge, id string) (*askItem, error) {
@@ -253,6 +255,7 @@ func (s askQAStore) GetItem(ctx context.Context, id string) (*aiflow.QAKnowledge
 	return &aiflow.QAKnowledgeItem{
 		DeletedAt: item.DeletedAt, ReviewStatus: item.ReviewStatus, ReviewReasons: item.ReviewReasons,
 		UpdatedAt: item.UpdatedAt, Title: item.Title, Content: item.Content, Transcript: item.Transcript,
+		SourceOrigin: item.SourceOrigin, UserNote: item.UserNote,
 	}, nil
 }
 
@@ -279,6 +282,8 @@ func (s askHybridSource) SearchRecall(ctx context.Context, query string, limit i
 			Snippet       *string  `json:"snippet"`
 			ReviewStatus  string   `json:"reviewStatus"`
 			ReviewReasons []string `json:"reviewReasons"`
+			UserNote      string   `json:"userNote"`
+			SourceOrigin  string   `json:"sourceOrigin"`
 		} `json:"entries"`
 	}](ctx, s.b, "knowledge:list", map[string]any{
 		"scope": "all", "search": query, "searchMode": "recall", "includeArchived": true, "limit": limit,
@@ -288,7 +293,8 @@ func (s askHybridSource) SearchRecall(ctx context.Context, query string, limit i
 	}
 	out := make([]aiflow.KnowledgeListEntry, len(page.Entries))
 	for i, e := range page.Entries {
-		out[i] = aiflow.KnowledgeListEntry{ID: e.ID, Title: e.Title, Snippet: e.Snippet, ReviewStatus: e.ReviewStatus, ReviewReasons: e.ReviewReasons}
+		out[i] = aiflow.KnowledgeListEntry{ID: e.ID, Title: e.Title, Snippet: e.Snippet, ReviewStatus: e.ReviewStatus, ReviewReasons: e.ReviewReasons,
+			SourceOrigin: e.SourceOrigin, UserNote: e.UserNote}
 	}
 	return out, nil
 }

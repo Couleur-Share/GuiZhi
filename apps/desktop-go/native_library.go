@@ -143,6 +143,8 @@ func (a libraryAdapter) AiHandoff(ctx context.Context, id string, full bool) (se
 		SourceURI    string `json:"sourceUri"`
 		CollectionID string `json:"collectionId"`
 		CreatedAt    int64  `json:"createdAt"`
+		UserNote     string `json:"userNote"`
+		SourceOrigin string `json:"sourceOrigin"`
 		Tags         []struct {
 			Name string `json:"name"`
 		} `json:"tags"`
@@ -159,6 +161,7 @@ func (a libraryAdapter) AiHandoff(ctx context.Context, id string, full bool) (se
 	h := aiHandoffItem{
 		Title: item.Title, Content: item.Content, Transcript: item.Transcript, Summary: item.Summary,
 		ItemType: item.ItemType, SourceURI: item.SourceURI, CreatedAtMs: item.CreatedAt,
+		UserNote: item.UserNote, SourceOrigin: item.SourceOrigin,
 	}
 	for _, t := range item.Tags {
 		h.Tags = append(h.Tags, t.Name)

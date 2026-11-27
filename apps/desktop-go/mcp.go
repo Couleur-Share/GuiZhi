@@ -448,6 +448,7 @@ func (l *Library) mcpLaunchSpec() mcpLaunchSpec {
 }
 
 func (l *Library) registerMcp(b *Bridge) {
+	l.registerMcpTokens(b) // Remote HTTP MCP 2.0 的 Token 管理（server_mcp_tokens.go）
 	b.handlers["mcp:config"] = func(ctx context.Context, a []json.RawMessage) (any, error) {
 		spec := l.mcpLaunchSpec()
 		return map[string]any{"available": true, "serverPath": spec.Command, "command": spec.Command, "args": spec.Args, "env": map[string]string{}}, nil

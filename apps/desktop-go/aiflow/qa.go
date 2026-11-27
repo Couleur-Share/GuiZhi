@@ -338,7 +338,8 @@ func (s *qaSession) askByAgentLoop() (*QAAnswer, error) {
 			for _, hit := range hits {
 				resource := getOrAddResource(&resources, QAKindItem, hit.ID, hit.Title, hit.MatchText)
 				excerpt := TruncateText(reLineBreakToSpace.ReplaceAllString(hit.Snippet, " "), 80)
-				lines = append(lines, "["+strconv.Itoa(resource.ordinal)+"]（条目）《"+hit.Title+"》："+excerpt)
+				tierMark := hit.Tier.Label() // 来源已知才标注（T1 个人 / T3 外部剪藏）；Wiki 命中本身即 T2，页签已写明
+				lines = append(lines, "["+strconv.Itoa(resource.ordinal)+"]（条目）"+tierMark+"《"+hit.Title+"》："+excerpt)
 			}
 
 			if len(lines) == 0 {
@@ -432,8 +433,8 @@ func (s *qaSession) readItemResource(resource *agentResource) (string, error) {
 	body := extractReadWindow(buildItemText(item), qaItemReadLimit, resource.matchText)
 	evidence := s.itemEvidence(resource.refID, item, body)
 	resource.evidence = &evidence
-	return "[工具] [" + strconv.Itoa(resource.ordinal) + "]《" + item.Title + "》" +
-		QualityNotice(item.ReviewStatus, item.ReviewReasons) + "内容：\n" + evidence.Text, nil
+	return "[工具] [" + strconv.Itoa(resource.ordinal) + "]《" + item.Title + "》" + item.sourceHeader() +
+		QualityNotice(item.ReviewStatus, item.ReviewReasons) + item.noteBlock() + "内容：\n" + evidence.Text, nil
 }
 
 // readWikiResource 读 Wiki 页面，并把它的关联页面与来源条目注册为新的可读资料
@@ -549,7 +550,7 @@ func (s *qaSession) askSingleShot() (QAAnswer, error) {
 		}
 		content := EvidenceText(extractReadWindow(buildItemText(item), min(qaPerSourceContentLimit, budgetRemaining), hit.MatchText))
 		budgetRemaining -= u16Len(content)
-		contextBlocks = append(contextBlocks, "["+strconv.Itoa(ordinal)+"] 《"+item.Title+"》"+QualityNotice(item.ReviewStatus, item.ReviewReasons)+"\n"+content)
+		contextBlocks = append(contextBlocks, "["+strconv.Itoa(ordinal)+"] 《"+item.Title+"》"+item.sourceHeader()+QualityNotice(item.ReviewStatus, item.ReviewReasons)+"\n"+item.noteBlock()+content)
 		evidence := s.itemEvidence(hit.ID, item, content)
 		sources = append(sources, QASourceRef{Ordinal: ordinal, Kind: QAKindItem, RefID: hit.ID, Title: item.Title, Evidence: &evidence})
 		ordinal++

@@ -44,6 +44,8 @@ type ListQuery struct {
 	UncategorizedOnly bool     `json:"uncategorizedOnly"`
 	StaleUnreviewed   bool     `json:"staleUnreviewed"`
 	StaleDays         *float64 `json:"staleDays"`
+	// SourceTier 按三级信源筛选：personal = T1（manual/agent 或带个人批注）、external = T3（其余外部剪藏）；空或 all 不限制。
+	SourceTier *string `json:"sourceTier"`
 }
 
 // defaultStaleDays 是「待消化剪藏」默认的未更新天数。
@@ -136,6 +138,9 @@ func (q ListQuery) fingerprint() string {
 	}
 	if q.StaleUnreviewed {
 		add("staleUnreviewed", strconv.FormatFloat(q.staleDays(), 'f', -1, 64))
+	}
+	if st := deref(q.SourceTier, ""); st != "" && st != "all" {
+		add("sourceTier", jsonString(st))
 	}
 	b.WriteString("}")
 	return b.String()
@@ -258,6 +263,15 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 		}
 		cond = append(cond, "i.source_origin = ?")
 		params = append(params, so)
+	}
+	switch st := deref(q.SourceTier, ""); st {
+	case "", "all":
+	case "personal":
+		cond = append(cond, "(i.source_origin IN ('manual', 'agent') OR i.user_note != '')")
+	case "external":
+		cond = append(cond, "(i.source_origin NOT IN ('manual', 'agent') AND i.user_note = '')")
+	default:
+		return nil, fmt.Errorf("sourceTier 无效：%q（可选 personal / external / all）", st)
 	}
 	if q.UncategorizedOnly {
 		cond = append(cond, "i.collection_id IS NULL")
