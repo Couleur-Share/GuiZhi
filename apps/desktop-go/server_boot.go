@@ -71,6 +71,7 @@ func bootServerLibrary(ctx context.Context, dataDir string, box *secretBox) (*se
 	b := &Bridge{handlers: map[string]handler{}, sends: map[string]func([]json.RawMessage){}, seen: map[string]int{}, missing: map[string]int{}, db: db}
 	lib := &Library{db: db, ro: roDB, integrityStop: bgIntegrity.Stop, dbPath: dbPath, configDir: paths.ConfigDir(), paths: paths, appData: dataDir}
 	lib.protector = newServerKeyProtector(box)
+	lib.secretBox = box
 	lib.platformCap = newPlatformSessions(lib, dataDir)
 	raw, found := lib.readRawSetting(ctx, "networkProxy")
 	applyStoredNetworkProxy(raw, found)

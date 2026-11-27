@@ -269,6 +269,16 @@ func (q *importQueue) Enqueue(ctx context.Context, inputs jsArr) ([]map[string]a
 			if shared == nil {
 				shared = existing
 			}
+			// 合并到现有任务时保留新入队的附言：现有任务尚无批注才填入（不覆盖已有批注），且任务仍在队列/运行中。
+			if note, ok := jsGet(input, "userNote").(string); ok && jsTrim(note) != "" {
+				existingID := existing["id"].(string)
+				q.mu.Lock()
+				_, running := q.running[existingID]
+				if _, has := q.userNotes[existingID]; !has && (running || slices.Contains(q.pending, existingID)) {
+					q.userNotes[existingID] = jsTrim(note)
+				}
+				q.mu.Unlock()
+			}
 			tasks = append(tasks, shared)
 			q.notify(shared)
 			continue

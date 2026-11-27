@@ -353,10 +353,14 @@ func decodeArgs(w http.ResponseWriter, r *http.Request) ([]json.RawMessage, bool
 	return args, true
 }
 
-func (s *HTTPServer) handleRPC(w http.ResponseWriter, r *http.Request, _ principal) {
+func (s *HTTPServer) handleRPC(w http.ResponseWriter, r *http.Request, p principal) {
 	ch := r.PathValue("channel")
 	if !channelNameRe.MatchString(ch) || !serverInvokeAllow[ch] {
 		respondError(w, http.StatusForbidden, "该频道在服务端不可用")
+		return
+	}
+	if serverAdminOnlyChannels[ch] && !p.isAdmin() { // 设备令牌不得管理 MCP 令牌（防越权自助发令牌 / 放宽范围）
+		respondError(w, http.StatusForbidden, "需要管理员身份（Web 会话或管理令牌）")
 		return
 	}
 	if !s.opts.Bridge.hasHandler(ch) {

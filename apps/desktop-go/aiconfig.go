@@ -3,7 +3,8 @@ package main
 // 对应 packages/core/src/ai-config.ts 中 settings 用到的部分：读取、归一化、整体替换 config/ai-models.json，
 // 以及 settings.ipc.ts 里的 mergeSharedAIConfig / mergeAISettingsPayload / buildLegacyAIModel。
 //
-// 文件里的 apiKey 与 TS 一致，以明文保存在数据目录的 config 下；本文件只迁移行为，不改变存储方式。
+// 文件里的 apiKey 与 TS 一致，桌面端以明文保存在数据目录的 config 下；服务端（Library.secretBox 非 nil）
+// 则落盘加密为 enc:v1:…（aiconfig_secret.go），读取时解密。
 // 配置经 settings 之外的入口（CLI、MCP）增删单个供应商/模型的方法（addProvider 等）不在这里。
 
 import (
@@ -336,9 +337,13 @@ type aiConfigFile struct {
 
 func nowIso() string { return time.Now().UTC().Format("2006-01-02T15:04:05.000Z") }
 
-func parseAIConfig(raw []byte) (*aiConfigFile, error) {
+// parseAIConfig 解析并归一化；box 非 nil（服务端）时先把 enc:v1: 的 apiKey 解成明文。
+func parseAIConfig(raw []byte, box *secretBox) (*aiConfigFile, error) {
 	v, err := parseOrdered(raw)
 	if err != nil {
+		return nil, err
+	}
+	if err := openAIKeys(box, v); err != nil {
 		return nil, err
 	}
 	root, ok := v.(*omap)
@@ -396,7 +401,7 @@ func (l *Library) readAIConfig() (*aiConfigFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseAIConfig(raw)
+	return parseAIConfig(raw, l.secretBox)
 }
 
 // replaceAIConfig 对应 CoreAIConfigService.replace → write：逐项归一化，任一项非法则整体不写。
@@ -424,6 +429,9 @@ func (l *Library) replaceAIConfig(providers, models []any, routes any) error {
 
 	out := newOmap().set("kind", "guizhi-ai-config").set("version", 1).set("updatedAt", cfg.UpdatedAt).
 		set("providers", omapList(cfg.Providers)).set("models", omapList(cfg.Models)).set("modelRouteDefaults", cfg.Routes)
+	if err := sealAIKeys(l.secretBox, out); err != nil { // 服务端：apiKey 加密后才落盘
+		return errors.New("AI 配置密钥加密失败，未写入")
+	}
 	var buf bytes.Buffer
 	raw, err := out.MarshalJSON()
 	if err != nil {

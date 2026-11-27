@@ -46,6 +46,9 @@ var serverInvokeAllow = stringSet(
 	"wiki:listRevisions", "wiki:restoreRevision", "wiki:search", "wiki:status", "wiki:updatePage",
 )
 
+// serverAdminOnlyChannels 是只允许管理员主体（Web 会话或管理令牌）调用的频道：普通设备令牌（gzt_…）一律 403。
+var serverAdminOnlyChannels = stringSet("mcp:createToken", "mcp:listTokens", "mcp:revokeToken", "mcp:updateTokenScope")
+
 // serverSendAllow 是 POST /api/send/{channel}（对应 ipcRenderer.send，单向）允许的频道。
 var serverSendAllow = stringSet("ai:httpCancel", "log:appError")
 

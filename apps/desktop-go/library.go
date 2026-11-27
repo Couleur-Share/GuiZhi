@@ -73,6 +73,7 @@ type Library struct {
 	retireIdleThemedReading func() // 主题阅读一族迁移前的接入点：恢复前让空闲的主题阅读 worker 退场
 	dbPath                  string // 在线数据库文件路径（备份 VACUUM INTO 的来源）
 	backup                  backupState
+	secretBox               *secretBox          // 服务端主密钥加解密器：非 nil 时 ai-models.json 的 apiKey 落盘加密（aiconfig.go）；桌面端为 nil，行为不变
 	protector               keyProtector        // 备份仓库密钥保护的注入点：服务端用 GUIZHI_MASTER_KEY（server_secret.go）；nil 走平台默认（Windows DPAPI）
 	themedAbort             func(taskID string) // 主题阅读运行时：中止正在执行的任务（取消频道调用）
 	// 以下三个仅供测试注入替身（对应 TS 里对 chatCompletion / searchReadingWeb / generateImage 的模块换桩）；生产为 nil
