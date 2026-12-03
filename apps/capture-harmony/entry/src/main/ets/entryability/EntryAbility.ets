@@ -24,7 +24,11 @@ export default class EntryAbility extends UIAbility {
     try { await this.appearance.attach(stage, this.context); }
     catch { AppStorage.setOrCreate('captureError', '系统栏初始化失败，请重新打开应用重试'); }
     stage.loadContent('pages/Index', (error) => {
-      if (error.code) AppStorage.setOrCreate('captureError', '页面加载失败，请退出后重新打开');
+      if (error.code) {
+        AppStorage.setOrCreate('captureError', '页面加载失败，请退出后重新打开');
+        return;
+      }
+      this.appearance.refreshAfterLoad().catch(() => {});
     });
   }
 

@@ -11,6 +11,8 @@ export interface SyncCachePort {
   load(): SyncSnapshot;
   save(snapshot: SyncSnapshot): void;
   clear(): void;
+  // 可选：缓存快照占用字节数（测试桩可不实现）。
+  byteSize?(): number;
 }
 
 export class SyncCacheStore implements SyncCachePort {
@@ -70,6 +72,16 @@ export class SyncCacheStore implements SyncCachePort {
       fs.closeSync(handle);
     }
     fs.renameSync(tmp, this.filePath);
+  }
+
+  byteSize(): number {
+    try {
+      if (!fs.accessSync(this.filePath)) return 0;
+      const size = fs.statSync(this.filePath).size;
+      return size > 0 ? size : 0;
+    } catch {
+      return 0;
+    }
   }
 
   clear(): void {

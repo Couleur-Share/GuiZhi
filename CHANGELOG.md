@@ -1,5 +1,56 @@
 # 更新日志 / Changelog
 
+## v2.0.0
+
+**归知 2.0 正式发布：转向「自托管服务端核心（`guizhi-server`）+ 鸿蒙 NEXT 移动端主力 + Remote HTTP MCP 2.0 + 内置 Web 端」架构。**
+
+2.0 将原有的本地 Go 业务内核解耦为纯 Go Linux 单容器服务端（支持 `linux/amd64` 与 `linux/arm64`），统一持有 SQLite 数据库（WAL + FTS5 + 语义检索）与媒体资产，面向单租户自托管部署。你可以直接通过浏览器访问内置 Web 端，用鸿蒙 NEXT 客户端完成日常分享采集、离线阅读与 AI 问答，并通过 Remote HTTP MCP 2.0 让 Cursor、Codex、Claude 等外部 Agent 在严格授权边界内读写与整理你的知识库。
+
+### 升级与部署前请注意
+
+- **架构形态变化与旧库迁移：** 2.0 为自托管服务端形态，不替代现有 Windows 单机桌面端。Windows Go + Viva 桌面客户端（`v0.30.x`）正式进入封版维护态（归档分支 `desktop-final`），仅修崩溃、数据损坏与高危安全问题；桌面用户可继续使用 `v0.30.x`，也可通过 `guizhi-server import-desktop --src <桌面数据目录或 .guizhi-backup> --dest /data` 将现有条目、媒体、Wiki 与问答历史一次性迁入 2.0 服务端（导入时自动清理桌面本机代理配置）。
+- **必填安全环境变量：** 启动 `guizhi-server` 必须配置 `GUIZHI_AUTH_TOKEN`（管理口令，拒绝无鉴权启动）；如需在服务中保存 AI 模型 API Key 等外部凭据，必须配置 32 字节 `GUIZHI_MASTER_KEY`（AES-256-GCM 加密落盘；**请妥善备份主密钥，遗失后已加密凭据无法恢复**）。
+- **网络与容器边界：** 示例 `docker-compose.yml` 仅将服务绑定到 `127.0.0.1:8790`，公网访问务必经反向代理终结 TLS（同机反代时配置 `GUIZHI_TRUST_PROXY=1`）。可选的本地语音转写 Sidecar（`guizhi-asr`）仅限内部容器网络访问，无鉴权，切勿暴露至公网。
+- **数据库变更（迁移 0040）：** 首次启动自动新增 `user_note`（个人批注）、`source_origin`（信源类型）字段与 `sync_tombstones`（删除墓碑表），重建带 `user_note` 高权重的全文索引，并对存量采集条目中夹带的平台分享口令批注做一次幂等清洗。
+- **鸿蒙客户端包名与分发：** 鸿蒙 NEXT 客户端正式包名由 `com.couleurapp.guizhi.capture` 变更为 `com.couleurapp.guizhi`（版本 `2.0.0`，面向 HarmonyOS 7.0 / SDK 26.0.0），签名 HAP 需按 `apps/capture-harmony` 文档在本机构建安装。旧独立手机收集中转（`apps/capture-relay` / `apps/capture-web`）进入过渡态，待迁入 2.0 后退役。
+- **AI 与转写费用提示：** 服务端默认不内嵌本地 Python 转写环境；语音转写、摘要、问答、语义向量与 Wiki 编译在调用云端模型时会按对应服务商计费，如需零云端转写费用可按需启用可选的 `guizhi-asr` CPU Sidecar 容器。
+
+### 新增：自托管纯 Go 服务端（`guizhi-server`）与 Docker 多架构发布
+
+- **单容器轻量部署：** 纯 Go 静态二进制（`CGO_ENABLED=0`，无 GUI 依赖），随 GitHub Actions 自动推送 `linux/amd64` 与 `linux/arm64` 多架构 GHCR 镜像，并附带独立 Linux 静态二进制、Web 静态资产包、`docker-compose.yml` 与 `SHA256SUMS.txt`。
+- **内置运行依赖与安全默认：** 容器以非 root（`65532:65532`）运行，兼容只读根文件系统，默认内置系统级 `yt-dlp` 与 `ffmpeg` 支持在线视频采集与音轨处理，临时文件目录自动收拢至 `/data/tmp` 避免撑满内存 tmpfs。
+- **三类凭证分离：** 区分 Web 会话 Cookie（`HttpOnly; SameSite=Lax`，支持暴力破解限流）、多设备客户端 Bearer Token（支持 Web 端生成配对二维码一键接入与单设备吊销）以及带范围隔离的 MCP Bearer Token；管理类敏感频道（如 MCP Token 管理、转写连通测试）严格限制仅管理员可调。
+- **在线备份与迁移工具：** 内置 `serve`、`import-desktop`、`backup`、`healthcheck`、`version` 子命令；支持按 `GUIZHI_BACKUP_INTERVAL` 定时执行 SQLite 在线 `VACUUM INTO` 快照与媒体增量备份并自动清理旧份。
+- **可选本地转写 Sidecar（`guizhi-asr`）：** 提供独立的 SenseVoiceSmall + fsmn-vad（及按需 cam++ 说话人分离）OpenAI 兼容容器，配置 `GUIZHI_LOCAL_ASR_URL` 后服务端自动接入并串行调度，不覆盖用户已选的云端转写路由。
+
+### 新增：个人真知（`user_note`）与三级信源秩序
+
+- **个人批注独立沉淀：** 条目新增独立 `user_note` 字段，在混合输入（附言 + 链接）采集时自动提取个人附言并剥离平台模板分享口令，不再混入或覆盖外部原文；支持在 Web 端与鸿蒙端随时编辑，并以与标题同等高权重进入 FTS5 全文检索。
+- **三级信源分层（T1 > T2 > T3）：** 区分 T1 个人真知（手动笔记、Agent 写入的复盘、带个人批注的资料）、T2 编译 Wiki、T3 未批注外部剪藏，在检索重排、AI 问答与导出上下文中显式注入信源标记，避免未经核实的剪藏淹没个人结论。
+- **「待消化剪藏」整理视图：** 快速筛出长期未归合集、无批注且未收藏的外部剪藏，便于定期清理或交由 Agent 协助分类整理。
+
+### 新增：Remote Streamable HTTP MCP 2.0
+
+- **单进程零锁竞争：** 服务端 `/mcp` 直接复用唯一写锁与事务路径，消除早期多进程 SQLite 锁竞争。
+- **7 个正交工具与可见即边界：** 提供只读工具 `list_taxonomy`、`search_knowledge`、`read_item`、`search_wiki`、`read_wiki`，并在显式开启 `allowWrite` 后开放 `save_note`（以 T1 身份写入笔记并按需建合集/标签）与 `organize_items`（批量归类、打标、归档、更新批注或合并可见标签）。
+- **权限红线：** 未授权合集及其条目与关联 Wiki 对受限 Token 完全不可见；严禁通过 MCP 删除条目、移入回收站或覆写原始采集正文与文字稿。
+
+### 新增：内置 Web 端与混合采集管线
+
+- **内置 Web 端零安装使用：** 复用完整桌面渲染层经薄 HTTP/SSE shim（`/api/rpc`、`/api/events`、`/api/media/*`、`/api/files/upload`）直接随服务端静态托管，支持大屏浏览、编辑、AI 问答、主题阅读、Wiki 图谱、MCP Token 管理与移动设备扫码配对，并自动隐藏仅桌面端有效的本地路径选择与内置浏览器登录清理项。
+- **混合采集与视频补稿：** 常规网页与文档站由服务端直抓（含 SSRF 与拨号地址校验）；抖音、小红书等高风控强登录平台经 `/api/capture/client-payload` 接收客户端载荷，走完整音视频/图文提取、转写、OCR 与 AI 总结管线；对已入库但缺文字稿的视频支持重采原地补齐文字稿，采集成功后自动清理同源历史失败任务；抖音视频下载支持多 CDN 播放镜像逐级降级。
+
+### 新增：鸿蒙 NEXT 主力客户端（2.0.0）
+
+- **直连服务端全功能闭环：** 围绕 `guizhi-server` 重构为日常主力移动端，支持扫码/手动配对与系统 Asset Store 安全存储凭据，提供资料库浏览、筛选搜索、条目详情与个人批注编辑、本文与全库流式 AI 问答（`/api/ask`）及 Wiki 查阅（支持按来源条目与合集回溯）。
+- **增量同步与离线阅读：** 通过 `/api/sync/changes` 增量同步条目、Wiki（含来源映射）与删除墓碑，配合本地缓存与 ArkWeb 受鉴权媒体代理实现离线阅读与自动深色模式适配。
+- **系统分享与端侧登录态抓取：** 自动识别抖音、小红书等需登录态平台，在应用内轻量 Web 容器中保持住宅网络与登录态提取页面载荷并携带附言回传服务端，自动处理短链跳板重定向。
+
+### 底层加固与桌面维护基线
+
+- **并发与安全加固：** 修复 `ai-models.json` 并发写入共用临时文件可能损坏配置的问题，改为独立临时文件加互斥原子替换；`newProxiedTransport` 拨号阶段增加禁用地址（云元数据 / 异常网段）校验，防范 DNS 重绑定。
+- **桌面端封版前优化：** 并入预览通道版本比较修复（自定义预发布不再跳过更高正式版）、桌面空闲内存优化（SQLite 缓存收缩、Win11 后台 EcoQoS 降级、阅读岛 V8 堆限制与托盘回收）及独立轻量 MCP 服务检查。
+
 ## v0.30.0
 
 **默认桌面界面全面切换为 Go + Viva 原生界面。** 相比 v0.29.0 的整窗 WebView2 渲染壳，主界面（顶栏、导航栏、知识库、采集与文档站、处理中心、AI 问答、Wiki 与关系图谱、主题阅读、全局命令面板以及全部设置页）改由原生界面直接绘制；只有正文阅读区、Markdown 编辑器、网页快照和图片灯箱会按需加载轻量的内嵌 WebView2 岛，收起到托盘时会自动回收阅读岛，空闲内存因此大幅下降。

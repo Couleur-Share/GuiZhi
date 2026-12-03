@@ -47,6 +47,8 @@ type douyinAweme struct {
 	DurationSeconds *int
 	// 无水印播放地址；图文作品为空（那个幻灯片视频不值得转写）
 	PlayURL string
+	// 全部无水印播放镜像（play_addr / play_addr_h264 / bit_rate 各档，已去重）；下载时逐个降级。PlayURL 仍是 play_addr 首条
+	PlayURLs []string
 	// 图文作品逐张图片的 CDN 镜像地址（视频作品为空）
 	ImageMirrors [][]string
 	// 规范化来源链接，参与去重：短链 / 分享链 / 站内链都收敛到同一个
@@ -275,7 +277,33 @@ func (l *Library) parseDouyinRouterData(html, awemeID string) (*douyinAweme, err
 	if kind == "video" && playURL != "" {
 		a.PlayURL = strings.Replace(playURL, "/playwm/", "/play/", 1) // 播放地址去水印
 	}
+	if kind == "video" {
+		a.PlayURLs = douyinCollectPlayURLs(video)
+	}
 	return a, nil
+}
+
+// douyinCollectPlayURLs 按 play_addr、play_addr_h264、bit_rate 各档 play_addr 的顺序收集全部播放镜像：
+// 去水印（/playwm/ → /play/）并去重；单个 CDN 镜像失效时下载逐个降级。
+func douyinCollectPlayURLs(video any) []string {
+	sources := []any{jsOptGet(video, "play_addr"), jsOptGet(video, "play_addr_h264")}
+	if rates, ok := jsOptGet(video, "bit_rate").(jsArr); ok {
+		for _, r := range rates {
+			sources = append(sources, jsOptGet(r, "play_addr"))
+		}
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, src := range sources {
+		for _, u := range douyinURLList(src) {
+			u = strings.Replace(u, "/playwm/", "/play/", 1)
+			if !seen[u] {
+				seen[u] = true
+				out = append(out, u)
+			}
+		}
+	}
+	return out
 }
 
 func (l *Library) douyinFetchPage(deps douyinDeps) func(context.Context, string) (string, string, error) {
@@ -345,6 +373,25 @@ func (l *Library) downloadDouyinMedia(ctx context.Context, playURL string) (stri
 	}
 	return f.downloadToTempFile(ctx, playURL, "douyin.mp4", douyinMediaMax,
 		safeRequestOptions{UserAgent: douyinMobileUA, Referer: "https://www.douyin.com/"})
+}
+
+// downloadDouyinMediaMirrors 逐个播放镜像尝试下载；取消立即返回，全部失败时用「；」汇总各镜像的原因。
+func (l *Library) downloadDouyinMediaMirrors(ctx context.Context, urls []string) (string, string, error) {
+	var failures []string
+	for _, u := range urls {
+		dir, file, err := l.downloadDouyinMedia(ctx, u)
+		if err == nil {
+			return dir, file, nil
+		}
+		if isCanceledError(err) {
+			return "", "", err
+		}
+		failures = append(failures, err.Error())
+	}
+	if len(failures) == 0 {
+		return "", "", errors.New("没有可用的播放地址")
+	}
+	return "", "", errors.New(strings.Join(failures, "；"))
 }
 
 // imageExtensionFromURL 从图片地址取扩展名；资产入库要靠它决定文件后缀。
@@ -417,18 +464,25 @@ func (l *Library) resolveDouyinSource(ctx context.Context, url string, deps *vid
 		}, nil
 	}
 
-	if aweme.PlayURL == "" {
+	if aweme.PlayURL == "" && len(aweme.PlayURLs) == 0 {
 		return nil, errors.New("未能取到视频播放地址（页面结构可能已变化）")
 	}
-	download := deps.douyin.download
-	if download == nil {
-		download = l.downloadDouyinMedia
-	}
 	playURL := aweme.PlayURL
+	download := deps.douyin.download
+	urls := aweme.PlayURLs
+	if len(urls) == 0 {
+		urls = []string{playURL}
+	}
+	if playURL == "" {
+		playURL = urls[0]
+	}
 	return &mediaSource{
 		metadata: meta,
 		downloadAudio: func(c context.Context) (string, string, error) {
-			return download(c, playURL)
+			if download != nil { // 测试替身：仍按单地址下载
+				return download(c, playURL)
+			}
+			return l.downloadDouyinMediaMirrors(c, urls)
 		},
 	}, nil
 }

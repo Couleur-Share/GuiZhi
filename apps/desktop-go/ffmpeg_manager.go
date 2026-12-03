@@ -137,6 +137,10 @@ func probeFfmpegVersion(ctx context.Context, executable string) (string, bool) {
 
 // resolveFfmpegExecutable 解析生效的可执行文件：自定义路径 → 内置托管版 → 系统 PATH。
 func (l *Library) resolveFfmpegExecutable(configured string) string {
+	// 服务端只用镜像内置的系统级 ffmpeg：忽略迁入的 ffmpegPath 与用户目录 tools/。
+	if l.headlessServer {
+		return "ffmpeg"
+	}
 	if c := strings.TrimFunc(configured, jsSpace); c != "" {
 		return c
 	}

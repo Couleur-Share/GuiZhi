@@ -7,8 +7,146 @@ on:
   workflow_dispatch:
 
 jobs:
-  # 渲染层与工具链的快速检查（Linux）。仅为通用质量检查，不代表 Linux 桌面版获得官方支持。
-  desktop-verify:
+  # 按改动路径分流：日常修改服务端 / 鸿蒙端时不拉起昂贵的 Windows 桌面 GUI 流水线；
+  # 修改共享 Go 内核、渲染层或工作区配置时，同时验证 2.0 服务端与封版维护的 Windows 桌面壳。
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      server_v2: ${{ steps.detect.outputs.server_v2 }}
+      harmony_v2: ${{ steps.detect.outputs.harmony_v2 }}
+      web_verify: ${{ steps.detect.outputs.web_verify }}
+      desktop: ${{ steps.detect.outputs.desktop }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed scopes
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import fs from 'node:fs';
+
+          const outFile = process.env.GITHUB_OUTPUT;
+          const emit = (flags) => {
+            const lines = Object.entries(flags).map(([k, v]) => `${k}=${v ? 'true' : 'false'}`);
+            console.log('Detected scopes:', lines.join(', '));
+            fs.appendFileSync(outFile, `${lines.join('\n')}\n`);
+          };
+
+          const allTrue = { server_v2: true, harmony_v2: true, web_verify: true, desktop: true };
+          const eventName = process.env.EVENT_NAME;
+          if (eventName === 'workflow_dispatch') {
+            emit(allTrue);
+            process.exit(0);
+          }
+
+          let range = '';
+          if (eventName === 'pull_request' && process.env.PR_BASE_SHA) {
+            range = `${process.env.PR_BASE_SHA}...${process.env.HEAD_SHA}`;
+          } else if (
+            process.env.PUSH_BEFORE &&
+            !/^0+$/.test(process.env.PUSH_BEFORE)
+          ) {
+            range = `${process.env.PUSH_BEFORE}..${process.env.HEAD_SHA}`;
+          }
+
+          let files = [];
+          if (!range) {
+            emit(allTrue);
+            process.exit(0);
+          }
+          try {
+            const raw = execFileSync('git', ['diff', '--name-only', range], { encoding: 'utf8' });
+            files = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          } catch (err) {
+            console.warn('git diff failed, falling back to running all jobs:', err.message);
+            emit(allTrue);
+            process.exit(0);
+          }
+
+          const isDesktopOnlyGo = (f) =>
+            f.startsWith('apps/desktop-go/viva/') ||
+            f.startsWith('apps/desktop-go/native/') ||
+            f.startsWith('apps/desktop-go/installer/') ||
+            f.startsWith('apps/desktop-go/scripts/parity/') ||
+            f.startsWith('apps/desktop-go/scripts/steps/') ||
+            /^apps\/desktop-go\/(native_|viva_|.*_windows\.go$)/.test(f);
+
+          const isServerOnlyGo = (f) =>
+            /^apps\/desktop-go\/server_.*\.go$/.test(f) ||
+            f === 'apps/desktop-go/capture_child_server.go' ||
+            f === 'apps/desktop-go/shim/web.ts' ||
+            f === 'apps/desktop-go/vite.web.config.ts' ||
+            f === 'apps/desktop-go/vite.web-preload.config.ts';
+
+          const isRootWorkspace = (f) =>
+            f === 'package.json' ||
+            f === 'pnpm-lock.yaml' ||
+            f === 'pnpm-workspace.yaml' ||
+            f === '.github/workflows/quality.yml';
+
+          const flags = { server_v2: false, harmony_v2: false, web_verify: false, desktop: false };
+
+          for (const f of files) {
+            if (
+              f.startsWith('apps/server/') ||
+              f === '.dockerignore' ||
+              f.startsWith('apps/desktop/') ||
+              f.startsWith('packages/') ||
+              isRootWorkspace(f) ||
+              (f.startsWith('apps/desktop-go/') && !isDesktopOnlyGo(f))
+            ) {
+              flags.server_v2 = true;
+            }
+
+            if (
+              f.startsWith('apps/capture-harmony/') ||
+              f === 'config/file-line-limit-baseline.json' ||
+              f === 'scripts/check-file-line-limits.mjs' ||
+              f === 'package.json' ||
+              f === '.github/workflows/quality.yml'
+            ) {
+              flags.harmony_v2 = true;
+            }
+
+            if (
+              f.startsWith('apps/desktop/') ||
+              f.startsWith('packages/') ||
+              (f.startsWith('scripts/') && !f.startsWith('scripts/wslc/')) ||
+              f.startsWith('config/') ||
+              f.startsWith('third-party/') ||
+              isRootWorkspace(f) ||
+              (f.startsWith('apps/desktop-go/') && !isServerOnlyGo(f))
+            ) {
+              flags.desktop = true;
+            }
+
+            if (
+              flags.server_v2 ||
+              flags.desktop ||
+              f.startsWith('scripts/') ||
+              f.startsWith('config/')
+            ) {
+              flags.web_verify = true;
+            }
+          }
+
+          console.log(`Changed files (${files.length}):`, files.slice(0, 30).join(', '));
+          emit(flags);
+          NODE
+
+  # 归知 2.0 服务端（Linux 纯 Go -tags server + 内置 Web 端 + Docker 镜像冒烟）。
+  server-v2:
+    needs: changes
+    if: needs.changes.outputs.server_v2 == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -23,7 +161,127 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
-          # 版本读取 package.json 的 packageManager 字段，避免双处声明冲突
+          run_install: false
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/desktop-go/go.mod
+          cache-dependency-path: apps/desktop-go/go.sum
+
+      - name: Build built-in Web frontend and reading libraries
+        run: |
+          pnpm build:web
+          pnpm exec tsx apps/desktop-go/jsgen/build-reading-libs.mts
+
+      - name: Go vet (Linux server build)
+        working-directory: apps/desktop-go
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+        run: go vet -tags server . ./aiflow/... ./extract/... ./internal/sqldb/...
+
+      - name: Go tests (Linux server build)
+        working-directory: apps/desktop-go
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+        run: |
+          go test -tags server -count=1 ./aiflow/... ./extract/... ./internal/sqldb/...
+          go test -tags server -count=1 -run '^(TestServer|TestRemoteMCP|TestAIProxy)' .
+
+      - name: Build guizhi-server Docker image and smoke test
+        shell: bash
+        run: |
+          docker build -f apps/server/Dockerfile --build-arg VERSION=ci-smoke -t guizhi-server:ci .
+          VER="$(docker run --rm --entrypoint /app/guizhi-server guizhi-server:ci version)"
+          test "${VER}" = "ci-smoke"
+
+          cleanup() { docker rm -f guizhi-server-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+
+          docker run -d --name guizhi-server-ci \
+            -p 127.0.0.1:18790:8790 \
+            -e GUIZHI_AUTH_TOKEN=ci-smoke-token-123456 \
+            -e GUIZHI_MASTER_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+            guizhi-server:ci
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18790/healthz | grep -q '"ok":true'; then
+              break
+            fi
+            sleep 1
+          done
+          HEALTH="$(curl -fsS http://127.0.0.1:18790/healthz)"
+          echo "healthz: ${HEALTH}"
+          echo "${HEALTH}" | grep -q '"ok":true'
+          echo "${HEALTH}" | grep -q '"version":"ci-smoke"'
+
+          INDEX="$(curl -fsS http://127.0.0.1:18790/)"
+          echo "${INDEX}" | grep -q 'web-preload.js'
+          curl -fsS http://127.0.0.1:18790/web-preload.js | head -c 64 >/dev/null
+
+  # 归知 2.0 鸿蒙 NEXT 客户端：纯逻辑单测 + ArkTS 静态护栏 + 文件行数门禁。
+  # 云端无本机鸿蒙 SDK 时自动跳过 sys.symbol 核验，保留全部 V1/V2、bindSheet、color 资源与协议测试。
+  harmony-v2:
+    needs: changes
+    if: needs.changes.outputs.harmony_v2 == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: HarmonyOS logic tests & ArkTS guardrails
+        run: pnpm test:harmony
+
+      - name: File line limit check
+        run: pnpm lint:file-size
+
+  # 渲染层（内置 Web 端与桌面共用）与工具链的快速检查（Linux）。
+  desktop-verify:
+    needs: changes
+    if: needs.changes.outputs.web_verify == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
           run_install: false
 
       - name: Get pnpm store directory
@@ -54,9 +312,10 @@ jobs:
           pnpm test:validation
           pnpm --filter @guizhi/desktop test:unit
 
-  # Go 壳（主线）：构建渲染层与 Go 壳后，跑 vet 与全量单测。
-  # 全量测试会拉起真实 WebView2 隐藏窗口（采集、渲染、阅读视图），所以必须在 Windows 上跑，约 2 分钟。
+  # Windows Go 壳（封版维护态，仅改动涉及桌面壳或共享内核时运行）：构建渲染层与 Go 壳后，跑 vet、全量单测与 UI 烟雾。
   desktop-go:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: windows-latest
 
     steps:

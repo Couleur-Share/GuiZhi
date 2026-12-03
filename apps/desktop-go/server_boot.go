@@ -72,10 +72,14 @@ func bootServerLibrary(ctx context.Context, dataDir string, box *secretBox) (*se
 	lib := &Library{db: db, ro: roDB, integrityStop: bgIntegrity.Stop, dbPath: dbPath, configDir: paths.ConfigDir(), paths: paths, appData: dataDir}
 	lib.protector = newServerKeyProtector(box)
 	lib.secretBox = box
-	lib.platformCap = newPlatformSessions(lib, dataDir)
+	// 无头服务端没有 WebView2：不创建 platformCap（否则会把服务端二进制当浏览器子进程拉起，重复 serve 撞端口退出）。
+	// 平台采集改走客户端载荷（/api/capture/client-payload）。
+	lib.headlessServer = true
 	raw, found := lib.readRawSetting(ctx, "networkProxy")
 	applyStoredNetworkProxy(raw, found)
 	lib.backfillMissingFts(ctx)
+	lib.cleanupLegacyShareBoilerplateNotes(ctx) // 存量分享口令批注一次性清洗（见 db_backfill.go）
+	lib.initServerLocalASR() // 独立转写 Sidecar（GUIZHI_LOCAL_ASR_URL）：登记内置转写模型；失败只打日志
 	lib.extractOverride = lib.extractWithClientPayload // 先于 registerImport：队列创建时读取
 	lib.jobs = newBackgroundJobRuntime(lib, func(job map[string]any) { lib.pushMain(chBackgroundJobAvail, job) })
 	registerServerHandlers(lib, b)
@@ -111,6 +115,8 @@ func registerServerHandlers(lib *Library, b *Bridge) {
 	lib.registerCrawl(b)
 	lib.registerWebSnapshot(b)
 	lib.registerMedia(b)
+	lib.registerServerFunasrStatus(b) // 服务端只读 funasr:status；安装 / 更新 / 卸载频道不登记
+	lib.registerServerToolsAndPlatform(b) // 服务端只读 ytdlp/ffmpeg/platformCapture 状态；安装、登录类频道不登记
 	lib.registerArticleAsk(b)
 	lib.registerThemedReading(b)
 	lib.registerExport(b)

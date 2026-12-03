@@ -26,6 +26,10 @@ type Library struct {
 	integrityStop func()
 	writeMu       sync.Mutex
 	configDir     string // 对应 userData/config，放 ai-models.json
+	// aiConfigMu 串行化 ai-models.json 的「读 → 合并 → 写」全过程（persistSharedAIConfig、writeBuiltinTranscription、服务端启动同步）。
+	aiConfigMu sync.Mutex
+	// localASRURL 是服务端独立转写 Sidecar 的基址（GUIZHI_LOCAL_ASR_URL 归一化后，如 http://guizhi-asr:8620/v1）；桌面端恒为空。
+	localASRURL string
 	sem           semanticState
 	paths         Paths
 	images        imageState
@@ -81,7 +85,8 @@ type Library struct {
 	searchFn         func(ctx context.Context, query, scenario string) ([]readingSearchResult, error)
 	imageFn          func(ctx context.Context, prompt, aspect string, cfg aiClientConfig, o imageGenOptions) (generatedImage, error)
 	themedRT         *themedRuntime    // 主题阅读运行时（任务队列与执行）
-	platformCap      *platformSessions // 登录态平台采集（WebView2 持久会话）
+	platformCap      *platformSessions // 登录态平台采集（WebView2 持久会话）；无头服务端恒为 nil
+	headlessServer   bool              // guizhi-server 无头装配：没有内置浏览器，平台采集必须由客户端（鸿蒙「应用内抓取」）提供载荷
 	readingViewsOnce sync.Once
 	readingViewHost  *readingViewHost                                              // 主题阅读视图（沙箱 iframe 宿主状态）
 	themedVerify     func(ctx context.Context, versionJSON string) (string, error) // 运行检查：隔离环境运行生成页并返回故障说明；空表示不做运行检查

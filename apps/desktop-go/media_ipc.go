@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -241,7 +242,13 @@ func (l *Library) retranscribeOnlineVideo(ctx context.Context, item map[string]a
 	}
 	if err != nil {
 		if errors.Is(err, errYtDlpNotFound) {
+			if l.headlessServer {
+				return mediaFail("当前服务端运行环境未安装 yt-dlp，无法重新下载在线视频音轨"), nil
+			}
 			return mediaFail("尚未安装 yt-dlp——打开「设置 → 应用设置 → 采集」一键安装后重试"), nil
+		}
+		if l.headlessServer && strings.Contains(err.Error(), "[structure_missing]") {
+			return nil, fmt.Errorf("%w；当前服务端无内置浏览器，请在鸿蒙客户端重新采集该链接以补齐文字稿", err)
 		}
 		return nil, err
 	}

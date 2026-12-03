@@ -34,7 +34,10 @@ var serverInvokeAllow = stringSet(
 	"knowledge:get", "knowledge:list", "knowledge:moveToTrash", "knowledge:restore", "knowledge:saveDraft",
 	"knowledge:selection", "knowledge:setStatus", "knowledge:update",
 	"mcp:createToken", "mcp:listTokens", "mcp:revokeToken", "mcp:updateTokenScope",
+	"funasr:status",
+	"ffmpeg:status", "platformCapture:listComments", "platformCapture:status", "ytdlp:status", // 只读；安装 / 登录类频道不放行
 	"media:capabilities", "media:formatTranscript", "media:refreshForumDiscussion", "media:summarize",
+	"media:testTranscription", "media:transcribe",
 	"semantic:applyEmbeddings", "semantic:clear", "semantic:listPending", "semantic:search", "semantic:status",
 	"settings:get", "settings:set",
 	"tag:create", "tag:delete", "tag:list", "tag:update",
@@ -47,7 +50,9 @@ var serverInvokeAllow = stringSet(
 )
 
 // serverAdminOnlyChannels 是只允许管理员主体（Web 会话或管理令牌）调用的频道：普通设备令牌（gzt_…）一律 403。
-var serverAdminOnlyChannels = stringSet("mcp:createToken", "mcp:listTokens", "mcp:revokeToken", "mcp:updateTokenScope")
+// media:testTranscription 会让服务端向调用方给定的地址发请求，限定管理员以免设备令牌探测外部地址。
+var serverAdminOnlyChannels = stringSet("mcp:createToken", "mcp:listTokens", "mcp:revokeToken", "mcp:updateTokenScope",
+	"media:testTranscription")
 
 // serverSendAllow 是 POST /api/send/{channel}（对应 ipcRenderer.send，单向）允许的频道。
 var serverSendAllow = stringSet("ai:httpCancel", "log:appError")

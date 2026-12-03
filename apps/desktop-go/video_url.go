@@ -232,7 +232,11 @@ func buildVideoContent(m ytDlpMetadata, platform, transcriptionNote, transcripti
 	return strings.Join(parts, "\n\n")
 }
 
-func videoNotInstalledReason(platform string) string {
+func (l *Library) videoNotInstalledReason(platform string) string {
+	if l.headlessServer {
+		// 服务端没有桌面端的「一键安装」，不要误导用户去设置里点安装
+		return "检测到" + videoPlatformLabels[platform] + "视频链接，但当前服务端运行环境未安装 yt-dlp，无法解析视频信息。"
+	}
 	return "检测到" + videoPlatformLabels[platform] + "视频链接，但尚未安装 yt-dlp，无法解析视频信息。" +
 		"打开「设置 → 应用设置 → 采集」一键安装后，回到本列表点击「重试」。"
 }
@@ -411,7 +415,7 @@ func (l *Library) extractVideoURL(ctx context.Context, url, platform string, dep
 			return nil, err
 		}
 		if errors.Is(err, errYtDlpNotFound) {
-			return &extractedContent{Title: url, ItemType: "video", DegradedReason: videoNotInstalledReason(platform)}, nil
+			return &extractedContent{Title: url, ItemType: "video", DegradedReason: l.videoNotInstalledReason(platform)}, nil
 		}
 		return &extractedContent{Title: url, ItemType: "video", DegradedReason: "视频信息解析失败：" + err.Error()}, nil
 	}

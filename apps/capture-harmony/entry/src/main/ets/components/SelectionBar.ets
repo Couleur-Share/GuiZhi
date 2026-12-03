@@ -1,5 +1,6 @@
 import { ThemePalette } from '../services/ThemePalette';
 import { AppPreferences } from '../services/AppPreferences';
+import { floatingBarMaterial } from '../services/ImmersiveAppearance';
 import { pressFeedback, revealTransition } from '../services/InterfaceMotion';
 
 // 多选操作栏：退出、已选数量、全选，以及批量发送与删除。多选期间页签栏收起，这里占据底部。
@@ -32,7 +33,7 @@ export struct SelectionBar {
           .fontColor(this.palette.accent).clickEffect(pressFeedback(this.settings)).onClick(this.onToggleAll)
       }.width('100%').alignItems(VerticalAlign.Center)
       Row({ space: 10 }) {
-        Button(this.connected ? '发送所选' : '连接电脑', { type: ButtonType.Normal }).layoutWeight(1)
+        Button(this.connected ? '发送所选' : '连接服务端', { type: ButtonType.Normal }).layoutWeight(1)
           .constraintSize({ minHeight: 48 }).fontSize(15).fontWeight(FontWeight.Medium).borderRadius(14)
           .backgroundColor(this.palette.soft).fontColor(this.palette.accent).clickEffect(pressFeedback(this.settings))
           .enabled(!this.busy && (!this.connected || this.count > 0))
@@ -43,7 +44,9 @@ export struct SelectionBar {
           .clickEffect(pressFeedback(this.settings)).enabled(!this.busy && this.count > 0).onClick(this.onDelete)
       }.width('100%')
     }.width('100%').padding({ left: 12, right: 12, top: 8, bottom: 12 }).borderRadius(20)
-      .backgroundColor($r('app.color.surface')).border({ width: 1, color: $r('app.color.border_subtle') })
+      .backgroundColor(floatingBarMaterial(this.settings) !== undefined ? Color.Transparent : $r('app.color.surface'))
+      .border(floatingBarMaterial(this.settings) !== undefined ? { width: 0 } : { width: 1, color: $r('app.color.border_subtle') })
+      .systemMaterial(floatingBarMaterial(this.settings))
       .transition(revealTransition(this.settings))
   }
 }

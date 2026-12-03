@@ -40,7 +40,7 @@ function clock() {
   return { timers, now: () => now, advance: value => { now += value; }, globals: {
     Date: { now: () => now }, setInterval: (fn, delay) => { timers.set(++id, { fn, delay }); return id; },
     clearInterval: id => timers.delete(id), setTimeout: (fn, delay) => { timers.set(++id, { fn, delay }); return id; },
-    clearTimeout: id => timers.delete(id), TabsController: class {},
+    clearTimeout: id => timers.delete(id), TabsController: class { changeIndex() {} },
   } };
 }
 
@@ -89,10 +89,13 @@ function createPage(runtimeOverrides = {}, extraImports = {}) {
     '../core/EditorAutosave': editorAutosave, '../core/CaptureParser': captureParser, '../core/SendingState': sendingState,
     '../core/PendingDelete': pendingDelete, '../core/Selection': selection,
     '../services/Layout': load('services/Layout.ets'),
-    '../services/Haptics': { hapticSuccess: settings => { haptics.push(settings); } },
+    '../services/Haptics': { hapticSuccess: settings => { haptics.push(settings); }, hapticTap: () => {} },
     '../v2/ServerProtocol': serverProtocol,
     '../v2/SyncModel': syncModel,
     '../v2/ClientCaptureRouter': clientCaptureRouter,
+    '../v2/AskModel': load('v2/AskModel.ts'),
+    '../core/EditorPaste': load('core/EditorPaste.ts'),
+    '@kit.ArkTS': { util: { generateRandomUUID: () => 'uuid-test' } },
     ...extraImports,
   }, { ...time.globals, $r: name => name }, true);
   const ui = new Index();
@@ -100,6 +103,7 @@ function createPage(runtimeOverrides = {}, extraImports = {}) {
     connection: { origin: 'https://guizhi.couleurapp.com', token: 'gzt_testtoken123456', deviceName: 'Test', deviceId: 'dev-1' },
     snapshot: new syncModel.SyncSnapshot(),
     cache: { clear: () => {}, load: () => new syncModel.SyncSnapshot() },
+    cacheBytes: () => 0,
     queue: { snapshot: () => ({ editor: '', mode: 'auto', drafts: [] }), edit: async () => {}, enqueue: async () => {}, remove: async () => {}, restoreForEdit: async () => {} },
     submitDraft: async () => ({ kind: 'import', count: 1, summary: '已提交 1 个链接到服务端队列' }),
     ...runtimeOverrides,

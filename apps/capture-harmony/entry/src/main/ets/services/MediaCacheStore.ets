@@ -97,6 +97,22 @@ export class MediaCacheStore {
     }
   }
 
+  // 统计已落盘媒体占用字节数（忽略写入中的 .tmp 文件）。
+  byteSize(): number {
+    try {
+      if (!fs.accessSync(this.dir)) return 0;
+      const entries = fs.listFileSync(this.dir);
+      let total = 0;
+      for (let i = 0; i < entries.length; i++) {
+        if (entries[i].endsWith('.tmp')) continue;
+        try { total += fs.statSync(`${this.dir}/${entries[i]}`).size; } catch {}
+      }
+      return total;
+    } catch {
+      return 0;
+    }
+  }
+
   clear(): void {
     try {
       if (!fs.accessSync(this.dir)) return;

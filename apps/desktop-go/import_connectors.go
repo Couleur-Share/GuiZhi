@@ -30,6 +30,8 @@ type extractedContent struct {
 	WarningReason  string
 	// UserNote 是采集时用户随手写下的附言（归知 2.0）：入库时写入新条目的 user_note，不并入外部原文。
 	UserNote string
+	// BackfillItemID 非空表示这次抽取是对已有视频条目的「补文字稿」重采：入库阶段原地更新该条目，不新建（server_capture.go）。
+	BackfillItemID string
 }
 
 const textFileMaxBytes = 5 * 1024 * 1024

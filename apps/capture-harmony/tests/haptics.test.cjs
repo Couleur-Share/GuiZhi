@@ -8,7 +8,7 @@ const { load, createPage } = require('./support.cjs');
 function fakeVibrator({ supported = true, throwOn = null, reject = null } = {}) {
   const calls = { support: [], start: [] };
   const vibrator = {
-    HapticFeedback: { EFFECT_NOTICE_SUCCESS: 'haptic.notice.success' },
+    HapticFeedback: { EFFECT_NOTICE_SUCCESS: 'haptic.notice.success', EFFECT_SOFT: 'haptic.effect.soft' },
     isSupportEffectSync: effectId => { calls.support.push(effectId); if (throwOn === 'support') throw new Error('14600101'); return supported; },
     startVibration: (effect, attribute) => {
       calls.start.push({ effect, attribute });
@@ -63,6 +63,18 @@ test('发送成功触觉：检查或启动抛出（无权限 201、设备故障 
   } finally {
     process.off('unhandledRejection', record);
   }
+});
+
+test('轻量点按触觉：使用系统 EFFECT_SOFT，受按压反馈与减少动效开关约束', () => {
+  const fake = fakeVibrator();
+  service(fake).hapticTap(prefs());
+  assert.deepEqual(fake.calls.support, ['haptic.effect.soft']);
+  assert.equal(fake.calls.start.length, 1);
+  assert.equal(fake.calls.start[0].effect.effectId, 'haptic.effect.soft');
+
+  const muted = fakeVibrator();
+  service(muted).hapticTap(prefs({ reduceMotion: true }));
+  assert.equal(muted.calls.start.length, 0);
 });
 
 // ---------- 页面何时触发（归知 2.0） ----------

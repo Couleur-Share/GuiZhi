@@ -73,6 +73,9 @@ func buildTranscriptionsEndpoint(c transcriptionModelConfig) string {
 
 // supportsDiarization 说话人分离是 Windows Python 引擎的扩展字段。
 func (l *Library) supportsDiarization(apiURL string) bool {
+	if l.headlessServer && l.localASRURL != "" && l.isLocalASRURL(apiURL) {
+		return true // 服务端 Sidecar 镜像内置 cam++
+	}
 	return l.funasr().supportsLocalDiarization(apiURL)
 }
 
@@ -195,7 +198,7 @@ func cleanTranscriptText(raw string) string {
 
 // recordTranscriptionUsage 转写记账。内置本地引擎不记——它跑在用户自己的 CPU 上，一分钱不花。
 func (l *Library) recordTranscriptionUsage(ctx context.Context, c transcriptionModelConfig, failed bool) {
-	if isManagedFunasrURL(c.APIURL) {
+	if l.isLocalASRURL(c.APIURL) {
 		return
 	}
 	l.recordMainAIUsage(ctx, mainAIUsage{Scenario: "transcription", Model: c.Model, Failed: failed})
@@ -210,7 +213,7 @@ func (l *Library) transcribeMediaFile(ctx context.Context, filePath string, c tr
 	}
 	var raw string
 	var err error
-	if isManagedFunasrURL(c.APIURL) {
+	if l.isLocalASRURL(c.APIURL) { // 本地引擎（含服务端 Sidecar）FIFO 串行，避免并发导入争抢 CPU 致超时
 		raw, err = runExclusiveLocalTranscription(l.funasr(), send)
 	} else {
 		raw, err = send()

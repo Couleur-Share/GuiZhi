@@ -84,7 +84,7 @@ export struct SentRow {
     }.width('100%').constraintSize({ minHeight: 44 }).padding({ left: 12, right: 8 })
       .backgroundColor($r('app.color.surface_muted')).borderRadius(12)
       .accessibilityDescription('点击打开操作菜单')
-      .bindMenu(this.failureMenu(failed), { systemMaterial: panelMaterial(this.settings) })
+      .bindMenu(this.failureMenu(failed), { placement: Placement.BottomRight, systemMaterial: panelMaterial(this.settings) })
   }
 
   build() {
@@ -115,7 +115,7 @@ export struct SentRow {
           SymbolGlyph($r('sys.symbol.more')).fontSize(20).fontColor([$r('app.color.text_secondary')])
         }.width(44).height(44).backgroundColor(Color.Transparent).clickEffect(pressFeedback(this.settings))
           .accessibilityText('记录操作')
-          .bindMenu(this.menu(), { systemMaterial: panelMaterial(this.settings) })
+          .bindMenu(this.menu(), { placement: Placement.BottomRight, systemMaterial: panelMaterial(this.settings) })
       }.width('100%').alignItems(VerticalAlign.Center)
         .onClick(() => { this.toggleExpanded(); })
       if (this.expanded && receiptBadges(this.item.receipt).length > 0) {

@@ -83,7 +83,7 @@ export struct ConnectionTab {
       Text('粘贴电脑生成的完整链接').fontSize(14).fontColor($r('app.color.text_primary')).width('100%')
       TextInput({ placeholder: 'https://…#pair=…', text: this.pairingText }).height(48).fontSize(14).borderRadius(12)
         .backgroundColor($r('app.color.surface_muted')).fontColor($r('app.color.text_primary'))
-        .placeholderColor($r('app.color.text_tertiary')).enabled(!this.busy)
+        .placeholderColor($r('app.color.text_tertiary')).defaultFocus(false).enableKeyboardOnFocus(false).enabled(!this.busy)
         .onChange((value: string) => { this.onPairingText(value); })
       SecondaryAction({ label: '解析链接', active: !this.busy && this.pairingText.length > 0,
         settings: this.settings, onAction: this.onParseLink })
@@ -93,6 +93,7 @@ export struct ConnectionTab {
           .fontColor($r('app.color.text_primary')).copyOption(CopyOptions.LocalDevice).width('100%')
         TextInput({ placeholder: '设备名称', text: this.deviceName }).height(48).fontSize(14).borderRadius(12)
           .backgroundColor($r('app.color.surface_muted')).fontColor($r('app.color.text_primary')).maxLength(60)
+          .defaultFocus(false).enableKeyboardOnFocus(false)
           .enabled(!this.busy).onChange((value: string) => { this.onDeviceName(value); })
         PrimaryAction({ label: this.operation || '确认配对', icon: $r('sys.symbol.link'), active: !this.busy,
           settings: this.settings, onAction: this.onPair })

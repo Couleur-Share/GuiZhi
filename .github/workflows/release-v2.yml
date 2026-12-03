@@ -1,0 +1,340 @@
+name: GuiZhi 2.0 Server Release
+
+# 归知 2.0 服务端发布流水线（监听 v2.* tag）：
+#   1. 验证服务端单测、鸿蒙逻辑单测、TypeScript 类型检查与内置 Web 构建；
+#   2. 构建单机 linux/amd64 镜像并实跑 /healthz + Web 首页冒烟；
+#   3. 推送多架构镜像（linux/amd64、linux/arm64，已内置 Web 端与 reading_libraries.json）到 GHCR：
+#        ghcr.io/couleur-share/guizhi-server:<version>
+#   4. 交叉编译独立 Linux 静态二进制 + Web 静态资产包 + docker-compose.yml + SHA256SUMS.txt，
+#      创建 Draft GitHub Release（验证后由维护者手动 promote；鸿蒙签名 HAP 可在本机编译后补传）。
+#
+# 手动触发（workflow_dispatch）只构建与冒烟并上传 Artifact，不推送 GHCR 也不创建 Release。
+
+on:
+  push:
+    tags:
+      - "v2.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "手动构建版本号（不带 v 前缀，仅上传 Artifact，不推镜像）"
+        required: false
+        default: "2.0.0-dev"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      is_tag: ${{ steps.meta.outputs.is_tag }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Resolve version metadata
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v2.* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            IS_TAG="true"
+          else
+            VERSION="${{ github.event.inputs.version || '2.0.0-dev' }}"
+            VERSION="${VERSION#v}"
+            IS_TAG="false"
+          fi
+          case "${VERSION}" in
+            *-*) PRERELEASE="true" ;;
+            *) PRERELEASE="false" ;;
+          esac
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "is_tag=${IS_TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved VERSION=${VERSION}, PRERELEASE=${PRERELEASE}, IS_TAG=${IS_TAG}"
+
+      - name: Verify CHANGELOG has version section
+        if: steps.meta.outputs.is_tag == 'true'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const version = process.env.VERSION;
+          const text = fs.readFileSync('CHANGELOG.md', 'utf8');
+          const re = new RegExp(`^## v${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\b|$)`, 'm');
+          if (!re.test(text)) {
+            throw new Error(`CHANGELOG.md 缺少 ## v${version} 版本小节，请补充后再打标签`);
+          }
+          NODE
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/desktop-go/go.mod
+          cache-dependency-path: apps/desktop-go/go.sum
+
+      - name: Typecheck, file limits & HarmonyOS logic tests
+        run: |
+          pnpm lint:file-size
+          pnpm typecheck
+          pnpm test:harmony
+
+      - name: Build built-in Web frontend and reading libraries
+        run: |
+          pnpm build:web
+          pnpm exec tsx apps/desktop-go/jsgen/build-reading-libs.mts
+
+      - name: Go vet & tests (Linux server build)
+        working-directory: apps/desktop-go
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+        run: |
+          go vet -tags server . ./aiflow/... ./extract/... ./internal/sqldb/...
+          go test -tags server -count=1 ./aiflow/... ./extract/... ./internal/sqldb/...
+          go test -tags server -count=1 -run '^(TestServer|TestRemoteMCP|TestAIProxy)' .
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+      IS_TAG: ${{ needs.verify.outputs.is_tag }}
+      IMAGE_NAME: ghcr.io/couleur-share/guizhi-server
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 先构建 linux/amd64 本地镜像并启动容器验证 /healthz 与内置 Web 首页，全部通过后再推送多架构镜像。
+      - name: Build linux/amd64 image for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: guizhi-server:release-smoke
+          build-args: |
+            VERSION=${{ env.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test Docker image
+        shell: bash
+        run: |
+          VER="$(docker run --rm --entrypoint /app/guizhi-server guizhi-server:release-smoke version)"
+          test "${VER}" = "${VERSION}"
+
+          cleanup() { docker rm -f guizhi-server-release-smoke >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+
+          docker run -d --name guizhi-server-release-smoke \
+            -p 127.0.0.1:18791:8790 \
+            -e GUIZHI_AUTH_TOKEN=release-smoke-token-123456 \
+            -e GUIZHI_MASTER_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+            guizhi-server:release-smoke
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18791/healthz | grep -q '"ok":true'; then
+              break
+            fi
+            sleep 1
+          done
+          HEALTH="$(curl -fsS http://127.0.0.1:18791/healthz)"
+          echo "healthz: ${HEALTH}"
+          echo "${HEALTH}" | grep -q '"ok":true'
+          echo "${HEALTH}" | grep -q "\"version\":\"${VERSION}\""
+
+          INDEX="$(curl -fsS http://127.0.0.1:18791/)"
+          echo "${INDEX}" | grep -q 'web-preload.js'
+          curl -fsS http://127.0.0.1:18791/web-preload.js | head -c 64 >/dev/null
+
+      - name: Log in to GHCR
+        if: env.IS_TAG == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute Docker metadata
+        id: docker_meta
+        if: env.IS_TAG == 'true'
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ needs.verify.outputs.prerelease != 'true' }}
+
+      - name: Build and push multi-arch Docker image to GHCR
+        if: env.IS_TAG == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.docker_meta.outputs.tags }}
+          labels: ${{ steps.docker_meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ env.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/desktop-go/go.mod
+          cache-dependency-path: apps/desktop-go/go.sum
+
+      - name: Build standalone Linux binaries and Web asset bundle
+        shell: bash
+        run: |
+          mkdir -p release_assets_v2
+          pnpm build:web
+          pnpm exec tsx apps/desktop-go/jsgen/build-reading-libs.mts
+
+          (
+            cd apps/desktop-go
+            for ARCH in amd64 arm64; do
+              CGO_ENABLED=0 GOOS=linux GOARCH="${ARCH}" go build -tags server -trimpath \
+                -ldflags "-s -w -X main.serverVersion=${VERSION}" \
+                -o "../../release_assets_v2/guizhi-server-v${VERSION}-linux-${ARCH}" .
+            done
+          )
+
+          STAGE="$(mktemp -d)"
+          cp -r apps/desktop-go/dist/web "${STAGE}/web"
+          cp apps/desktop-go/reading_libraries.json "${STAGE}/reading_libraries.json"
+          tar -czf "release_assets_v2/guizhi-server-v${VERSION}-web-assets.tar.gz" -C "${STAGE}" web reading_libraries.json
+          rm -rf "${STAGE}"
+
+          sed "s|ghcr.io/couleur-share/guizhi-server:latest|${IMAGE_NAME}:${VERSION}|g" \
+            apps/server/docker-compose.example.yml > release_assets_v2/docker-compose.yml
+
+          (
+            cd release_assets_v2
+            sha256sum guizhi-server-v* docker-compose.yml > SHA256SUMS.txt
+          )
+          ls -lh release_assets_v2
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: guizhi-server-v2-release
+          path: release_assets_v2/*
+          if-no-files-found: error
+
+      - name: Create or update Draft GitHub Release
+        if: env.IS_TAG == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const version = process.env.VERSION;
+          const image = `${process.env.IMAGE_NAME}:${version}`;
+          const text = fs.readFileSync('CHANGELOG.md', 'utf8');
+          const headings = [...text.matchAll(/^## v\d+\.\d+\.\d+.*$/gm)];
+          const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const exactRe = new RegExp(`^## v${escaped}(\\s|$)`);
+          const idx = headings.findIndex((m) => exactRe.test(m[0]));
+          if (idx < 0) throw new Error(`CHANGELOG.md 缺少 ## v${version} 小节`);
+          const start = headings[idx].index;
+          const end = headings[idx + 1]?.index;
+          const body = text.slice(start, end).trim();
+          const header = [
+            '### Docker 镜像（推荐，已内置 Web 端与阅读组件库）',
+            '',
+            '```bash',
+            `docker pull ${image}`,
+            '```',
+            '',
+            '下载附件 `docker-compose.yml` 并配置 `.env` 后直接 `docker compose up -d` 即可启动（支持 `linux/amd64` 与 `linux/arm64`）。',
+            '',
+            '---',
+            '',
+          ].join('\n');
+          fs.writeFileSync('release_notes_v2.md', `${header}${body}\n`);
+          NODE
+
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            IS_DRAFT=$(gh release view "${GITHUB_REF_NAME}" --json isDraft -q .isDraft)
+            gh release edit "${GITHUB_REF_NAME}" \
+              --title "归知 GuiZhi ${VERSION}" \
+              --notes-file release_notes_v2.md \
+              --draft="${IS_DRAFT}" \
+              --prerelease="${PRERELEASE}"
+            gh release upload "${GITHUB_REF_NAME}" release_assets_v2/* --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              release_assets_v2/* \
+              --title "归知 GuiZhi ${VERSION}" \
+              --notes-file release_notes_v2.md \
+              --draft=true \
+              --prerelease="${PRERELEASE}"
+          fi

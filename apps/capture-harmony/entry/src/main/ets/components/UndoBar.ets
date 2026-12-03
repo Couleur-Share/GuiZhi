@@ -1,5 +1,6 @@
 import { ThemePalette } from '../services/ThemePalette';
 import { AppPreferences } from '../services/AppPreferences';
+import { floatingBarMaterial } from '../services/ImmersiveAppearance';
 import { pressFeedback, revealTransition } from '../services/InterfaceMotion';
 
 // 删除后的撤销条：草稿只是被隐藏，8 秒内点“撤销”即可原样恢复，超时才真正删除。
@@ -20,7 +21,9 @@ export struct UndoBar {
         .backgroundColor(this.palette.soft).fontColor(this.palette.accent)
         .clickEffect(pressFeedback(this.settings)).onClick(this.onUndo)
     }.width('100%').padding({ left: 16, right: 8, top: 6, bottom: 6 }).borderRadius(16)
-      .backgroundColor($r('app.color.surface')).border({ width: 1, color: $r('app.color.border_subtle') })
+      .backgroundColor(floatingBarMaterial(this.settings) !== undefined ? Color.Transparent : $r('app.color.surface'))
+      .border(floatingBarMaterial(this.settings) !== undefined ? { width: 0 } : { width: 1, color: $r('app.color.border_subtle') })
+      .systemMaterial(floatingBarMaterial(this.settings))
       .transition(revealTransition(this.settings))
   }
 }

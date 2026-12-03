@@ -129,7 +129,7 @@ export struct ReadingTab {
   private Pairing() {
     Text('扫描电脑“手机阅读同步”的配对码。阅读授权与手机收集独立，默认不会上传或下载资料。').fontSize(14).fontColor($r('app.color.text_secondary'))
     PrimaryAction({ label: '扫描阅读配对码', active: !this.busy, settings: this.settings, onAction: () => { this.act(() => this.scan()); } })
-    TextInput({ text: this.pairingText, placeholder: '也可粘贴完整阅读配对链接' }).maxLength(8192).onChange((value: string) => {
+    TextInput({ text: this.pairingText, placeholder: '也可粘贴完整阅读配对链接' }).maxLength(8192).defaultFocus(false).enableKeyboardOnFocus(false).onChange((value: string) => {
       this.pairingText = value; this.invitation = null; this.invitationOrigin = '';
     }).enabled(!this.busy)
     SecondaryAction({ label: '解析链接', active: !this.busy && this.pairingText.length > 0, settings: this.settings,
@@ -172,14 +172,14 @@ export struct ReadingTab {
           Text(this.syncedAt ? `版本 ${this.sequence} · 最近同步 ${new Date(this.syncedAt).toLocaleString()}` : '尚未下载正文')
             .fontSize(13).fontColor($r('app.color.text_secondary')).width('100%')
           PrimaryAction({ label: '同步正文', active: !this.busy, settings: this.settings, onAction: () => { this.act(() => this.sync()); } })
-          TextInput({ text: this.query, placeholder: '搜索已下载的标题、正文和标签' }).maxLength(200).onChange((value: string) => this.search(value))
+          TextInput({ text: this.query, placeholder: '搜索已下载的标题、正文和标签' }).maxLength(200).defaultFocus(false).enableKeyboardOnFocus(false).onChange((value: string) => this.search(value))
           Scroll() { Row({ space: 8 }) {
             SecondaryAction({ label: '全部知识库', settings: this.settings, onAction: () => { this.collection = ''; this.filter(); } })
             ForEach(this.collections, (name: string) => { SecondaryAction({ label: (name === this.collection ? '✓ ' : '') + name, settings: this.settings,
               onAction: () => { this.collection = name; this.filter(); } }) }, (name: string): string => name)
           } }.scrollable(ScrollDirection.Horizontal).width('100%')
           if (this.tags.length > 0) {
-            TextInput({ text: this.tag, placeholder: '按完整标签筛选（留空为全部）' }).maxLength(1024).onChange((value: string) => { this.tag = value; this.filter(); })
+            TextInput({ text: this.tag, placeholder: '按完整标签筛选（留空为全部）' }).maxLength(1024).defaultFocus(false).enableKeyboardOnFocus(false).onChange((value: string) => { this.tag = value; this.filter(); })
           }
           Text(`已下载 ${this.articles.length} 篇 · 当前结果 ${this.results.length} 篇；搜索仅覆盖已下载内容`).fontSize(12).fontColor($r('app.color.text_secondary')).width('100%')
           if (this.results.length === 0 && !this.error) {

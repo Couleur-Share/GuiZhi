@@ -270,12 +270,12 @@ func (q *importQueue) Enqueue(ctx context.Context, inputs jsArr) ([]map[string]a
 				shared = existing
 			}
 			// 合并到现有任务时保留新入队的附言：现有任务尚无批注才填入（不覆盖已有批注），且任务仍在队列/运行中。
-			if note, ok := jsGet(input, "userNote").(string); ok && jsTrim(note) != "" {
+			if note, ok := jsGet(input, "userNote").(string); ok && stripShareBoilerplateNote(note) != "" {
 				existingID := existing["id"].(string)
 				q.mu.Lock()
 				_, running := q.running[existingID]
 				if _, has := q.userNotes[existingID]; !has && (running || slices.Contains(q.pending, existingID)) {
-					q.userNotes[existingID] = jsTrim(note)
+					q.userNotes[existingID] = stripShareBoilerplateNote(note)
 				}
 				q.mu.Unlock()
 			}
@@ -290,8 +290,8 @@ func (q *importQueue) Enqueue(ctx context.Context, inputs jsArr) ([]map[string]a
 		tasks = append(tasks, task)
 		taskID := task["id"].(string)
 		q.mu.Lock()
-		if note, ok := jsGet(input, "userNote").(string); ok && jsTrim(note) != "" {
-			q.userNotes[taskID] = jsTrim(note)
+		if note, ok := jsGet(input, "userNote").(string); ok && stripShareBoilerplateNote(note) != "" {
+			q.userNotes[taskID] = stripShareBoilerplateNote(note)
 		}
 		q.pending = append(q.pending, taskID)
 		q.mu.Unlock()
@@ -711,6 +711,49 @@ func (l *Library) importSaveItem(ctx context.Context, p importSaveParams) (strin
 		}
 		_, err = l.db.Transaction(ctx, stmts)
 		return refresh, err
+	}
+	// 补文字稿：客户端重采命中已入库但缺文字稿的视频，原地回写文字稿与正文，不新建条目。
+	// 注意锁顺序：knowledgeUpdate / importRememberSourceAccess 内部自行持有 writeMu，这里不能提前加锁。
+	if ex.BackfillItemID != "" && ex.Transcript != nil {
+		rows, err := l.db.Query(ctx, "SELECT item_type, COALESCE(transcript, ''), COALESCE(user_note, '') FROM knowledge_items WHERE id = ? AND deleted_at IS NULL", ex.BackfillItemID)
+		if err != nil {
+			return "", err
+		}
+		if len(rows.Values) == 0 {
+			return "", errors.New("来源条目不存在或已移入回收站")
+		}
+		curType, _ := rows.Values[0][0].(string)
+		curTranscript, _ := rows.Values[0][1].(string)
+		oldNote, _ := rows.Values[0][2].(string)
+		if curType != "video" || strings.TrimSpace(curTranscript) != "" {
+			if sourceKind == "url" && p.normalizedURI != nil {
+				_ = l.importRememberSourceAccess(ctx, ex.BackfillItemID, *p.normalizedURI, sourceInput)
+			}
+			return ex.BackfillItemID, nil
+		}
+		upd := UpdateInput{
+			Content:       optStr(ex.Content),
+			Transcript:    optStr(*ex.Transcript),
+			ReviewReasons: optStrings{Set: true, Val: reasons},
+		}
+		if len(reasons) > 0 {
+			upd.ReviewStatus = optStr("needs_review")
+		} else {
+			upd.ReviewStatus = optStr("clear")
+		}
+		if ex.Title != "" {
+			upd.Title = optStr(ex.Title)
+		}
+		if note := strings.TrimSpace(ex.UserNote); strings.TrimSpace(oldNote) == "" && note != "" {
+			upd.UserNote = optStr(note) // 不覆盖用户已有批注
+		}
+		if _, err := l.knowledgeUpdate(ctx, ex.BackfillItemID, upd); err != nil {
+			return "", err
+		}
+		if sourceKind == "url" && p.normalizedURI != nil {
+			_ = l.importRememberSourceAccess(ctx, ex.BackfillItemID, *p.normalizedURI, sourceInput)
+		}
+		return ex.BackfillItemID, nil
 	}
 
 	in := CreateInput{}

@@ -14,6 +14,7 @@ export struct AskSheet {
   @Prop turns: AskTurn[] = [];
   @Prop busy: boolean = false;
   @Prop settings: AppPreferences = new AppPreferences();
+  @Prop safeBottomVp: number = 0;
 
   @State questionInput: string = '';
   @State copiedId: string = '';
@@ -32,7 +33,7 @@ export struct AskSheet {
       ];
     }
     return [
-      '总结我知识库里个人真知的核心主题',
+      '总结我近期笔记与批注的核心主题',
       '最近沉淀的技术笔记里有哪些关键经验？',
       '帮我梳理与服务器部署相关的记录'
     ];
@@ -62,28 +63,61 @@ export struct AskSheet {
   private RichAnswer(answer: string) {
     Column({ space: 6 }) {
       ForEach(parseRichBlocks(answer), (block: RichBlock, idx: number) => {
-        Text() {
-          if (block.prefix) {
-            Span(block.prefix).fontWeight(FontWeight.Medium).fontColor(this.palette.accent)
-          }
-          ForEach(block.runs, (run: InlineRun, rIdx: number) => {
-            if (run.kind === 'bold') {
-              Span(run.text).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-            } else if (run.kind === 'code') {
-              Span(` ${run.text} `).fontFamily('monospace').fontSize(13).fontColor(this.palette.accent)
-            } else if (run.kind === 'cite') {
-              Span(run.text).fontWeight(FontWeight.Medium).fontSize(13).fontColor(this.palette.accent)
-            } else {
-              Span(run.text)
+        if (block.kind === 'codeblock') {
+          Column({ space: 4 }) {
+            if (block.prefix) {
+              Text(block.prefix).fontSize(11).fontColor($r('app.color.text_tertiary'))
             }
-          }, (_run: InlineRun, rIdx: number): string => `${idx}_${rIdx}`)
+            Text(block.text)
+              .fontFamily('monospace').fontSize(13).lineHeight(20)
+              .fontColor($r('app.color.text_primary'))
+              .copyOption(CopyOptions.LocalDevice)
+              .width('100%')
+          }.alignItems(HorizontalAlign.Start).width('100%').padding(10)
+            .backgroundColor($r('app.color.surface_muted')).borderRadius(10)
+        } else if (block.kind === 'quote') {
+          Row() {
+            Text() {
+              ForEach(block.runs, (run: InlineRun, rIdx: number) => {
+                if (run.kind === 'bold') {
+                  Span(run.text).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+                } else if (run.kind === 'code') {
+                  Span(` ${run.text} `).fontFamily('monospace').fontSize(13).fontColor(this.palette.accent)
+                } else if (run.kind === 'cite') {
+                  Span(run.text).fontWeight(FontWeight.Medium).fontSize(13).fontColor(this.palette.accent)
+                } else {
+                  Span(run.text)
+                }
+              }, (_run: InlineRun, rIdx: number): string => `q_${idx}_${rIdx}`)
+            }.fontSize(14).lineHeight(21).fontColor($r('app.color.text_secondary'))
+              .copyOption(CopyOptions.LocalDevice).width('100%')
+          }.width('100%').padding({ left: 10, right: 8, top: 6, bottom: 6 })
+            .border({ width: { left: 3 }, color: this.palette.accent })
+            .backgroundColor($r('app.color.surface_muted')).borderRadius({ topRight: 8, bottomRight: 8 })
+        } else {
+          Text() {
+            if (block.prefix) {
+              Span(block.prefix).fontWeight(FontWeight.Medium).fontColor(this.palette.accent)
+            }
+            ForEach(block.runs, (run: InlineRun, rIdx: number) => {
+              if (run.kind === 'bold') {
+                Span(run.text).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+              } else if (run.kind === 'code') {
+                Span(` ${run.text} `).fontFamily('monospace').fontSize(13).fontColor(this.palette.accent)
+              } else if (run.kind === 'cite') {
+                Span(run.text).fontWeight(FontWeight.Medium).fontSize(13).fontColor(this.palette.accent)
+              } else {
+                Span(run.text)
+              }
+            }, (_run: InlineRun, rIdx: number): string => `${idx}_${rIdx}`)
+          }
+            .fontSize(block.kind === 'heading' ? 16 : 15)
+            .fontWeight(block.kind === 'heading' ? FontWeight.Bold : FontWeight.Normal)
+            .lineHeight(block.kind === 'heading' ? 24 : 23)
+            .fontColor($r('app.color.text_primary'))
+            .copyOption(CopyOptions.LocalDevice)
+            .width('100%')
         }
-          .fontSize(block.kind === 'heading' ? 16 : 15)
-          .fontWeight(block.kind === 'heading' ? FontWeight.Bold : FontWeight.Normal)
-          .lineHeight(block.kind === 'heading' ? 24 : 23)
-          .fontColor($r('app.color.text_primary'))
-          .copyOption(CopyOptions.LocalDevice)
-          .width('100%')
       }, (_block: RichBlock, idx: number): string => `blk_${idx}`)
     }.width('100%')
   }
@@ -97,7 +131,7 @@ export struct AskSheet {
             .fontSize(20).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
           Text(this.mode === 'article'
             ? (this.articleTitle || '当前条目')
-            : '按 T1 个人真知 > T2 编译 Wiki > T3 外部剪藏检索作答')
+            : '优先结合你的笔记、批注与 Wiki 作答')
             .fontSize(12).fontColor($r('app.color.text_secondary')).maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }.alignItems(HorizontalAlign.Start).layoutWeight(1)
@@ -137,7 +171,7 @@ export struct AskSheet {
                 // 用户问题气泡
                 Row() {
                   Blank().layoutWeight(1)
-                  Text(turn.question).fontSize(14).lineHeight(21).fontColor(Color.White)
+                  Text(turn.question).fontSize(14).lineHeight(21).fontColor(this.palette.onAccent)
                     .padding({ left: 14, right: 14, top: 10, bottom: 10 })
                     .backgroundColor(this.palette.accent).borderRadius(16)
                     .constraintSize({ maxWidth: '86%' })
@@ -208,17 +242,17 @@ export struct AskSheet {
         })
           .layoutWeight(1).height(44).fontSize(14).borderRadius(14)
           .backgroundColor($r('app.color.surface')).fontColor($r('app.color.text_primary'))
+          .defaultFocus(false).enableKeyboardOnFocus(false)
           .enabled(this.connected && !this.busy)
           .onChange((val: string) => { this.questionInput = val; })
           .onSubmit(() => { this.submit(this.questionInput); })
 
         Button(this.busy ? '思考中' : '发送', { type: ButtonType.Normal })
           .height(44).padding({ left: 16, right: 16 }).fontSize(14).fontWeight(FontWeight.Medium)
-          .borderRadius(14).backgroundColor(this.palette.accent).fontColor(Color.White)
+          .borderRadius(14).backgroundColor(this.palette.accent).fontColor(this.palette.onAccent)
           .enabled(this.connected && !this.busy && this.questionInput.trim().length > 0)
           .onClick(() => { this.submit(this.questionInput); })
-      }.width('100%').padding({ left: 16, right: 16, top: 10, bottom: 20 })
-        .backgroundColor($r('app.color.page_background'))
-    }.width('100%').height('100%').backgroundColor($r('app.color.page_background'))
+      }.width('100%').padding({ left: 16, right: 16, top: 10, bottom: 16 + this.safeBottomVp })
+    }.width('100%').height('100%')
   }
 }

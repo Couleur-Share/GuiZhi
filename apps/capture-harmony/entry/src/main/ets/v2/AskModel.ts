@@ -9,8 +9,9 @@ export class InlineRun {
 }
 
 export class RichBlock {
-  kind: string = 'paragraph'; // heading | bullet | paragraph
+  kind: string = 'paragraph'; // heading | bullet | quote | codeblock | paragraph
   prefix: string = '';
+  text: string = '';
   runs: InlineRun[] = [];
 }
 
@@ -196,19 +197,55 @@ export function parseInlineRuns(raw: string): InlineRun[] {
   return out;
 }
 
-// 将 Markdown 回答切分为标题、列表项与普通段落，供 ArkUI 原生 Text + Span 渲染。
+// 将 Markdown 回答切分为标题、代码块、引用块、列表项与普通段落，供 ArkUI 原生组件渲染。
 export function parseRichBlocks(markdown: string): RichBlock[] {
   const lines = (markdown || '').replace(/\r\n/g, '\n').split('\n');
   const blocks: RichBlock[] = [];
+  let inCode = false;
+  let codeLang = '';
+  let codeLines: string[] = [];
+
   for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i].trim();
-    if (!trimmed) continue;
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith('```')) {
+      if (!inCode) {
+        inCode = true;
+        codeLang = trimmed.slice(3).trim();
+        codeLines = [];
+      } else {
+        const b = new RichBlock();
+        b.kind = 'codeblock';
+        b.prefix = codeLang;
+        b.text = codeLines.join('\n');
+        blocks.push(b);
+        inCode = false;
+        codeLang = '';
+        codeLines = [];
+      }
+      continue;
+    }
+    if (inCode) {
+      codeLines.push(rawLine);
+      continue;
+    }
+    if (!trimmed || /^[-*_]{3,}$/.test(trimmed)) continue;
     const hMatch = /^#{1,6}\s+(.+)$/.exec(trimmed);
     if (hMatch) {
       const b = new RichBlock();
       b.kind = 'heading';
       b.runs = parseInlineRuns(hMatch[1]);
       blocks.push(b);
+      continue;
+    }
+    if (trimmed.startsWith('>')) {
+      const qBody = trimmed.startsWith('> ') ? trimmed.slice(2) : trimmed.slice(1).trim();
+      if (qBody) {
+        const b = new RichBlock();
+        b.kind = 'quote';
+        b.runs = parseInlineRuns(qBody);
+        blocks.push(b);
+      }
       continue;
     }
     const ulMatch = /^[-*+]\s+(.+)$/.exec(trimmed);
@@ -234,6 +271,13 @@ export function parseRichBlocks(markdown: string): RichBlock[] {
     b.runs = parseInlineRuns(trimmed);
     blocks.push(b);
   }
+  if (inCode && codeLines.length > 0) {
+    const b = new RichBlock();
+    b.kind = 'codeblock';
+    b.prefix = codeLang;
+    b.text = codeLines.join('\n');
+    blocks.push(b);
+  }
   return blocks;
 }
 
@@ -247,6 +291,26 @@ export function importStatusLabel(status: string, stage: string = ''): string {
     case 'canceled': return '已取消';
     default: return status || '未知状态';
   }
+}
+
+// 「近期采集记录」分组头副标：处理中优先，其次失败，否则说明全部已入库。
+export function importRecordsSummary(tasks: ServerImportTask[]): string {
+  if (!tasks || tasks.length === 0) return '暂无近期记录';
+  let activeCount = 0;
+  let failedCount = 0;
+  for (let i = 0; i < tasks.length; i++) {
+    const status = tasks[i].status;
+    if (status === 'pending' || status === 'processing') activeCount += 1;
+    else if (status === 'failed') failedCount += 1;
+  }
+  if (activeCount > 0) return `最近 ${tasks.length} 条 · ${activeCount} 条处理中`;
+  if (failedCount > 0) return `最近 ${tasks.length} 条 · ${failedCount} 条采集失败`;
+  return `最近 ${tasks.length} 条 · 当前无排队任务，全部已入库`;
+}
+
+// 顶栏连接状态胶囊的简洁来源：去掉空白、协议与末尾斜杠。
+export function compactServerOrigin(origin: string): string {
+  return (origin || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 }
 
 // 组装 /api/ask 请求体：仅携带最近 8 轮已完成对话，过滤空值与失败轮次。

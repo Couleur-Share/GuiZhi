@@ -444,11 +444,31 @@ func (l *Library) replaceAIConfig(providers, models []any, routes any) error {
 	if err := os.MkdirAll(l.configDir, 0o755); err != nil {
 		return err
 	}
-	tmp := l.aiConfigPath() + ".tmp"
-	if err := os.WriteFile(tmp, []byte(text), 0o600); err != nil {
+	// 每次写入用独立临时文件：固定 .tmp 路径在并发写时会互相 rename / 截断，造成 rename 失败或尾部残留字节损坏 JSON。
+	f, err := os.CreateTemp(l.configDir, "ai-models-*.tmp")
+	if err != nil {
 		return err
 	}
-	return renameReplace(tmp, l.aiConfigPath())
+	tmpName := f.Name()
+	if err := f.Chmod(0o600); err != nil {
+		f.Close()
+		os.Remove(tmpName)
+		return err
+	}
+	if _, err := f.WriteString(text); err != nil {
+		f.Close()
+		os.Remove(tmpName)
+		return err
+	}
+	if err := f.Close(); err != nil {
+		os.Remove(tmpName)
+		return err
+	}
+	if err := renameReplace(tmpName, l.aiConfigPath()); err != nil {
+		os.Remove(tmpName)
+		return err
+	}
+	return nil
 }
 
 func omapList(ms []*omap) []any {
@@ -546,6 +566,8 @@ func buildLegacyAIModel(payload *omap) (*omap, error) {
 
 // persistSharedAIConfig 对应 settings:set 里的同名函数：载荷里有 AI 键才读当前配置、合并、整体替换。
 func (l *Library) persistSharedAIConfig(payload *omap) error {
+	l.aiConfigMu.Lock() // 串行化「读 → 合并 → 写」，并发 settings:set 不再互相覆盖
+	defer l.aiConfigMu.Unlock()
 	current, err := l.readAIConfig()
 	if err != nil {
 		return err

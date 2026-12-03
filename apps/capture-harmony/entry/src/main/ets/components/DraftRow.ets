@@ -53,7 +53,7 @@ export struct DraftRow {
   private sendName(): string {
     if (this.sending) return '正在发送';
     if (this.busy) return '处理中';
-    if (!this.connected) return '连接电脑';
+    if (!this.connected) return '连接服务端';
     return this.draft.attempted ? '重试发送' : '发送';
   }
 
@@ -107,7 +107,7 @@ export struct DraftRow {
         SymbolGlyph($r('sys.symbol.more')).fontSize(20).fontColor([$r('app.color.text_secondary')])
       }.width(44).height(44).backgroundColor(Color.Transparent).clickEffect(pressFeedback(this.settings))
         .enabled(!this.busy && !this.sending).accessibilityText('草稿操作')
-        .bindMenu(this.menu(), { systemMaterial: panelMaterial(this.settings) })
+        .bindMenu(this.menu(), { placement: Placement.BottomRight, systemMaterial: panelMaterial(this.settings) })
     }
   }
 

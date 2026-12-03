@@ -78,6 +78,7 @@ func runServe() error {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
+	prepareServerTempDir(dataDir)
 	rt, err := bootServerLibrary(ctx, dataDir, box)
 	if err != nil {
 		return err
@@ -123,6 +124,26 @@ func runServe() error {
 		_ = srv.Close()
 	}
 	return nil
+}
+
+// prepareServerTempDir 把临时目录收进数据卷：容器常见「只读根 + 64 MiB /tmp tmpfs」，下载大音视频会撑爆。
+// 清理上次异常退出遗留的 guizhi-* 临时项；用户已显式设置 TMPDIR 时尊重其选择。
+func prepareServerTempDir(dataDir string) {
+	tmpDir := filepath.Join(dataDir, "tmp")
+	if err := os.MkdirAll(tmpDir, 0o700); err != nil {
+		log.Printf("[server] 无法创建临时目录 %s：%v", tmpDir, err)
+		return
+	}
+	if entries, err := os.ReadDir(tmpDir); err == nil {
+		for _, e := range entries {
+			if strings.HasPrefix(e.Name(), "guizhi-") {
+				_ = os.RemoveAll(filepath.Join(tmpDir, e.Name()))
+			}
+		}
+	}
+	if os.Getenv("TMPDIR") == "" {
+		_ = os.Setenv("TMPDIR", tmpDir)
+	}
 }
 
 // startBackupFromEnv 按 GUIZHI_BACKUP_* 启动定时备份；间隔为 0 表示关闭。

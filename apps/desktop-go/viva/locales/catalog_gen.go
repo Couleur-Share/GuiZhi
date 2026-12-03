@@ -4243,6 +4243,14 @@ func SettingsPlatformBrowserUnavailable() string {
 	return "归知内置登录窗口暂不可用"
 }
 
+// SettingsPlatformServerClientCaptureHint 是 settings.platformServerClientCaptureHint：服务端无内置浏览器，请在鸿蒙客户端使用「应用内抓取」采集
+func SettingsPlatformServerClientCaptureHint() string {
+	if useEn() {
+		return "The server has no built-in browser; use In-App Capture in the HarmonyOS client"
+	}
+	return "服务端无内置浏览器，请在鸿蒙客户端使用「应用内抓取」采集"
+}
+
 // SettingsPlatformLoggedIn 是 settings.platformLoggedIn：已登录 · {{browser}}
 func SettingsPlatformLoggedIn(browser any) string {
 	if useEn() {
@@ -5409,6 +5417,294 @@ func SettingsMcp() string {
 		return "MCP integration"
 	}
 	return "MCP 接入"
+}
+
+// SettingsDevices 是 settings.devices：移动设备
+func SettingsDevices() string {
+	if useEn() {
+		return "Mobile devices"
+	}
+	return "移动设备"
+}
+
+// SettingsDevicesDesc 是 settings.devicesDesc：为鸿蒙 NEXT 客户端签发独立设备访问令牌（gzt_…），扫码即可直连服务端并同步知识库与 Wiki；支持单设备随时吊销。
+func SettingsDevicesDesc() string {
+	if useEn() {
+		return "Issue per-device bearer tokens (gzt_…) and QR pairing codes for HarmonyOS NEXT clients; revoke individual devices anytime."
+	}
+	return "为鸿蒙 NEXT 客户端签发独立设备访问令牌（gzt_…），扫码即可直连服务端并同步知识库与 Wiki；支持单设备随时吊销。"
+}
+
+// SettingsDevicesNeverUsed 是 settings.devicesNeverUsed：尚未使用
+func SettingsDevicesNeverUsed() string {
+	if useEn() {
+		return "Never used"
+	}
+	return "尚未使用"
+}
+
+// SettingsDevicesDefaultName 是 settings.devicesDefaultName：我的鸿蒙手机
+func SettingsDevicesDefaultName() string {
+	if useEn() {
+		return "My HarmonyOS Phone"
+	}
+	return "我的鸿蒙手机"
+}
+
+// SettingsDevicesNameRequired 是 settings.devicesNameRequired：请填写设备名称
+func SettingsDevicesNameRequired() string {
+	if useEn() {
+		return "Please enter a device name"
+	}
+	return "请填写设备名称"
+}
+
+// SettingsDevicesIssuedToast 是 settings.devicesIssuedToast：已签发设备令牌，请扫码或复制连接码
+func SettingsDevicesIssuedToast() string {
+	if useEn() {
+		return "Device token issued. Scan the QR code or copy the pairing code."
+	}
+	return "已签发设备令牌，请扫码或复制连接码"
+}
+
+// SettingsDevicesIssueFailed 是 settings.devicesIssueFailed：签发设备令牌失败
+func SettingsDevicesIssueFailed() string {
+	if useEn() {
+		return "Failed to issue device token"
+	}
+	return "签发设备令牌失败"
+}
+
+// SettingsDevicesRevokedToast 是 settings.devicesRevokedToast：已吊销设备「{{name}}」
+func SettingsDevicesRevokedToast(name any) string {
+	if useEn() {
+		return "Revoked device \"" + fmtArg(name) + "\""
+	}
+	return "已吊销设备「" + fmtArg(name) + "」"
+}
+
+// SettingsDevicesRevokeFailed 是 settings.devicesRevokeFailed：吊销设备失败
+func SettingsDevicesRevokeFailed() string {
+	if useEn() {
+		return "Failed to revoke device"
+	}
+	return "吊销设备失败"
+}
+
+// SettingsDevicesCopiedToast 是 settings.devicesCopiedToast：已复制{{label}}
+func SettingsDevicesCopiedToast(label any) string {
+	if useEn() {
+		return "Copied " + fmtArg(label)
+	}
+	return "已复制" + fmtArg(label)
+}
+
+// SettingsDevicesCopyFailedToast 是 settings.devicesCopyFailedToast：复制{{label}}失败
+func SettingsDevicesCopyFailedToast(label any) string {
+	if useEn() {
+		return "Failed to copy " + fmtArg(label)
+	}
+	return "复制" + fmtArg(label) + "失败"
+}
+
+// SettingsDevicesIssueTitle 是 settings.devicesIssueTitle：签发新设备令牌
+func SettingsDevicesIssueTitle() string {
+	if useEn() {
+		return "Issue new device token"
+	}
+	return "签发新设备令牌"
+}
+
+// SettingsDevicesGenerateQrTitle 是 settings.devicesGenerateQrTitle：生成鸿蒙客户端配对二维码
+func SettingsDevicesGenerateQrTitle() string {
+	if useEn() {
+		return "Generate HarmonyOS client pairing QR code"
+	}
+	return "生成鸿蒙客户端配对二维码"
+}
+
+// SettingsDevicesNamePlaceholder 是 settings.devicesNamePlaceholder：例如：Mate 80 Pro Max
+func SettingsDevicesNamePlaceholder() string {
+	if useEn() {
+		return "e.g. Mate 80 Pro Max"
+	}
+	return "例如：Mate 80 Pro Max"
+}
+
+// SettingsDevicesNameLabel 是 settings.devicesNameLabel：设备名称
+func SettingsDevicesNameLabel() string {
+	if useEn() {
+		return "Device name"
+	}
+	return "设备名称"
+}
+
+// SettingsDevicesIssuing 是 settings.devicesIssuing：签发中…
+func SettingsDevicesIssuing() string {
+	if useEn() {
+		return "Issuing…"
+	}
+	return "签发中…"
+}
+
+// SettingsDevicesGenerateQr 是 settings.devicesGenerateQr：生成配对二维码
+func SettingsDevicesGenerateQr() string {
+	if useEn() {
+		return "Generate pairing QR"
+	}
+	return "生成配对二维码"
+}
+
+// SettingsDevicesIssuedFor 是 settings.devicesIssuedFor：已为「{{name}}」签发独立令牌
+func SettingsDevicesIssuedFor(name any) string {
+	if useEn() {
+		return "Issued standalone token for \"" + fmtArg(name) + "\""
+	}
+	return "已为「" + fmtArg(name) + "」签发独立令牌"
+}
+
+// SettingsDevicesTokenOnceHint 是 settings.devicesTokenOnceHint：令牌明文仅此次展示，关闭或刷新页面后无法再次查看；如丢失可直接吊销后重发。
+func SettingsDevicesTokenOnceHint() string {
+	if useEn() {
+		return "This token is shown only once. After closing or refreshing the page it cannot be viewed again; if lost, revoke it and issue a new one."
+	}
+	return "令牌明文仅此次展示，关闭或刷新页面后无法再次查看；如丢失可直接吊销后重发。"
+}
+
+// SettingsDevicesCollapse 是 settings.devicesCollapse：收起
+func SettingsDevicesCollapse() string {
+	if useEn() {
+		return "Hide"
+	}
+	return "收起"
+}
+
+// SettingsDevicesQrAlt 是 settings.devicesQrAlt：鸿蒙客户端配对二维码
+func SettingsDevicesQrAlt() string {
+	if useEn() {
+		return "HarmonyOS client pairing QR code"
+	}
+	return "鸿蒙客户端配对二维码"
+}
+
+// SettingsDevicesStep1 是 settings.devicesStep1：1. 鸿蒙 App 点「立即连接服务端 → 扫描连接二维码」直接扫码
+func SettingsDevicesStep1() string {
+	if useEn() {
+		return "1. In the HarmonyOS app, tap Connect Server → Scan pairing QR code"
+	}
+	return "1. 鸿蒙 App 点「立即连接服务端 → 扫描连接二维码」直接扫码"
+}
+
+// SettingsDevicesStep2 是 settings.devicesStep2：2. 或在模拟器/无摄像头环境复制下方连接码或令牌手动粘贴：
+func SettingsDevicesStep2() string {
+	if useEn() {
+		return "2. Or on an emulator/device without a camera, copy the pairing URI or token below:"
+	}
+	return "2. 或在模拟器/无摄像头环境复制下方连接码或令牌手动粘贴："
+}
+
+// SettingsDevicesPairingCodeLabel 是 settings.devicesPairingCodeLabel：连接码
+func SettingsDevicesPairingCodeLabel() string {
+	if useEn() {
+		return "pairing code"
+	}
+	return "连接码"
+}
+
+// SettingsDevicesCopyPairingCode 是 settings.devicesCopyPairingCode：复制配对连接码（guizhi://）
+func SettingsDevicesCopyPairingCode() string {
+	if useEn() {
+		return "Copy pairing code (guizhi://)"
+	}
+	return "复制配对连接码（guizhi://）"
+}
+
+// SettingsDevicesTokenLabel 是 settings.devicesTokenLabel：设备令牌
+func SettingsDevicesTokenLabel() string {
+	if useEn() {
+		return "device token"
+	}
+	return "设备令牌"
+}
+
+// SettingsDevicesCopyToken 是 settings.devicesCopyToken：复制设备令牌（gzt_…）
+func SettingsDevicesCopyToken() string {
+	if useEn() {
+		return "Copy device token (gzt_…)"
+	}
+	return "复制设备令牌（gzt_…）"
+}
+
+// SettingsDevicesAuthorizedTitle 是 settings.devicesAuthorizedTitle：已授权设备（{{count}}）
+func SettingsDevicesAuthorizedTitle(count any) string {
+	if useEn() {
+		return "Authorized devices (" + fmtArg(count) + ")"
+	}
+	return "已授权设备（" + fmtArg(count) + "）"
+}
+
+// SettingsDevicesRefreshAria 是 settings.devicesRefreshAria：刷新设备列表
+func SettingsDevicesRefreshAria() string {
+	if useEn() {
+		return "Refresh device list"
+	}
+	return "刷新设备列表"
+}
+
+// SettingsDevicesRefresh 是 settings.devicesRefresh：刷新
+func SettingsDevicesRefresh() string {
+	if useEn() {
+		return "Refresh"
+	}
+	return "刷新"
+}
+
+// SettingsDevicesLoadFailed 是 settings.devicesLoadFailed：读取设备列表失败：{{error}}
+func SettingsDevicesLoadFailed(error any) string {
+	if useEn() {
+		return "Failed to load devices: " + fmtArg(error)
+	}
+	return "读取设备列表失败：" + fmtArg(error)
+}
+
+// SettingsDevicesLoading 是 settings.devicesLoading：正在加载设备列表…
+func SettingsDevicesLoading() string {
+	if useEn() {
+		return "Loading devices…"
+	}
+	return "正在加载设备列表…"
+}
+
+// SettingsDevicesEmpty 是 settings.devicesEmpty：暂无已配对的移动设备，可在上方生成一个配对二维码。
+func SettingsDevicesEmpty() string {
+	if useEn() {
+		return "No paired mobile devices yet. Generate a pairing QR code above."
+	}
+	return "暂无已配对的移动设备，可在上方生成一个配对二维码。"
+}
+
+// SettingsDevicesMeta 是 settings.devicesMeta：签发：{{createdAt}} · 最近使用：{{lastUsedAt}}
+func SettingsDevicesMeta(createdAt, lastUsedAt any) string {
+	if useEn() {
+		return "Issued: " + fmtArg(createdAt) + " · Last used: " + fmtArg(lastUsedAt)
+	}
+	return "签发：" + fmtArg(createdAt) + " · 最近使用：" + fmtArg(lastUsedAt)
+}
+
+// SettingsDevicesRevoking 是 settings.devicesRevoking：吊销中…
+func SettingsDevicesRevoking() string {
+	if useEn() {
+		return "Revoking…"
+	}
+	return "吊销中…"
+}
+
+// SettingsDevicesRevoke 是 settings.devicesRevoke：吊销
+func SettingsDevicesRevoke() string {
+	if useEn() {
+		return "Revoke"
+	}
+	return "吊销"
 }
 
 // SettingsMcpStatusTitle 是 settings.mcpStatusTitle：服务状态

@@ -195,6 +195,10 @@ func probeYtDlpVersion(ctx context.Context, executable string) (string, bool) {
 }
 
 func (l *Library) resolveYtDlpExecutable(configured string) string {
+	// 服务端只用镜像内置的系统级 yt-dlp：忽略旧桌面库迁入的 ytDlpPath，也不读用户目录 tools/。
+	if l.headlessServer {
+		return "yt-dlp"
+	}
 	if c := strings.TrimFunc(configured, jsSpace); c != "" {
 		return c
 	}

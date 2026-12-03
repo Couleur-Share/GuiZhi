@@ -5718,6 +5718,18 @@ func (msgs Messages) SettingsPlatformBrowserUnavailable() string {
 	return Catalog.Format(msgs.locale, "settings_platformBrowserUnavailable", nil)
 }
 
+// SettingsPlatformServerClientCaptureHint says "服务端无内置浏览器，请在鸿蒙客户端使用「应用内抓取」采集"
+// in the language the app shows.
+func SettingsPlatformServerClientCaptureHint() string {
+	return In(i18n.Locale()).SettingsPlatformServerClientCaptureHint()
+}
+
+// SettingsPlatformServerClientCaptureHint says "服务端无内置浏览器，请在鸿蒙客户端使用「应用内抓取」采集"
+// in the language of msgs.
+func (msgs Messages) SettingsPlatformServerClientCaptureHint() string {
+	return Catalog.Format(msgs.locale, "settings_platformServerClientCaptureHint", nil)
+}
+
 // SettingsPlatformLoggedIn says "已登录 · {browser}"
 // in the language the app shows.
 func SettingsPlatformLoggedIn(browser any) string {
@@ -7238,6 +7250,388 @@ func SettingsMcp() string { return In(i18n.Locale()).SettingsMcp() }
 // in the language of msgs.
 func (msgs Messages) SettingsMcp() string {
 	return Catalog.Format(msgs.locale, "settings_mcp", nil)
+}
+
+// SettingsDevices says "移动设备"
+// in the language the app shows.
+func SettingsDevices() string { return In(i18n.Locale()).SettingsDevices() }
+
+// SettingsDevices says "移动设备"
+// in the language of msgs.
+func (msgs Messages) SettingsDevices() string {
+	return Catalog.Format(msgs.locale, "settings_devices", nil)
+}
+
+// SettingsDevicesDesc says "为鸿蒙 NEXT 客户端签发独立设备访问令牌（gzt_…"
+// in the language the app shows.
+func SettingsDevicesDesc() string { return In(i18n.Locale()).SettingsDevicesDesc() }
+
+// SettingsDevicesDesc says "为鸿蒙 NEXT 客户端签发独立设备访问令牌（gzt_…"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesDesc() string {
+	return Catalog.Format(msgs.locale, "settings_devicesDesc", nil)
+}
+
+// SettingsDevicesNeverUsed says "尚未使用"
+// in the language the app shows.
+func SettingsDevicesNeverUsed() string { return In(i18n.Locale()).SettingsDevicesNeverUsed() }
+
+// SettingsDevicesNeverUsed says "尚未使用"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesNeverUsed() string {
+	return Catalog.Format(msgs.locale, "settings_devicesNeverUsed", nil)
+}
+
+// SettingsDevicesDefaultName says "我的鸿蒙手机"
+// in the language the app shows.
+func SettingsDevicesDefaultName() string { return In(i18n.Locale()).SettingsDevicesDefaultName() }
+
+// SettingsDevicesDefaultName says "我的鸿蒙手机"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesDefaultName() string {
+	return Catalog.Format(msgs.locale, "settings_devicesDefaultName", nil)
+}
+
+// SettingsDevicesNameRequired says "请填写设备名称"
+// in the language the app shows.
+func SettingsDevicesNameRequired() string { return In(i18n.Locale()).SettingsDevicesNameRequired() }
+
+// SettingsDevicesNameRequired says "请填写设备名称"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesNameRequired() string {
+	return Catalog.Format(msgs.locale, "settings_devicesNameRequired", nil)
+}
+
+// SettingsDevicesIssuedToast says "已签发设备令牌，请扫码或复制连接码"
+// in the language the app shows.
+func SettingsDevicesIssuedToast() string { return In(i18n.Locale()).SettingsDevicesIssuedToast() }
+
+// SettingsDevicesIssuedToast says "已签发设备令牌，请扫码或复制连接码"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesIssuedToast() string {
+	return Catalog.Format(msgs.locale, "settings_devicesIssuedToast", nil)
+}
+
+// SettingsDevicesIssueFailed says "签发设备令牌失败"
+// in the language the app shows.
+func SettingsDevicesIssueFailed() string { return In(i18n.Locale()).SettingsDevicesIssueFailed() }
+
+// SettingsDevicesIssueFailed says "签发设备令牌失败"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesIssueFailed() string {
+	return Catalog.Format(msgs.locale, "settings_devicesIssueFailed", nil)
+}
+
+// SettingsDevicesRevokedToast says "已吊销设备「{name}」"
+// in the language the app shows.
+func SettingsDevicesRevokedToast(name any) string {
+	return In(i18n.Locale()).SettingsDevicesRevokedToast(name)
+}
+
+// SettingsDevicesRevokedToast says "已吊销设备「{name}」"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesRevokedToast(name any) string {
+	return Catalog.Format(msgs.locale, "settings_devicesRevokedToast", map[string]any{"name": name})
+}
+
+// SettingsDevicesRevokeFailed says "吊销设备失败"
+// in the language the app shows.
+func SettingsDevicesRevokeFailed() string { return In(i18n.Locale()).SettingsDevicesRevokeFailed() }
+
+// SettingsDevicesRevokeFailed says "吊销设备失败"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesRevokeFailed() string {
+	return Catalog.Format(msgs.locale, "settings_devicesRevokeFailed", nil)
+}
+
+// SettingsDevicesCopiedToast says "已复制{label}"
+// in the language the app shows.
+func SettingsDevicesCopiedToast(label any) string {
+	return In(i18n.Locale()).SettingsDevicesCopiedToast(label)
+}
+
+// SettingsDevicesCopiedToast says "已复制{label}"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesCopiedToast(label any) string {
+	return Catalog.Format(msgs.locale, "settings_devicesCopiedToast", map[string]any{"label": label})
+}
+
+// SettingsDevicesCopyFailedToast says "复制{label}失败"
+// in the language the app shows.
+func SettingsDevicesCopyFailedToast(label any) string {
+	return In(i18n.Locale()).SettingsDevicesCopyFailedToast(label)
+}
+
+// SettingsDevicesCopyFailedToast says "复制{label}失败"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesCopyFailedToast(label any) string {
+	return Catalog.Format(msgs.locale, "settings_devicesCopyFailedToast", map[string]any{"label": label})
+}
+
+// SettingsDevicesIssueTitle says "签发新设备令牌"
+// in the language the app shows.
+func SettingsDevicesIssueTitle() string { return In(i18n.Locale()).SettingsDevicesIssueTitle() }
+
+// SettingsDevicesIssueTitle says "签发新设备令牌"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesIssueTitle() string {
+	return Catalog.Format(msgs.locale, "settings_devicesIssueTitle", nil)
+}
+
+// SettingsDevicesGenerateQrTitle says "生成鸿蒙客户端配对二维码"
+// in the language the app shows.
+func SettingsDevicesGenerateQrTitle() string {
+	return In(i18n.Locale()).SettingsDevicesGenerateQrTitle()
+}
+
+// SettingsDevicesGenerateQrTitle says "生成鸿蒙客户端配对二维码"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesGenerateQrTitle() string {
+	return Catalog.Format(msgs.locale, "settings_devicesGenerateQrTitle", nil)
+}
+
+// SettingsDevicesNamePlaceholder says "例如：Mate 80 Pro Max"
+// in the language the app shows.
+func SettingsDevicesNamePlaceholder() string {
+	return In(i18n.Locale()).SettingsDevicesNamePlaceholder()
+}
+
+// SettingsDevicesNamePlaceholder says "例如：Mate 80 Pro Max"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "settings_devicesNamePlaceholder", nil)
+}
+
+// SettingsDevicesNameLabel says "设备名称"
+// in the language the app shows.
+func SettingsDevicesNameLabel() string { return In(i18n.Locale()).SettingsDevicesNameLabel() }
+
+// SettingsDevicesNameLabel says "设备名称"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesNameLabel() string {
+	return Catalog.Format(msgs.locale, "settings_devicesNameLabel", nil)
+}
+
+// SettingsDevicesIssuing says "签发中…"
+// in the language the app shows.
+func SettingsDevicesIssuing() string { return In(i18n.Locale()).SettingsDevicesIssuing() }
+
+// SettingsDevicesIssuing says "签发中…"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesIssuing() string {
+	return Catalog.Format(msgs.locale, "settings_devicesIssuing", nil)
+}
+
+// SettingsDevicesGenerateQr says "生成配对二维码"
+// in the language the app shows.
+func SettingsDevicesGenerateQr() string { return In(i18n.Locale()).SettingsDevicesGenerateQr() }
+
+// SettingsDevicesGenerateQr says "生成配对二维码"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesGenerateQr() string {
+	return Catalog.Format(msgs.locale, "settings_devicesGenerateQr", nil)
+}
+
+// SettingsDevicesIssuedFor says "已为「{name}」签发独立令牌"
+// in the language the app shows.
+func SettingsDevicesIssuedFor(name any) string {
+	return In(i18n.Locale()).SettingsDevicesIssuedFor(name)
+}
+
+// SettingsDevicesIssuedFor says "已为「{name}」签发独立令牌"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesIssuedFor(name any) string {
+	return Catalog.Format(msgs.locale, "settings_devicesIssuedFor", map[string]any{"name": name})
+}
+
+// SettingsDevicesTokenOnceHint says "令牌明文仅此次展示，关闭或刷新页面后无法再次查看；如丢失可直接吊销后重发。"
+// in the language the app shows.
+func SettingsDevicesTokenOnceHint() string { return In(i18n.Locale()).SettingsDevicesTokenOnceHint() }
+
+// SettingsDevicesTokenOnceHint says "令牌明文仅此次展示，关闭或刷新页面后无法再次查看；如丢失可直接吊销后重发。"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesTokenOnceHint() string {
+	return Catalog.Format(msgs.locale, "settings_devicesTokenOnceHint", nil)
+}
+
+// SettingsDevicesCollapse says "收起"
+// in the language the app shows.
+func SettingsDevicesCollapse() string { return In(i18n.Locale()).SettingsDevicesCollapse() }
+
+// SettingsDevicesCollapse says "收起"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesCollapse() string {
+	return Catalog.Format(msgs.locale, "settings_devicesCollapse", nil)
+}
+
+// SettingsDevicesQrAlt says "鸿蒙客户端配对二维码"
+// in the language the app shows.
+func SettingsDevicesQrAlt() string { return In(i18n.Locale()).SettingsDevicesQrAlt() }
+
+// SettingsDevicesQrAlt says "鸿蒙客户端配对二维码"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesQrAlt() string {
+	return Catalog.Format(msgs.locale, "settings_devicesQrAlt", nil)
+}
+
+// SettingsDevicesStep1 says "1. 鸿蒙 App 点「立即连接服务端 → 扫描连接二维码」直接扫码"
+// in the language the app shows.
+func SettingsDevicesStep1() string { return In(i18n.Locale()).SettingsDevicesStep1() }
+
+// SettingsDevicesStep1 says "1. 鸿蒙 App 点「立即连接服务端 → 扫描连接二维码」直接扫码"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesStep1() string {
+	return Catalog.Format(msgs.locale, "settings_devicesStep1", nil)
+}
+
+// SettingsDevicesStep2 says "2. 或在模拟器/无摄像头环境复制下方连接码或令牌手动粘贴："
+// in the language the app shows.
+func SettingsDevicesStep2() string { return In(i18n.Locale()).SettingsDevicesStep2() }
+
+// SettingsDevicesStep2 says "2. 或在模拟器/无摄像头环境复制下方连接码或令牌手动粘贴："
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesStep2() string {
+	return Catalog.Format(msgs.locale, "settings_devicesStep2", nil)
+}
+
+// SettingsDevicesPairingCodeLabel says "连接码"
+// in the language the app shows.
+func SettingsDevicesPairingCodeLabel() string {
+	return In(i18n.Locale()).SettingsDevicesPairingCodeLabel()
+}
+
+// SettingsDevicesPairingCodeLabel says "连接码"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesPairingCodeLabel() string {
+	return Catalog.Format(msgs.locale, "settings_devicesPairingCodeLabel", nil)
+}
+
+// SettingsDevicesCopyPairingCode says "复制配对连接码（guizhi://）"
+// in the language the app shows.
+func SettingsDevicesCopyPairingCode() string {
+	return In(i18n.Locale()).SettingsDevicesCopyPairingCode()
+}
+
+// SettingsDevicesCopyPairingCode says "复制配对连接码（guizhi://）"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesCopyPairingCode() string {
+	return Catalog.Format(msgs.locale, "settings_devicesCopyPairingCode", nil)
+}
+
+// SettingsDevicesTokenLabel says "设备令牌"
+// in the language the app shows.
+func SettingsDevicesTokenLabel() string { return In(i18n.Locale()).SettingsDevicesTokenLabel() }
+
+// SettingsDevicesTokenLabel says "设备令牌"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesTokenLabel() string {
+	return Catalog.Format(msgs.locale, "settings_devicesTokenLabel", nil)
+}
+
+// SettingsDevicesCopyToken says "复制设备令牌（gzt_…）"
+// in the language the app shows.
+func SettingsDevicesCopyToken() string { return In(i18n.Locale()).SettingsDevicesCopyToken() }
+
+// SettingsDevicesCopyToken says "复制设备令牌（gzt_…）"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesCopyToken() string {
+	return Catalog.Format(msgs.locale, "settings_devicesCopyToken", nil)
+}
+
+// SettingsDevicesAuthorizedTitle says "已授权设备（{count}）"
+// in the language the app shows.
+func SettingsDevicesAuthorizedTitle(count any) string {
+	return In(i18n.Locale()).SettingsDevicesAuthorizedTitle(count)
+}
+
+// SettingsDevicesAuthorizedTitle says "已授权设备（{count}）"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesAuthorizedTitle(count any) string {
+	return Catalog.Format(msgs.locale, "settings_devicesAuthorizedTitle", map[string]any{"count": count})
+}
+
+// SettingsDevicesRefreshAria says "刷新设备列表"
+// in the language the app shows.
+func SettingsDevicesRefreshAria() string { return In(i18n.Locale()).SettingsDevicesRefreshAria() }
+
+// SettingsDevicesRefreshAria says "刷新设备列表"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesRefreshAria() string {
+	return Catalog.Format(msgs.locale, "settings_devicesRefreshAria", nil)
+}
+
+// SettingsDevicesRefresh says "刷新"
+// in the language the app shows.
+func SettingsDevicesRefresh() string { return In(i18n.Locale()).SettingsDevicesRefresh() }
+
+// SettingsDevicesRefresh says "刷新"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesRefresh() string {
+	return Catalog.Format(msgs.locale, "settings_devicesRefresh", nil)
+}
+
+// SettingsDevicesLoadFailed says "读取设备列表失败：{error}"
+// in the language the app shows.
+func SettingsDevicesLoadFailed(error any) string {
+	return In(i18n.Locale()).SettingsDevicesLoadFailed(error)
+}
+
+// SettingsDevicesLoadFailed says "读取设备列表失败：{error}"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesLoadFailed(error any) string {
+	return Catalog.Format(msgs.locale, "settings_devicesLoadFailed", map[string]any{"error": error})
+}
+
+// SettingsDevicesLoading says "正在加载设备列表…"
+// in the language the app shows.
+func SettingsDevicesLoading() string { return In(i18n.Locale()).SettingsDevicesLoading() }
+
+// SettingsDevicesLoading says "正在加载设备列表…"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesLoading() string {
+	return Catalog.Format(msgs.locale, "settings_devicesLoading", nil)
+}
+
+// SettingsDevicesEmpty says "暂无已配对的移动设备，可在上方生成一个配对二维码。"
+// in the language the app shows.
+func SettingsDevicesEmpty() string { return In(i18n.Locale()).SettingsDevicesEmpty() }
+
+// SettingsDevicesEmpty says "暂无已配对的移动设备，可在上方生成一个配对二维码。"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesEmpty() string {
+	return Catalog.Format(msgs.locale, "settings_devicesEmpty", nil)
+}
+
+// SettingsDevicesMeta says "签发：{createdAt} · 最近使用：{lastUsedAt}"
+// in the language the app shows.
+func SettingsDevicesMeta(createdAt any, lastUsedAt any) string {
+	return In(i18n.Locale()).SettingsDevicesMeta(createdAt, lastUsedAt)
+}
+
+// SettingsDevicesMeta says "签发：{createdAt} · 最近使用：{lastUsedAt}"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesMeta(createdAt any, lastUsedAt any) string {
+	return Catalog.Format(msgs.locale, "settings_devicesMeta", map[string]any{"createdAt": createdAt, "lastUsedAt": lastUsedAt})
+}
+
+// SettingsDevicesRevoking says "吊销中…"
+// in the language the app shows.
+func SettingsDevicesRevoking() string { return In(i18n.Locale()).SettingsDevicesRevoking() }
+
+// SettingsDevicesRevoking says "吊销中…"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesRevoking() string {
+	return Catalog.Format(msgs.locale, "settings_devicesRevoking", nil)
+}
+
+// SettingsDevicesRevoke says "吊销"
+// in the language the app shows.
+func SettingsDevicesRevoke() string { return In(i18n.Locale()).SettingsDevicesRevoke() }
+
+// SettingsDevicesRevoke says "吊销"
+// in the language of msgs.
+func (msgs Messages) SettingsDevicesRevoke() string {
+	return Catalog.Format(msgs.locale, "settings_devicesRevoke", nil)
 }
 
 // SettingsMcpStatusTitle says "服务状态"

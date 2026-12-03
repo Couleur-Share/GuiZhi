@@ -1,3 +1,5 @@
+//go:build !server
+
 package main
 
 // 采集窗口池的长时间 / 大批量压测（默认跳过）。页面全部来自本地 httptest，不访问任何真实站点。

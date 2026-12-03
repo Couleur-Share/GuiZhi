@@ -1,1 +1,1 @@
-{ "name": "entry", "version": "0.7.0", "description": "归知手机收集", "main": "", "dependencies": {} }
+{ "name": "entry", "version": "2.0.0", "description": "归知 2.0 鸿蒙客户端", "main": "", "dependencies": {} }

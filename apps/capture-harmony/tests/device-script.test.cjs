@@ -37,28 +37,28 @@ test('targets 使用独立 hdc 端口 18710，不触碰默认端口', options, (
 });
 
 test('默认拒绝正式包与非法包名，护栏先于任何 hdc 调用', options, () => {
-  const production = run(['launch', '-Bundle', 'com.couleurapp.guizhi.capture']);
+  const production = run(['launch', '-Bundle', 'com.couleurapp.guizhi']);
   assert.equal(production.status, 2); assert.equal(production.calls.length, 0);
   assert.match(production.stderr, /拒绝操作正式包/);
   for (const bad of ['a;rm -rf', 'ab', 'com.x y.z', '1abc.def']) {
     const result = run(['launch', '-Bundle', bad]); assert.equal(result.status, 2, bad); assert.equal(result.calls.length, 0, bad);
   }
-  const forced = run(['launch', '-Bundle', 'com.couleurapp.guizhi.capture', '-Force']);
-  assert.equal(forced.status, 0); assert.ok(forced.commands.includes('shell aa start -a EntryAbility -b com.couleurapp.guizhi.capture'));
+  const forced = run(['launch', '-Bundle', 'com.couleurapp.guizhi', '-Force']);
+  assert.equal(forced.status, 0); assert.ok(forced.commands.includes('shell aa start -a EntryAbility -b com.couleurapp.guizhi'));
 });
 
 test('launch 默认启动开发包并带上设备标识；stop 强制停止开发包', options, () => {
   const launch = run(['launch']);
   assert.equal(launch.status, 0);
-  assert.deepEqual(launch.commands, ['list targets', 'shell aa start -a EntryAbility -b com.couleurapp.guizhi.capture.dev']);
+  assert.deepEqual(launch.commands, ['list targets', 'shell aa start -a EntryAbility -b com.couleurapp.guizhi.dev']);
   assert.deepEqual(launch.calls[1].argv.slice(0, 2), ['-t', 'TESTDEVICE']);
-  assert.ok(run(['stop']).commands.includes('shell aa force-stop com.couleurapp.guizhi.capture.dev'));
+  assert.ok(run(['stop']).commands.includes('shell aa force-stop com.couleurapp.guizhi.dev'));
 });
 
 test('launch 可指定 Ability（分享诊断页），名称先校验再调用 hdc', options, () => {
   const diag = run(['launch', '-Ability', 'ShareDiagAbility']);
   assert.equal(diag.status, 0);
-  assert.deepEqual(diag.commands, ['list targets', 'shell aa start -a ShareDiagAbility -b com.couleurapp.guizhi.capture.dev']);
+  assert.deepEqual(diag.commands, ['list targets', 'shell aa start -a ShareDiagAbility -b com.couleurapp.guizhi.dev']);
   for (const bad of ['a;rm -rf', 'A', '1Abc', 'Entry Ability', 'x'.repeat(65)]) {
     const result = run(['launch', '-Ability', bad]);
     assert.equal(result.status, 2, bad); assert.equal(result.calls.length, 0, bad);

@@ -51,7 +51,7 @@ function gfMul(x: number, y: number): number {
 }
 
 function rsGeneratorPoly(degree: number): Uint8Array {
-  let poly = new Uint8Array(degree);
+  const poly = new Uint8Array(degree);
   poly[degree - 1] = 1;
   let root = 1;
   for (let i = 0; i < degree; i++) {

@@ -913,6 +913,7 @@
   "settings_aiWorkbenchEndpointApiKey": "端点 API Key",
   "settings_captureSection": "采集",
   "settings_platformBrowserUnavailable": "归知内置登录窗口暂不可用",
+  "settings_platformServerClientCaptureHint": "服务端无内置浏览器，请在鸿蒙客户端使用「应用内抓取」采集",
   "settings_platformLoggedIn": "已登录 · {browser}",
   "@settings_platformLoggedIn": {
     "placeholders": {
@@ -1178,6 +1179,94 @@
   "settings_backupKindPreUpdate": "升级前",
   "settings_backupKindPreRestore": "恢复前",
   "settings_mcp": "MCP 接入",
+  "settings_devices": "移动设备",
+  "settings_devicesDesc": "为鸿蒙 NEXT 客户端签发独立设备访问令牌（gzt_…），扫码即可直连服务端并同步知识库与 Wiki；支持单设备随时吊销。",
+  "settings_devicesNeverUsed": "尚未使用",
+  "settings_devicesDefaultName": "我的鸿蒙手机",
+  "settings_devicesNameRequired": "请填写设备名称",
+  "settings_devicesIssuedToast": "已签发设备令牌，请扫码或复制连接码",
+  "settings_devicesIssueFailed": "签发设备令牌失败",
+  "settings_devicesRevokedToast": "已吊销设备「{name}」",
+  "@settings_devicesRevokedToast": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_devicesRevokeFailed": "吊销设备失败",
+  "settings_devicesCopiedToast": "已复制{label}",
+  "@settings_devicesCopiedToast": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_devicesCopyFailedToast": "复制{label}失败",
+  "@settings_devicesCopyFailedToast": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_devicesIssueTitle": "签发新设备令牌",
+  "settings_devicesGenerateQrTitle": "生成鸿蒙客户端配对二维码",
+  "settings_devicesNamePlaceholder": "例如：Mate 80 Pro Max",
+  "settings_devicesNameLabel": "设备名称",
+  "settings_devicesIssuing": "签发中…",
+  "settings_devicesGenerateQr": "生成配对二维码",
+  "settings_devicesIssuedFor": "已为「{name}」签发独立令牌",
+  "@settings_devicesIssuedFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_devicesTokenOnceHint": "令牌明文仅此次展示，关闭或刷新页面后无法再次查看；如丢失可直接吊销后重发。",
+  "settings_devicesCollapse": "收起",
+  "settings_devicesQrAlt": "鸿蒙客户端配对二维码",
+  "settings_devicesStep1": "1. 鸿蒙 App 点「立即连接服务端 → 扫描连接二维码」直接扫码",
+  "settings_devicesStep2": "2. 或在模拟器/无摄像头环境复制下方连接码或令牌手动粘贴：",
+  "settings_devicesPairingCodeLabel": "连接码",
+  "settings_devicesCopyPairingCode": "复制配对连接码（guizhi://）",
+  "settings_devicesTokenLabel": "设备令牌",
+  "settings_devicesCopyToken": "复制设备令牌（gzt_…）",
+  "settings_devicesAuthorizedTitle": "已授权设备（{count}）",
+  "@settings_devicesAuthorizedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_devicesRefreshAria": "刷新设备列表",
+  "settings_devicesRefresh": "刷新",
+  "settings_devicesLoadFailed": "读取设备列表失败：{error}",
+  "@settings_devicesLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_devicesLoading": "正在加载设备列表…",
+  "settings_devicesEmpty": "暂无已配对的移动设备，可在上方生成一个配对二维码。",
+  "settings_devicesMeta": "签发：{createdAt} · 最近使用：{lastUsedAt}",
+  "@settings_devicesMeta": {
+    "placeholders": {
+      "createdAt": {
+        "type": "Object"
+      },
+      "lastUsedAt": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_devicesRevoking": "吊销中…",
+  "settings_devicesRevoke": "吊销",
   "settings_mcpStatusTitle": "服务状态",
   "settings_mcpLoadFailed": "读取 MCP 接入信息失败。",
   "settings_mcpDesc": "接进 Cursor、Codex 等 AI 工具后，它们可以直接检索并读取你的知识库——不用先在归知里复制内容再粘过去。归知不需要开着；只提供检索与读取两个只读工具，不会修改或删除任何条目。",

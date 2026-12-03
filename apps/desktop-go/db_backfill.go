@@ -81,6 +81,80 @@ func (l *Library) backfillMissingWikiFts(ctx context.Context) (int, error) {
 	return len(rows.Values), nil
 }
 
+// shareBoilerplateNotesCleanedKey 一次性清洗完成标记（settings 表，值为 JSON 的 1）。
+const shareBoilerplateNotesCleanedKey = "shareBoilerplateNotesCleanedV1"
+
+// cleanupLegacyShareBoilerplateNotesOnce 一次性清洗存量采集条目里被平台分享口令污染的个人批注，返回改写条数。
+// 只处理 source_origin='capture'；完成标记与改写同事务写入，之后用户手写的任何内容都不会被再次清洗。
+// updated_at 至少比旧值大 1，保证增量同步（/api/sync/changes?since=...）能把清洗结果推给已同步的客户端。
+func (l *Library) cleanupLegacyShareBoilerplateNotesOnce(ctx context.Context) (int, error) {
+	if _, done := l.readRawSetting(ctx, shareBoilerplateNotesCleanedKey); done {
+		return 0, nil
+	}
+	l.writeMu.Lock()
+	defer l.writeMu.Unlock()
+	rows, err := l.db.Query(ctx, "SELECT id, title, content, user_note, updated_at FROM knowledge_items WHERE user_note != '' AND source_origin = 'capture'")
+	if err != nil {
+		return 0, err
+	}
+	type changed struct {
+		id, title, content, note string
+		prevUpdated              int64
+	}
+	var list []changed
+	var ids []string
+	for _, r := range rows.Values {
+		old := str(r[3])
+		cleaned := stripShareBoilerplateNote(old)
+		if cleaned == old {
+			continue
+		}
+		list = append(list, changed{id: str(r[0]), title: str(r[1]), content: str(r[2]), note: cleaned, prevUpdated: asInt(r[4])})
+		ids = append(ids, str(r[0]))
+	}
+	var stmts []sqlite.Statement
+	if len(list) > 0 {
+		tagsByItem, err := l.loadTagsFor(ctx, ids)
+		if err != nil {
+			return 0, err
+		}
+		now := nowMs()
+		for _, c := range list {
+			var names []string
+			for _, t := range tagsByItem[c.id] {
+				names = append(names, str(t["name"]))
+			}
+			next := max(now, c.prevUpdated+1)
+			stmts = append(stmts, sqlite.Statement{
+				SQL:  "UPDATE knowledge_items SET user_note = ?, updated_at = ? WHERE id = ?",
+				Args: []any{c.note, next, c.id},
+			})
+			fts, err := l.writeFtsStmts(ctx, c.id, c.title, c.note, c.content, names)
+			if err != nil {
+				return 0, err
+			}
+			stmts = append(stmts, fts...)
+		}
+	}
+	stmts = append(stmts, sqlite.Statement{
+		SQL:  "INSERT INTO settings (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = '1'",
+		Args: []any{shareBoilerplateNotesCleanedKey},
+	})
+	if _, err := l.db.Transaction(ctx, stmts); err != nil {
+		return 0, err
+	}
+	return len(list), nil
+}
+
+// cleanupLegacyShareBoilerplateNotes 启动时调用；失败只记日志（标记未写入，下次启动重试）。
+func (l *Library) cleanupLegacyShareBoilerplateNotes(ctx context.Context) {
+	if n, err := l.cleanupLegacyShareBoilerplateNotesOnce(ctx); err != nil {
+		logAppErrorf("db", "清洗存量分享口令批注", "%v", err)
+	} else if n > 0 {
+		log.Printf("[db] 已清洗 %d 条存量分享口令批注", n)
+	}
+}
+
 // backfillMissingFts 启动时调用；失败只记日志（索引缺失不影响数据本身，下次启动还会再补）。
 func (l *Library) backfillMissingFts(ctx context.Context) {
 	if n, err := l.backfillMissingKnowledgeFts(ctx); err != nil {

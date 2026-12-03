@@ -45,7 +45,7 @@ spike 只花不到一天，先证伪再投入。
 | 各来源的记录形态 | 「来源明细」 | 每个来源一段：`字段出现：content · title · description · uri · 缩略图` 是出现该字段的**记录条数**；`类型` 是各记录的 UTD；`现有逻辑会：…` 是用现在的 `pickShareText` 与 `parseCapture` 预测的处理结果（能不能整段当文字、忽略了几条、识别为链接还是文字、拆成几个条目）。文字加图片的混合会体现在“类型”与“忽略”里 |
 | 扩展是否独立进程 | 「扩展进程」 | `独立进程（扩展 pid … 主进程基线 pid …）` 或 `与主进程相同`；没有基线会提示先开一次报告页 |
 | 扩展内 Asset Store 与网络是否可用 | 「最近一次分享」与「主进程对照」 | 三项各为 正常 / 无数据 / 失败 / 跳过 / 未完成：Asset Store 读写（用自己的探测条目，不碰真实凭证）、读取真实配对凭证、访问中转（已配对时调用只读的 `GET /v1/session`，未配对时改测 `https://example.com/`）。与「主进程对照」逐项比较，就能判断差异是扩展环境造成的还是本来就有 |
-| 调试签名的包是否被列出 | 人工 | 与第一项相同：四个来源都不出现，才怀疑签名类型；先用 `hdc shell bm dump -n com.couleurapp.guizhi.capture.dev` 确认已安装包里确有 `ShareDiagExtAbility`（该命令未在本机验证） |
+| 调试签名的包是否被列出 | 人工 | 与第一项相同：四个来源都不出现，才怀疑签名类型；先用 `hdc shell bm dump -n com.couleurapp.guizhi.dev` 确认已安装包里确有 `ShareDiagExtAbility`（该命令未在本机验证） |
 
 ## 判据
 

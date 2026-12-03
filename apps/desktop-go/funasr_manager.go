@@ -381,8 +381,15 @@ const funasrBaseURL = "http://127.0.0.1:8620/v1"
 
 // upsertBuiltinTranscription 写入 / 更新内置服务商与模型条目，并把「语音转写」路由指向本地引擎。
 func upsertBuiltinTranscription(cfg *aiConfigFile, verifiedAt string) (providers, models []any, routes *omap) {
+	return upsertBuiltinTranscriptionAt(cfg, funasrBaseURL, true, verifiedAt)
+}
+
+// upsertBuiltinTranscriptionAt 是 upsertBuiltinTranscription 的通用形态：baseURL 可指向服务端 Sidecar。
+// forceRoute=true 时无条件把 audioText 指向本地引擎（桌面语义）；
+// false（服务端启动同步）时保留用户已选且仍存在的 audioText，仅在未配置或指向不存在的模型时才接上。
+func upsertBuiltinTranscriptionAt(cfg *aiConfigFile, baseURL string, forceRoute bool, verifiedAt string) (providers, models []any, routes *omap) {
 	provider := newOmap().set("id", funasrProviderID).set("name", "本地转写引擎").set("provider", "custom").
-		set("apiProtocol", "openai").set("apiKey", "local").set("apiUrl", funasrBaseURL).set("lastVerifiedAt", verifiedAt)
+		set("apiProtocol", "openai").set("apiKey", "local").set("apiUrl", baseURL).set("lastVerifiedAt", verifiedAt)
 	isDefault := false
 	existing := false
 	for _, m := range cfg.Models {
@@ -392,7 +399,7 @@ func upsertBuiltinTranscription(cfg *aiConfigFile, verifiedAt string) (providers
 		}
 	}
 	model := newOmap().set("id", funasrModelID).set("name", "SenseVoiceSmall（本地）").set("providerId", funasrProviderID).
-		set("provider", "custom").set("apiProtocol", "openai").set("apiKey", "local").set("apiUrl", funasrBaseURL).
+		set("provider", "custom").set("apiProtocol", "openai").set("apiKey", "local").set("apiUrl", baseURL).
 		set("model", funasrModelName).set("isDefault", isDefault).set("lastVerifiedAt", verifiedAt).
 		set("capabilities", newOmap().set("chat", false).set("audioTranscription", true))
 
@@ -424,7 +431,22 @@ func upsertBuiltinTranscription(cfg *aiConfigFile, verifiedAt string) (providers
 			routes.set(k, cfg.Routes.vals[k])
 		}
 	}
-	routes.set("audioText", funasrModelID)
+	if forceRoute {
+		routes.set("audioText", funasrModelID)
+		return providers, models, routes
+	}
+	keep := false
+	if cur, _ := routes.vals["audioText"].(string); cur != "" {
+		for _, m := range models {
+			if mm, ok := m.(*omap); ok && mm.vals["id"] == cur {
+				keep = true
+				break
+			}
+		}
+	}
+	if !keep {
+		routes.set("audioText", funasrModelID)
+	}
 	return providers, models, routes
 }
 
@@ -453,6 +475,8 @@ func removeBuiltinTranscription(cfg *aiConfigFile) (providers, models []any, rou
 }
 
 func (l *Library) writeBuiltinTranscription(remove bool) error {
+	l.aiConfigMu.Lock()
+	defer l.aiConfigMu.Unlock()
 	cfg, err := l.readAIConfig()
 	if err != nil {
 		return err

@@ -201,10 +201,39 @@ func (s *HTTPServer) syncWiki(r *http.Request, c syncCursor) (map[string]any, er
 		return nil, err
 	}
 	page, hasMore, nextSince, nextAfter := syncPage(rows.Values, c.limit, 9, 0, c.since, c.after)
+	sources, err := s.syncWikiSources(r, page)
+	if err != nil {
+		return nil, err
+	}
 	pages := make([]map[string]any, 0, len(page))
 	for _, v := range page {
+		ids := sources[str(v[0])]
+		if ids == nil {
+			ids = []string{} // 序列化为 [] 而非 null
+		}
 		pages = append(pages, map[string]any{"id": v[0], "title": v[1], "kind": v[2], "summary": v[3], "body": v[4], "aliasesJson": v[5],
-			"generatedAt": v[6], "manualEditedAt": v[7], "createdAt": v[8], "updatedAt": v[9]})
+			"generatedAt": v[6], "manualEditedAt": v[7], "createdAt": v[8], "updatedAt": v[9], "sourceItemIds": ids})
 	}
 	return map[string]any{"wikiPages": pages, "hasMore": hasMore, "nextSince": nextSince, "nextAfter": nextAfter}, nil
+}
+
+// syncWikiSources 批量取一页词条的来源条目 ID（wiki_page_sources），供客户端按来源合集筛选与回溯原条目。
+func (s *HTTPServer) syncWikiSources(r *http.Request, page [][]any) (map[string][]string, error) {
+	out := map[string][]string{}
+	if len(page) == 0 {
+		return out, nil
+	}
+	marks, args := make([]string, len(page)), make([]any, len(page))
+	for i, v := range page {
+		marks[i], args[i] = "?", v[0]
+	}
+	rows, err := s.opts.Lib.rdb().Query(r.Context(),
+		"SELECT page_id, item_id FROM wiki_page_sources WHERE page_id IN ("+strings.Join(marks, ",")+") ORDER BY created_at DESC, item_id ASC", args...)
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range rows.Values {
+		out[str(v[0])] = append(out[str(v[0])], str(v[1]))
+	}
+	return out, nil
 }

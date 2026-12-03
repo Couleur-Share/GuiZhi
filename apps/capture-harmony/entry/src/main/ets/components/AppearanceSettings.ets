@@ -1,7 +1,7 @@
 import { AppPreferences } from '../services/AppPreferences';
 import { ThemePalette } from '../services/ThemePalette';
 import { animationSpeedLabel, pressFeedback, revealTransition } from '../services/InterfaceMotion';
-import { materialAvailable, materialLabel } from '../services/ImmersiveAppearance';
+import { materialAvailable, materialLabel, materialLevelLabel } from '../services/ImmersiveAppearance';
 import { ThemeColorPicker } from './ThemeColorPicker';
 import { SettingChoiceRow, SettingSwitchRow } from './SettingsRows';
 
@@ -37,7 +37,7 @@ export struct AppearanceSettings {
             { value: '深色', action: () => this.onChange('theme', 'dark') }
           ] })
         this.Separator()
-        SettingChoiceRow({ title: '动画速度', icon: $r('sys.symbol.livephoto'), settings: this.settings,
+        SettingChoiceRow({ title: '动画速度', icon: $r('sys.symbol.gauge_with_dots_needle_33percent'), settings: this.settings,
           value: this.settings.reduceMotion ? '已减少动效' : animationSpeedLabel(this.settings.animationSpeed),
           interactive: !this.busy && !this.settings.reduceMotion, items: [
             { value: '轻快', action: () => this.onChange('speed', 'fast') },
@@ -71,8 +71,9 @@ export struct AppearanceSettings {
         SettingSwitchRow({ title: '按压反馈', icon: $r('sys.symbol.hand_draw'), value: this.settings.lightFeedback,
           settings: this.settings, interactive: !this.busy, onChange: (checked: boolean) => this.onChange('light', `${checked}`) })
       }.width('100%').backgroundColor($r('app.color.surface')).borderRadius(20).transition(revealTransition(this.settings, 2))
-      this.Caption(materialAvailable() ? '光感用于底栏、菜单和弹层。按压反馈同时控制按钮形变与发送成功时的触感，效果随系统与设备调整。' :
-        '当前设备使用普通系统材质。按压反馈仍可控制按钮形变与发送成功时的触感。')
+      this.Caption(materialAvailable()
+        ? `${materialLevelLabel() ? `当前设备档位：${materialLevelLabel()}。` : ''}光感用于底栏、菜单、悬浮条和弹层。按压反馈同时控制按钮形变与触感，效果随系统与设备调整。`
+        : '当前设备使用普通系统材质。按压反馈仍可控制按钮形变与轻触感。')
       Text('单手操作').fontSize(13).fontColor($r('app.color.text_secondary')).width('100%').padding({ left: 8, top: 8 })
       Column() {
         SettingSwitchRow({ title: '智感握姿', icon: $r('sys.symbol.hand_draw'), value: this.settings.handedness,

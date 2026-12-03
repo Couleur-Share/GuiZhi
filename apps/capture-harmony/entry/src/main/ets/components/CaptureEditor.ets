@@ -6,6 +6,7 @@ import { CaptureMode } from '../core/Protocol';
 import { CaptureHint, HintTone, captureHint } from '../core/CaptureHint';
 import { parseCapture } from '../core/CaptureParser';
 import { EDITOR_MAX_CHARS, pasteInto, PasteOutcome } from '../core/EditorPaste';
+import { detectHighRiskRoute, splitMixedInput } from '../v2/ClientCaptureRouter';
 
 const INPUT_ID: string = 'capture-editor-input';
 // 半模态面板过渡期间焦点可能被容器抢走：defaultFocus 之外，过渡结束后再请求一次。
@@ -22,15 +23,20 @@ export struct CaptureEditor {
   @Prop error: string = '';
   // 已连接且已配对：主按钮为“发送”、次按钮为“存草稿”；否则只有“保存”。
   @Prop canSend: boolean = false;
+  @Prop safeBottomVp: number = 0;
   // 识别提示：由当前输入与模式推导（见 core/CaptureHint）。
   @State hint: CaptureHint = new CaptureHint();
   // 粘贴未成功的原因；输入内容再次变化后清除。
   @State pasteMessage: string = '';
+  @State highRiskUrl: string = '';
+  @State highRiskLabel: string = '';
+  @State highRiskNote: string = '';
   private focusTimer: number = -1;
   onEdit: () => void = () => {};
   onSave: () => void = () => {};
   onSend: () => void = () => {};
   onSplit: () => void = () => {};
+  onClientCapture: (url: string, userNote: string) => void = () => {};
   onClose: () => void = () => {};
 
   aboutToAppear(): void {
@@ -44,6 +50,24 @@ export struct CaptureEditor {
 
   private refreshHint(): void {
     this.hint = captureHint(parseCapture(this.input, this.mode), this.mode);
+    let foundUrl = '';
+    let foundLabel = '';
+    let foundNote = '';
+    if (this.mode !== 'text' && this.input.trim()) {
+      const split = splitMixedInput(this.input, this.mode);
+      for (let i = 0; i < split.urls.length; i++) {
+        const route = detectHighRiskRoute(split.urls[i]);
+        if (route.highRisk) {
+          foundUrl = split.urls[i];
+          foundLabel = route.label;
+          foundNote = split.userNote;
+          break;
+        }
+      }
+    }
+    this.highRiskUrl = foundUrl;
+    this.highRiskLabel = foundLabel;
+    this.highRiskNote = foundNote;
   }
 
   private chooseMode(mode: CaptureMode): void {
@@ -125,6 +149,13 @@ export struct CaptureEditor {
           this.HintAction(`按 20 条拆分保存（${this.hint.splitParts} 条草稿）`, this.onSplit)
         }.width('100%')
       }
+      if (this.canSend && this.highRiskUrl !== '') {
+        Row({ space: 8 }) {
+          this.HintAction(`用应用内登录态抓取（${this.highRiskLabel}）`, () => {
+            this.onClientCapture(this.highRiskUrl, this.highRiskNote);
+          })
+        }.width('100%')
+      }
     }.width('100%')
   }
 
@@ -162,9 +193,9 @@ export struct CaptureEditor {
         }.width(44).height(44).backgroundColor($r('app.color.surface_muted'))
           .enabled(!this.busy).clickEffect(pressFeedback(this.settings)).accessibilityText('收起，保留未完成输入').onClick(this.onClose)
         Text('记录内容').fontSize(20).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary')).layoutWeight(1)
-        PasteButton({ icon: PasteIconStyle.LINES, text: PasteDescription.PASTE, buttonType: ButtonType.Capsule })
-          .height(44).padding({ left: 16, right: 16 }).fontSize(14)
-          .backgroundColor(this.palette.soft).fontColor(this.palette.accent).iconColor(this.palette.accent)
+        PasteButton({ text: PasteDescription.PASTE, buttonType: ButtonType.Capsule })
+          .height(40).padding({ left: 18, right: 18 }).fontSize(14).fontWeight(FontWeight.Medium)
+          .backgroundColor(this.palette.soft).fontColor(this.palette.accent)
           .onClick((event: ClickEvent, result: PasteButtonOnClickResult) => { this.pasteFromClipboard(result); })
       }.width('100%')
       Row({ space: 4 }) {
@@ -193,6 +224,6 @@ export struct CaptureEditor {
         if (this.settings.showCount) { Text(`${this.input.length} 字`).fontSize(12).fontColor($r('app.color.text_tertiary')) }
       }.width('100%')
       this.Actions()
-    }.padding({ left: 20, right: 20, top: 8, bottom: 24 }).width('100%').height('100%')
+    }.padding({ left: 20, right: 20, top: 8, bottom: 20 + this.safeBottomVp }).width('100%').height('100%')
   }
 }

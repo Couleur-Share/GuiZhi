@@ -2,8 +2,9 @@ import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { THEME_COLOR_IDS } from './ThemePalette';
 import { CaptureMode } from '../core/Protocol';
+import { PreferenceSnapshot } from '../v2/SettingsSummary';
 
-export class AppPreferences {
+export class AppPreferences implements PreferenceSnapshot {
   theme: string = 'system';
   themeColor: string = 'blue';
   material: string = 'system';
@@ -23,6 +24,24 @@ export class AppPreferences {
 // 存储值沿用 3 / 6，已保存的设置无需迁移；换算只在这里，界面各处共用。
 export function previewLineCount(value: AppPreferences): number {
   return value.previewLines === 6 ? 3 : 1;
+}
+
+// 显式按字段克隆偏好实例，避免 JSON 序列化深拷贝（丢失原型且触发 @performance/bad-deep-clone-check）。
+export function clonePreferences(source: AppPreferences): AppPreferences {
+  const next = new AppPreferences();
+  next.theme = source.theme;
+  next.themeColor = source.themeColor;
+  next.material = source.material;
+  next.tabStyle = source.tabStyle;
+  next.lightFeedback = source.lightFeedback;
+  next.handedness = source.handedness;
+  next.reduceMotion = source.reduceMotion;
+  next.animationSpeed = source.animationSpeed;
+  next.defaultMode = source.defaultMode;
+  next.previewLines = source.previewLines;
+  next.showCount = source.showCount;
+  next.autoSendShare = source.autoSendShare;
+  return next;
 }
 
 export class AppPreferencesStore {

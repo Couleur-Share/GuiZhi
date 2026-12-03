@@ -23,6 +23,9 @@ export function PlatformAccountRows() {
   const [statuses, setStatuses] = useState<PlatformSessionStatus[]>([]);
   const [active, setActive] = useState<PlatformCapturePlatform | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const isWebMode =
+    typeof window !== "undefined" &&
+    Boolean((window as { __GUIZHI_WEB_MODE__?: boolean }).__GUIZHI_WEB_MODE__);
   const platformName = (platform: PlatformCapturePlatform) =>
     t(NAMES[platform].labelKey, NAMES[platform].fallback);
 
@@ -101,7 +104,12 @@ export function PlatformAccountRows() {
         const status = statuses.find((entry) => entry.platform === platform);
         const busy = active === platform || status?.busy;
         const description = !status?.available
-          ? t("settings.platformBrowserUnavailable", "归知内置登录窗口暂不可用")
+          ? isWebMode
+            ? t(
+                "settings.platformServerClientCaptureHint",
+                "服务端无内置浏览器，请在鸿蒙客户端使用「应用内抓取」采集",
+              )
+            : t("settings.platformBrowserUnavailable", "归知内置登录窗口暂不可用")
           : status.loggedIn
             ? platform === "linuxdo"
               ? t(
@@ -173,36 +181,41 @@ export function PlatformAccountRows() {
         );
       })}
 
-      <SettingItem
-        label={t("settings.platformClearData", "清除全部平台登录数据")}
-        description={t(
-          "settings.platformClearDataDesc",
-          "只删除归知内置登录会话，不影响知识库或日常浏览器",
-        )}
-      >
-        <button
-          type="button"
-          onClick={() => setConfirmClear(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-destructive/50 px-3 text-xs font-medium text-destructive hover:bg-destructive/10"
-        >
-          <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          {t("common.clear", "清除")}
-        </button>
-      </SettingItem>
+      {/* 服务端没有登录会话：清除只会触发 403，Web 端不渲染该行与确认弹窗 */}
+      {isWebMode ? null : (
+        <>
+          <SettingItem
+            label={t("settings.platformClearData", "清除全部平台登录数据")}
+            description={t(
+              "settings.platformClearDataDesc",
+              "只删除归知内置登录会话，不影响知识库或日常浏览器",
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-destructive/50 px-3 text-xs font-medium text-destructive hover:bg-destructive/10"
+            >
+              <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("common.clear", "清除")}
+            </button>
+          </SettingItem>
 
-      <ConfirmDialog
-        isOpen={confirmClear}
-        onClose={() => setConfirmClear(false)}
-        onConfirm={() => void clearAllPlatformData()}
-        title={t("settings.platformClearData", "清除全部平台登录数据")}
-        message={t(
-          "settings.platformClearConfirm",
-          "将删除小红书与抖音在归知内置登录窗口中的登录信息。此操作不可恢复，但不会影响归知数据库和你的日常浏览器。",
-        )}
-        confirmText={t("common.clear", "清除")}
-        cancelText={t("common.cancel", "取消")}
-        variant="destructive"
-      />
+          <ConfirmDialog
+            isOpen={confirmClear}
+            onClose={() => setConfirmClear(false)}
+            onConfirm={() => void clearAllPlatformData()}
+            title={t("settings.platformClearData", "清除全部平台登录数据")}
+            message={t(
+              "settings.platformClearConfirm",
+              "将删除小红书与抖音在归知内置登录窗口中的登录信息。此操作不可恢复，但不会影响归知数据库和你的日常浏览器。",
+            )}
+            confirmText={t("common.clear", "清除")}
+            cancelText={t("common.cancel", "取消")}
+            variant="destructive"
+          />
+        </>
+      )}
     </>
   );
 }

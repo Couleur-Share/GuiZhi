@@ -4,7 +4,7 @@
     "mainElement": "EntryAbility", "deviceTypes": ["phone"],
     "deliveryWithInstall": true, "installationFree": false,
     "pages": "$profile:main_pages",
-    "metadata": [{ "name": "ohos.arkui.UIMaterial.state", "value": "default" }],
+    "metadata": [{ "name": "ohos.arkui.UIMaterial.state", "value": "enable" }],
     "requestPermissions": [
       { "name": "ohos.permission.INTERNET" }, { "name": "ohos.permission.DETECT_GESTURE" },
       { "name": "ohos.permission.VIBRATE" }

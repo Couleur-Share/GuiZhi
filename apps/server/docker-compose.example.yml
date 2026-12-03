@@ -8,12 +8,13 @@
 
 services:
   guizhi-server:
-    build:
-      context: ../..
-      dockerfile: apps/server/Dockerfile
-      args:
-        VERSION: "2.0.0"
-    image: guizhi-server:local
+    image: ghcr.io/couleur-share/guizhi-server:latest
+    # 如需本地从源码自行构建，取消下面 build 段注释并执行 docker compose build：
+    # build:
+    #   context: ../..
+    #   dockerfile: apps/server/Dockerfile
+    #   args:
+    #     VERSION: "2.0.0"
     restart: unless-stopped
     env_file: .env
     environment:
@@ -21,12 +22,17 @@ services:
       GUIZHI_BACKUP_INTERVAL: "24h"   # 0 关闭定时备份
       GUIZHI_BACKUP_KEEP: "14"
       GUIZHI_BACKUP_DIR: "/data/server-backups"
+      # 可选：接入下方 guizhi-asr 本地转写 Sidecar（SenseVoice）。启用后启动时自动登记「本地转写引擎」，
+      # 且仅在「语音转写」路由未配置时才自动接上，不覆盖你在设置里选的云端转写模型。
+      # GUIZHI_LOCAL_ASR_URL: "http://guizhi-asr:8620/v1"
     ports:
       - "127.0.0.1:8790:8790"
     volumes:
       - guizhi-data:/data
-      # - ./web-dist:/app/web:ro                              # Web 端构建产物（pnpm 构建后的 dist 目录）
-      # - ./reading_libraries.json:/app/reading_libraries.json:ro  # AI 阅读页渲染组件库（pnpm --filter @guizhi/desktop-go gen 生成）
+      # 镜像已默认内置 /app/web（Web 端）与 /app/reading_libraries.json（AI 阅读页组件库），无需手工挂载。
+      # 仅在本地覆盖前端产物时再挂载：
+      # - ./web-dist:/app/web:ro
+      # - ./reading_libraries.json:/app/reading_libraries.json:ro
     read_only: true
     tmpfs:
       - /tmp
@@ -43,5 +49,32 @@ services:
       retries: 3
       start_period: 20s
 
+  # ── 可选：本地语音转写 Sidecar（SenseVoice，纯 CPU，独立容器）──────────────────────────
+  # guizhi-server 镜像本身不含 Python / ffmpeg；音视频转写由本容器完成（镜像内自带 ffmpeg，会先转 16kHz 单声道 WAV）。
+  # 默认不启动（profiles）；启用步骤：
+  #   1. 在仓库根目录构建镜像：docker build -f apps/server/asr/Dockerfile -t guizhi-asr:local .
+  #   2. 取消上方 guizhi-server 的 GUIZHI_LOCAL_ASR_URL 注释
+  #   3. docker compose --profile asr up -d
+  # 首次转写会联网下载模型到 guizhi-asr-models 卷（约 1GB）；也可先预热：
+  #   docker compose --profile asr run --rm guizhi-asr --preload --preload-spk
+  # 不发布宿主机端口：只在 compose 内部网络里被 guizhi-server 访问，无鉴权，切勿暴露到公网。
+  guizhi-asr:
+    profiles: ["asr"]
+    image: guizhi-asr:local
+    restart: unless-stopped
+    user: "65532:65532"
+    volumes:
+      - guizhi-asr-models:/models
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m   # Python / ffmpeg 运行时锁与缓冲；音视频大文件临时落入 /models/tmp 磁盘目录
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    pids_limit: 256
+
 volumes:
   guizhi-data:
+  guizhi-asr-models:

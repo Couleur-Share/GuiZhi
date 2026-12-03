@@ -102,9 +102,9 @@ test('M3: ServerClient.ask 调用 POST /api/ask 并透传 Bearer 鉴权', async 
 
 test('M3 打磨: parseInlineRuns 与 parseRichBlocks 消除原始 Markdown 符号并高亮加粗/代码/引用', () => {
   const blocks = askModel.parseRichBlocks(
-    '## 核心结论\n1. **需求**：为 `Hermes` 增加长期记忆 [1]\n- 普通要点\n\n纯段落说明 [2]'
+    '## 核心结论\n1. **需求**：为 `Hermes` 增加长期记忆 [1]\n- 普通要点\n> 引用一段原话 [3]\n```ts\nconst x = 1;\n```\n\n纯段落说明 [2]'
   );
-  assert.equal(blocks.length, 4);
+  assert.equal(blocks.length, 6);
   assert.equal(blocks[0].kind, 'heading');
   assert.equal(blocks[0].runs[0].text, '核心结论');
   assert.equal(blocks[1].kind, 'bullet');
@@ -115,7 +115,13 @@ test('M3 打磨: parseInlineRuns 与 parseRichBlocks 消除原始 Markdown 符�
   assert.equal(blocks[1].runs[2].text, 'Hermes');
   assert.equal(blocks[1].runs[4].text, '[1]');
   assert.equal(blocks[2].prefix, '• ');
-  assert.equal(blocks[3].kind, 'paragraph');
+  assert.equal(blocks[3].kind, 'quote');
+  assert.equal(blocks[3].runs[0].text, '引用一段原话 ');
+  assert.equal(blocks[3].runs[1].kind, 'cite');
+  assert.equal(blocks[4].kind, 'codeblock');
+  assert.equal(blocks[4].prefix, 'ts');
+  assert.equal(blocks[4].text, 'const x = 1;');
+  assert.equal(blocks[5].kind, 'paragraph');
   assert.equal(askModel.importStatusLabel('processing', 'extract'), '处理中 · extract');
   assert.equal(askModel.importStatusLabel('failed'), '采集失败');
 });
@@ -127,6 +133,9 @@ test('M3 打磨: ReaderHtml 支持 system 自动深色模式、Wiki 词条胶囊
   });
   const opts = new reader.ReaderThemeOptions();
   opts.themeMode = 'system';
+  opts.accentHex = '#7043B5';
+  opts.darkAccentHex = '#D0B5FA';
+  opts.safeBottomVp = 32;
   opts.serverOrigin = 'https://guizhi.couleurapp.com';
   const html = reader.renderItemReaderHtml(
     { id: '1', title: '测试', content: '正文参见 [[精酿啤酒]]', summary: '', transcript: '', userNote: '', sourceOrigin: 'manual', tagIds: [] },
@@ -135,13 +144,24 @@ test('M3 打磨: ReaderHtml 支持 system 自动深色模式、Wiki 词条胶囊
     opts
   );
   assert.match(html, /name="color-scheme" content="light dark"/);
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /padding: 14px 16px 76px;/);
+  assert.match(html, /--gz-accent: #7043B5;/);
+  assert.match(html, /--gz-accent: #D0B5FA;/);
   assert.match(html, /@media \(prefers-color-scheme: dark\)/);
-  assert.match(html, /class="gz-wikilink">精酿啤酒<\/span>/);
+  assert.match(html, /class="gz-wikilink" href="https:\/\/guizhi\.local\/__wiki__\/%E7%B2%BE%E9%85%BF%E5%95%A4%E9%85%92">精酿啤酒<\/a>/);
+  assert.equal(reader.extractWikiLinkTarget('https://guizhi.local/__wiki__/%E7%B2%BE%E9%85%BF%E5%95%A4%E9%85%92'), '精酿啤酒');
+  assert.equal(reader.extractWikiLinkTarget('https://example.com/other'), '');
   const themed = reader.prepareThemedReadingHtml(
     '<img src="local-image://diagram_1.png">',
     'https://guizhi.couleurapp.com/'
   );
   assert.equal(themed, '<img src="https://guizhi.couleurapp.com/api/media/images/diagram_1.png">');
+  // 清除凭证后 serverOrigin 为空时，回退到 https://guizhi.local 以命中本机 MediaCacheStore
+  assert.equal(
+    reader.prepareThemedReadingHtml('<img src="local-image://diagram_1.png">', ''),
+    '<img src="https://guizhi.local/api/media/images/diagram_1.png">'
+  );
 
   // v3 AI 阅读页：从 page.design.html / css / assets 组装静态无脚本安全 HTML
   const v3Res = new askModel.ThemedReadingResponse();

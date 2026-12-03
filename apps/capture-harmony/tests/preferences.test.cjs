@@ -62,10 +62,12 @@ test('预览行数：已存储的 3 / 6 分别对应紧凑列表的 1 / 3 行，
   value.previewLines = 99; assert.equal(previewLineCount(value), 1);
 });
 
-function materialRuntime(device, supported = true) {
+function materialRuntime(device, supported = true, level = 0) {
   const empty = { disabled: true };
   const kit = supported === 'missing' ? new Proxy({}, { get() { throw Error('old OS API accessed'); } }) : {
     isImmersiveMaterialSupported: () => supported,
+    getGlobalMaterialLevel: () => level,
+    MaterialLevel: { EXQUISITE: 0, GENTLE: 1, SMOOTH: 2 },
     Material: { empty }, ImmersiveStyle: { ULTRA_THIN: 0, THIN: 1, REGULAR: 2, THICK: 3, ULTRA_THICK: 4 },
     ImmersiveMaterial: class { constructor(options) { this.options = options; } }
   };
@@ -133,7 +135,7 @@ test('官方五档名称与底栏、弹层参数一致，新增档位可持久�
   }
   const settings = new AppPreferences(); let floating;
   new ui.CaptureTabsAppearance(false, settings).applyNormalAttribute({ barBackgroundColor() {}, barFloatingStyle(v) { floating = v; } });
-  assert.equal(floating.systemMaterial.options.style, 1); assert.equal(ui.panelMaterial(settings).options.style, 3);
+  assert.equal(floating.systemMaterial.options.style, 2, '自动档悬浮胶囊用 REGULAR 防列表文字透出'); assert.equal(ui.panelMaterial(settings).options.style, 3);
 });
 
 test('减少动效关闭形变但保留用户光效选择，恢复后不丢偏好', () => {
@@ -334,4 +336,115 @@ test('分享后自动发送的非布尔值视为损坏，拒绝加载且不覆�
     await assert.rejects(new AppPreferencesStore(memory.port).load(), undefined, String(invalid));
     assert.equal(memory.disk(), raw); assert.equal(memory.flushes(), 0);
   }
+});
+
+test('API 26.0.0 沉浸底栏透明无底罩、避让底部小白条，硬件材质档位与悬浮条材质正确解析', () => {
+  const ui = materialRuntime({ apiAvailable: () => true }, true, 0);
+  const settings = new AppPreferences();
+  let floating;
+  const tabs = { barBackgroundColor() {}, barFloatingStyle(v) { floating = v; } };
+  new ui.CaptureTabsAppearance(false, settings, 32).applyNormalAttribute(tabs);
+  assert.equal(floating.barBottomMargin, 32);
+  assert.equal(floating.maskColor, 'app.color.page_background', '悬浮胶囊底部遮罩用页面底色，滚入的文字渐隐');
+  assert.equal(floating.maskHeight, 32 + 92, '遮罩高度 = 胶囊底边距 + 胶囊与手势区余量');
+
+  assert.equal(ui.materialLevelLabel(), '精致光感');
+  assert.equal(materialRuntime({ apiAvailable: () => true }, true, 1).materialLevelLabel(), '柔和光感');
+  assert.equal(materialRuntime({ apiAvailable: () => true }, true, 2).materialLevelLabel(), '流畅材质');
+  assert.equal(materialRuntime({ apiAvailable: () => true }, false).materialLevelLabel(), '');
+
+  assert.ok(ui.floatingBarMaterial(settings));
+  settings.material = 'off';
+  assert.equal(ui.floatingBarMaterial(settings), undefined);
+
+  for (const id of palettes.THEME_COLOR_IDS) {
+    const p = palettes.themePalette(id);
+    assert.match(p.lightHex, /^#[0-9A-Fa-f]{6}$/);
+    assert.match(p.darkHex, /^#[0-9A-Fa-f]{6}$/);
+  }
+});
+
+test('clonePreferences 保留全部偏好字段且返回独立实例，修改副本不影响原对象', () => {
+  const { clonePreferences } = preferences;
+  const src = new AppPreferences();
+  src.theme = 'dark';
+  src.themeColor = 'rose';
+  src.material = 'thick';
+  src.tabStyle = 'standard';
+  src.lightFeedback = false;
+  src.handedness = false;
+  src.reduceMotion = true;
+  src.animationSpeed = 'fast';
+  src.defaultMode = 'urls';
+  src.previewLines = 6;
+  src.showCount = false;
+  src.autoSendShare = true;
+
+  const copy = clonePreferences(src);
+  assert.ok(copy instanceof AppPreferences);
+  assert.notEqual(copy, src);
+  assert.equal(JSON.stringify(copy), JSON.stringify(src));
+  copy.theme = 'light';
+  copy.autoSendShare = false;
+  assert.equal(src.theme, 'dark');
+  assert.equal(src.autoSendShare, true);
+});
+
+test('WindowAppearance 启用 API 26 三键导航避让、合并四方向避让区并监听 windowSizeChange 成对注销', async () => {
+  const storage = new Map();
+  const listeners = new Map();
+  let floatNavEnabled = false;
+  const rect = (left = 0, top = 0, width = 0, height = 0) => ({ left, top, width, height });
+  const emptyArea = () => ({ visible: true, leftRect: rect(), topRect: rect(), rightRect: rect(), bottomRect: rect() });
+  const areas = {
+    0: { ...emptyArea(), topRect: rect(0, 0, 1280, 120) },
+    1: { ...emptyArea(), topRect: rect(580, 24, 120, 84), leftRect: rect(12, 600, 60, 120) },
+    3: { ...emptyArea(), bottomRect: rect(0, 2740, 1280, 92) },
+    4: { ...emptyArea(), bottomRect: rect(0, 2740, 1280, 92) },
+    5: { ...emptyArea(), rightRect: rect(1160, 0, 120, 2832), bottomRect: rect(0, 2700, 1280, 132) }
+  };
+  let winSize = { width: 1280, height: 2832 };
+  const fakeWindow = {
+    setWindowLayoutFullScreen: async () => {},
+    setFloatNavigationAvoidAreaEnabled: async (enabled) => { floatNavEnabled = enabled; },
+    getWindowProperties: () => ({ windowRect: { left: 0, top: 0, width: winSize.width, height: winSize.height } }),
+    getWindowAvoidArea: (type) => areas[type] || emptyArea(),
+    setWindowBackgroundColor: () => {},
+    setWindowSystemBarProperties: async () => {},
+    on: (ev, cb) => { listeners.set(ev, cb); },
+    off: (ev, cb) => { if (listeners.get(ev) === cb) listeners.delete(ev); }
+  };
+  const mod = load('WindowAppearance.ets', {
+    '@kit.ArkUI': {
+      window: {
+        AvoidAreaType: { TYPE_SYSTEM: 0, TYPE_CUTOUT: 1, TYPE_KEYBOARD: 3, TYPE_NAVIGATION_INDICATOR: 4, TYPE_FLOAT_NAVIGATION: 5 }
+      }
+    },
+    '@kit.AbilityKit': {}
+  }, {
+    AppStorage: { setOrCreate: (k, v) => { storage.set(k, v); } }
+  });
+
+  const appearance = new mod.WindowAppearance();
+  await appearance.attach(
+    { getMainWindowSync: () => fakeWindow },
+    { resourceManager: { getColorByNameSync: () => 0xff112233 } }
+  );
+
+  assert.equal(floatNavEnabled, true, '应启用 API 26 三键导航避让');
+  assert.equal(storage.get('captureSafeTop'), 120, '合并系统栏与挖孔顶部避让');
+  assert.equal(storage.get('captureSafeBottom'), 132, '合并手势条与三键导航底部避让');
+  assert.equal(storage.get('captureSafeLeft'), 72, '合并左侧挖孔含距边偏移');
+  assert.equal(storage.get('captureSafeRight'), 120, '合并右侧三键导航避让');
+  assert.equal(storage.get('captureKeyboardVisible'), true);
+  assert.ok(listeners.has('avoidAreaChange') && listeners.has('windowSizeChange'), '应注册两个避让区监听');
+
+  // 模拟旋转后 windowSizeChange 触发一次性重算
+  areas[5] = { ...emptyArea(), rightRect: rect(2700, 0, 132, 1280) };
+  winSize = { width: 2832, height: 1280 };
+  listeners.get('windowSizeChange')(winSize);
+  assert.equal(storage.get('captureSafeRight'), 132);
+
+  appearance.detach();
+  assert.equal(listeners.size, 0, 'detach 必须成对注销所有监听');
 });

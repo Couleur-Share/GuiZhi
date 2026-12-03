@@ -166,6 +166,7 @@ func main() {
 	raw, found := lib.readRawSetting(ctx, "networkProxy")
 	applyStoredNetworkProxy(raw, found) // 对应 index.ts applyStoredNetworkProxySettings
 	lib.backfillMissingFts(ctx)         // 老库里缺的全文索引行（回收站条目、Wiki 页面）补齐
+	lib.cleanupLegacyShareBoilerplateNotes(ctx) // 存量分享口令批注一次性清洗
 	if !automation {
 		lib.prewarmThemedEngineIfUsed(ctx, themedPrewarmDelay) // 库里有主题页才预热渲染引擎，见 themed_prewarm.go
 	}

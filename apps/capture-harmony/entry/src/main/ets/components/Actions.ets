@@ -27,17 +27,20 @@ export struct PrimaryAction {
   }
 }
 
-// 次要操作按钮：灰底文字。
-@Component
-export struct SecondaryAction {
-  @Prop label: string = '';
-  @Prop active: boolean = true;
-  @Prop settings: AppPreferences = new AppPreferences();
-  onAction: () => void = () => {};
+export interface SecondaryActionParams {
+  label: string;
+  active?: boolean;
+  settings?: AppPreferences;
+  onAction?: () => void;
+}
 
-  build() {
-    Button(this.label, { type: ButtonType.Normal }).constraintSize({ minHeight: 44 }).fontSize(14).borderRadius(12)
-      .backgroundColor($r('app.color.surface_muted')).fontColor($r('app.color.text_primary'))
-      .enabled(this.active).clickEffect(pressFeedback(this.settings)).onClick(this.onAction)
-  }
+// 次要操作按钮：灰底文字，改为全局 @Builder（单对象按引用传参，保持 V1 状态联动并减少自定义组件实例开销）。
+@Builder
+export function SecondaryAction(params: SecondaryActionParams) {
+  Button(params.label, { type: ButtonType.Normal }).constraintSize({ minHeight: 44 }).fontSize(14).borderRadius(12)
+    .backgroundColor($r('app.color.surface_muted')).fontColor($r('app.color.text_primary'))
+    .enabled(params.active !== false).clickEffect(pressFeedback(params.settings ?? new AppPreferences()))
+    .onClick(() => {
+      if (params.onAction) params.onAction();
+    })
 }

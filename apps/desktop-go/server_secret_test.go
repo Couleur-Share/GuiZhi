@@ -144,6 +144,8 @@ func TestServerMCPTokenChannelsAdminOnly(t *testing.T) {
 		"mcp:listTokens":       []byte("[]"),
 		"mcp:revokeToken":      srvJSON(t, []any{map[string]any{"id": "nope"}}),
 		"mcp:updateTokenScope": srvJSON(t, []any{map[string]any{"id": "nope", "mode": "all"}}),
+		// 空配置：管理员得到「转写模型配置不完整」的 200 业务失败，不发任何出站请求
+		"media:testTranscription": srvJSON(t, []any{map[string]any{}}),
 	}
 	if len(args) != len(serverAdminOnlyChannels) {
 		t.Fatalf("测试应覆盖全部 %d 个管理员专属频道", len(serverAdminOnlyChannels))

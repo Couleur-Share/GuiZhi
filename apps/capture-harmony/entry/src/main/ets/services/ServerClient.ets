@@ -174,6 +174,10 @@ export class ServerClient {
     return this.rpc<SyncItem>('knowledge:update', [id, patch]);
   }
 
+  moveToTrash(id: string): Promise<Object> {
+    return this.rpc<Object>('knowledge:moveToTrash', [[id]]);
+  }
+
   submitClientPayload(payload: ClientPayloadRequest): Promise<ClientPayloadResponse> {
     return this.requestJson<ClientPayloadResponse>(
       '/api/capture/client-payload',

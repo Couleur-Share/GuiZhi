@@ -3,7 +3,7 @@
 目的：让“改代码 → 构建 → 安装 → 截图/读界面 → 点击 → 再截图”能在命令行里自动闭环，不依赖手工点按。
 它与你现有的 HoKit / DevEco 回路**并行、互不覆盖**：
 
-- 独立的开发包：包名 `com.couleurapp.guizhi.capture.dev`，桌面名称「归知收集 Dev」，数据与正式包完全分开，可与正式包并存。
+- 独立的开发包：包名 `com.couleurapp.guizhi.dev`，桌面名称「归知收集 Dev」，数据与正式包完全分开，可与正式包并存。
 - 独立的构建目录：`build.ps1 -Isolated` 在系统临时目录的副本里构建，不写入本目录的 `entry/build` 与 `.hvigor`。
 - 独立的 hdc 服务端口 `18710`：不会结束或抢占 HoKit / DevEco 使用的默认服务（8710）。
 - 默认拒绝操作正式包；确需操作必须显式加 `-Force`。
@@ -20,7 +20,7 @@
 
 1. **关闭 HoKit**（或确认它没有占用 hdc）。同一台手机同一时间只交给一个工具操作；两个 hdc 服务同时抢 USB 时，后者会看到空设备列表。
 2. 手机开启**开发者模式与 USB 调试**，用数据线连接电脑，在手机弹窗里点**允许调试**。
-3. 为 **dev 产品**生成调试签名（签名必须与包名 `com.couleurapp.guizhi.capture.dev` 匹配，正式包的签名不能复用）：
+3. 为 **dev 产品**生成调试签名（签名必须与包名 `com.couleurapp.guizhi.dev` 匹配，正式包的签名不能复用）：
    - DevEco Studio → File → Project Structure → Signing Configs，选择产品 `dev`，勾选自动生成签名（需要登录华为开发者账号，且当前手机在调试设备列表内）。
    - 也可手动填写已有的 `.p12` / `.cer` / `.p7b`，但其 Profile 必须绑定上述包名。
    - 签名信息只写入本机 `build-profile.json5`（已被 `.gitignore` 忽略，不会提交）；`build-profile.template.json5` 保持无签名。
@@ -64,10 +64,10 @@ powershell -NoProfile -File apps/capture-harmony/scripts/device.ps1 server-stop 
 
 ```powershell
 # 开发包：应带分享诊断扩展
-powershell -NoProfile -Command "& apps/capture-harmony/scripts/inspect-hap.ps1 -Hap artifacts/harmony/hap/dev/entry-dev-unsigned.hap -ExpectBundle com.couleurapp.guizhi.capture.dev -ExpectText '归知收集 Dev','分享诊断' -ExpectExtension ShareDiagExtAbility"
+powershell -NoProfile -Command "& apps/capture-harmony/scripts/inspect-hap.ps1 -Hap artifacts/harmony/hap/dev/entry-dev-unsigned.hap -ExpectBundle com.couleurapp.guizhi.dev -ExpectText '归知收集 Dev','分享诊断' -ExpectExtension ShareDiagExtAbility"
 
 # 正式包：不得出现 Dev、任何扩展和分享诊断代码
-powershell -NoProfile -Command "& apps/capture-harmony/scripts/inspect-hap.ps1 -Hap artifacts/harmony/hap/default/entry-default-unsigned.hap -ExpectBundle com.couleurapp.guizhi.capture -ExpectText '归知收集' -ForbidText 'Dev' -ForbidExtensions -ForbidCode 'ShareDiag','sharediag'"
+powershell -NoProfile -Command "& apps/capture-harmony/scripts/inspect-hap.ps1 -Hap artifacts/harmony/hap/default/entry-default-unsigned.hap -ExpectBundle com.couleurapp.guizhi -ExpectText '归知收集' -ForbidText 'Dev' -ForbidExtensions -ForbidCode 'ShareDiag','sharediag'"
 ```
 
 `-ExpectText`、`-ForbidText`、`-ForbidCode`、`-ExpectExtension` 都接受多个值。用 `powershell -File` 传数组会被当成位置参数报错，所以多值时用上面正式包那种 `-Command "& …"` 的写法，或直接在已打开的 PowerShell 里用 `&` 调用。

@@ -5,7 +5,7 @@ param(
   [Parameter(Position = 0, Mandatory = $true)]
   [ValidateSet('targets', 'install', 'launch', 'stop', 'shot', 'dump', 'tap', 'key', 'logs', 'server-stop')]
   [string]$Command,
-  [string]$Bundle = 'com.couleurapp.guizhi.capture.dev',
+  [string]$Bundle = 'com.couleurapp.guizhi.dev',
   # launch 要启动的 Ability；分享诊断页用 ShareDiagAbility（仅 dev 包内置）。
   [string]$Ability = 'EntryAbility',
   [string]$Hap,
@@ -29,8 +29,8 @@ param(
 $ErrorActionPreference = 'Stop'
 # 管道或重定向时 Windows PowerShell 5.1 默认用系统代码页输出，中文会乱码。
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
-$productionBundle = 'com.couleurapp.guizhi.capture'
-$devBundle = 'com.couleurapp.guizhi.capture.dev'
+$productionBundle = 'com.couleurapp.guizhi'
+$devBundle = 'com.couleurapp.guizhi.dev'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 if (-not $OutDir) { $OutDir = Join-Path $repoRoot 'artifacts/harmony' }
 

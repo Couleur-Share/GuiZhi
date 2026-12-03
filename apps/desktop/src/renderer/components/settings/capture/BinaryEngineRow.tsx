@@ -100,6 +100,9 @@ export function BinaryEngineRow({
 }: BinaryEngineRowProps) {
   const { t } = useTranslation();
   const { showToast } = useToast();
+  const isWebMode =
+    typeof window !== "undefined" &&
+    Boolean((window as { __GUIZHI_WEB_MODE__?: boolean }).__GUIZHI_WEB_MODE__);
 
   const [isInstalling, setIsInstalling] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
@@ -425,13 +428,18 @@ export function BinaryEngineRow({
           ? status.path
           : undefined
       }
-      customPath={{
-        value: customPath,
-        placeholder: texts.customPathPlaceholder,
-        hint: texts.customPathHint,
-        onPick: () => void pickBinary(),
-        onClear: () => onCustomPathChange(""),
-      }}
+      // Web 端没有宿主机文件选择器，自定义路径框无意义：隐藏，保留「重新检测」
+      customPath={
+        isWebMode
+          ? undefined
+          : {
+              value: customPath,
+              placeholder: texts.customPathPlaceholder,
+              hint: texts.customPathHint,
+              onPick: () => void pickBinary(),
+              onClear: () => onCustomPathChange(""),
+            }
+      }
       remove={
         isManaged
           ? {

@@ -14,13 +14,17 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
+	"time"
 
 	whatwg "github.com/nlnwa/whatwg-url/url"
 )
@@ -367,6 +371,18 @@ func applyStoredNetworkProxy(raw string, ok bool) networkProxySettings {
 func newProxiedTransport() *http.Transport {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.Proxy = activeNetProxy.ProxyFunc
+	// 拨号时校验实际要连的地址（与 newAIProxy 一致）：防 DNS 重绑定与云元数据（169.254.0.0/16）探测；回环与内网照常放行。
+	dialer := &net.Dialer{
+		Timeout:   30 * time.Second,
+		KeepAlive: 30 * time.Second,
+		Control: func(network, address string, _ syscall.RawConn) error {
+			if ap, err := netip.ParseAddrPort(address); err == nil && isForbiddenAIEndpointAddr(ap.Addr()) {
+				return &forbiddenDialError{addr: ap.Addr().String()}
+			}
+			return nil
+		},
+	}
+	tr.DialContext = dialer.DialContext
 	return tr
 }
 

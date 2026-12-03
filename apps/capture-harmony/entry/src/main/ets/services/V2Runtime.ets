@@ -16,7 +16,12 @@ import {
   SyncItem,
   SyncSnapshot,
   applyItemsPage,
-  applyWikiPage
+  applyWikiPage,
+  countItemsPageChanges,
+  countWikiPageChanges,
+  countWikiTombstoneRemovals,
+  hasLegacyMissingWikiSources,
+  serverSupportsWikiSources
 } from '../v2/SyncModel';
 import { ClientPayloadRequest, splitMixedInput } from '../v2/ClientCaptureRouter';
 import {
@@ -104,6 +109,11 @@ export class V2Runtime {
     return me;
   }
 
+  // 本机离线缓存总字节数：同步快照 + 媒体缓存。
+  cacheBytes(): number {
+    return (this.cache.byteSize ? this.cache.byteSize() : 0) + (this.mediaCache ? this.mediaCache.byteSize() : 0);
+  }
+
   async checkConnection(): Promise<AuthMeResult> {
     if (!this.client) throw new Error('尚未连接归知服务端');
     return this.client.checkAuth();
@@ -132,8 +142,11 @@ export class V2Runtime {
     while (guard < 50) {
       guard++;
       const page = await this.client.syncItemsPage(current.itemsSince, current.itemsAfter, 200);
+      const itemChanges = countItemsPageChanges(current, page);
+      const wikiTombstones = countWikiTombstoneRemovals(current, page);
       current = applyItemsPage(current, page);
-      prog.itemsSynced += (page.items ? page.items.length : 0);
+      prog.itemsSynced += itemChanges;
+      prog.wikiSynced += wikiTombstones;
       onProgress(prog);
       if (!page.hasMore) break;
     }
@@ -141,11 +154,29 @@ export class V2Runtime {
     guard = 0;
     prog.stage = '正在同步 Wiki…';
     onProgress(prog);
+    // 服务端升级后一次性回补历史词条的 sourceItemIds：本地缓存仍有缺字段的旧协议词条，
+    // 而服务端已返回来源字段时，把游标归零全量重拉；旧服务端不会重复回拉。
+    let backfilledWikiSources = false;
     while (guard < 50) {
       guard++;
       const wpage = await this.client.syncWikiPage(current.wikiSince, current.wikiAfter, 200);
+      if (!backfilledWikiSources && current.wikiSince > 0 && hasLegacyMissingWikiSources(current.wikiPages)) {
+        let upgraded = serverSupportsWikiSources(wpage);
+        if (!upgraded && (wpage.wikiPages || []).length === 0) {
+          // 边界词条已被删除导致增量页为空：用 1 条探测判断服务端是否已升级。
+          const probe = await this.client.syncWikiPage(0, '', 1);
+          upgraded = serverSupportsWikiSources(probe);
+        }
+        backfilledWikiSources = true;
+        if (upgraded) {
+          current.wikiSince = 0;
+          current.wikiAfter = '';
+          continue;
+        }
+      }
+      const wikiChanges = countWikiPageChanges(current, wpage);
       current = applyWikiPage(current, wpage);
-      prog.wikiSynced += (wpage.wikiPages ? wpage.wikiPages.length : 0);
+      prog.wikiSynced += wikiChanges;
       onProgress(prog);
       if (!wpage.hasMore) break;
     }
@@ -171,7 +202,7 @@ export class V2Runtime {
       this.upsertLocalItem(created);
       outcome.kind = 'note';
       outcome.count = 1;
-      outcome.summary = '已保存为个人笔记（T1）';
+      outcome.summary = '已保存为个人笔记';
     } else {
       const inputs: ImportEnqueueInput[] = [];
       for (let i = 0; i < split.urls.length; i++) {
@@ -208,6 +239,12 @@ export class V2Runtime {
     const updated = await this.client.updateItem(id, patch);
     this.upsertLocalItem(updated);
     return updated;
+  }
+
+  async moveItemToTrash(id: string): Promise<void> {
+    if (!this.client) throw new Error('请先连接归知服务端');
+    await this.client.moveToTrash(id);
+    this.removeLocalItem(id);
   }
 
   async ask(mode: AskMode, question: string, itemId: string, turns: AskTurn[]): Promise<AskResponse> {
@@ -255,6 +292,22 @@ export class V2Runtime {
     next.wikiAfter = this.snapshot.wikiAfter;
     next.lastSyncedAt = this.snapshot.lastSyncedAt;
     next.items = items;
+    next.collections = this.snapshot.collections.slice();
+    next.tags = this.snapshot.tags.slice();
+    next.wikiPages = this.snapshot.wikiPages.slice();
+    this.snapshot = next;
+    try { this.cache.save(next); } catch {}
+  }
+
+  private removeLocalItem(id: string): void {
+    const next = new SyncSnapshot();
+    next.version = 2;
+    next.itemsSince = this.snapshot.itemsSince;
+    next.itemsAfter = this.snapshot.itemsAfter;
+    next.wikiSince = this.snapshot.wikiSince;
+    next.wikiAfter = this.snapshot.wikiAfter;
+    next.lastSyncedAt = this.snapshot.lastSyncedAt;
+    next.items = this.snapshot.items.filter((x: SyncItem): boolean => x.id !== id);
     next.collections = this.snapshot.collections.slice();
     next.tags = this.snapshot.tags.slice();
     next.wikiPages = this.snapshot.wikiPages.slice();
