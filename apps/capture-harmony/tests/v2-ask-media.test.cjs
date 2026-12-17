@@ -41,7 +41,7 @@ test('M3: buildAskRequestBody 校验入参并截断历史对话仅保留已完�
 
   const turns = [];
   for (let i = 1; i <= 10; i++) {
-    turns.push({ id: `t${i}`, question: `问题${i}`, answer: `回答${i}`, pending: false, error: '' });
+    turns.push({ id: `t${i}`, question: `问题${i}`, answer: `回答${i}`, citations: [], pending: false, error: '' });
   }
   turns.push({ id: 'err', question: '失败问题', answer: '', pending: false, error: '网络异常' });
   turns.push({ id: 'pend', question: '进行中', answer: '', pending: true, error: '' });
@@ -50,9 +50,40 @@ test('M3: buildAskRequestBody 校验入参并截断历史对话仅保留已完�
   assert.equal(body.mode, 'article');
   assert.equal(body.itemId, 'item-42');
   assert.equal(body.question, '新问题');
-  assert.equal(body.history.length, 8);
-  assert.equal(body.history[0].question, '问题3');
-  assert.equal(body.history[7].question, '问题10');
+  assert.equal(body.history.length, 3);
+  assert.equal(body.history[0].question, '问题8');
+  assert.equal(body.history[2].question, '问题10');
+});
+
+test('全库追问只回传最近三轮有效回答的正文、转写和 Wiki 标识与版本，保留原始引用', () => {
+  const turns = [1, 2, 3, 4].map(i => Object.assign(new askModel.AskTurn(), {
+    question: '问题' + i, answer: '回答' + i
+  }));
+  turns[3].citations = [
+    { kind: 'article', id: 'item', sourceVersion: 'article:42', title: '文章', snippet: '不回传的摘录' },
+    { kind: 'wiki', id: 'w1', sourceVersion: '42', title: '标题', snippet: '摘录' },
+    { kind: 'wiki', id: 'w2' },
+    { kind: 'item', id: 'a', sourceVersion: 'body:123', snippet: '正文' },
+    { kind: 'item', id: 'video', startMs: 0, sourceVersion: 'transcript:abc', snippet: '不能回传' },
+    { kind: 'item', id: 'old', startMs: 4250, sourceVersion: '42', noteId: 7, snippet: '不能回传' }
+  ];
+  turns.push({ ...turns[3], error: '失败' }, { ...turns[3], pending: true }, { ...turns[3], answer: ' ' });
+  const body = askModel.buildAskRequestBody('knowledge', '继续', '', turns);
+  assert.deepEqual(JSON.parse(JSON.stringify(body.history)), [
+    { question: '问题2', answer: '回答2' },
+    { question: '问题3', answer: '回答3' },
+    { question: '问题4', answer: '回答4', citations: [
+      { kind: 'wiki', id: 'w1', sourceVersion: '42' }, { kind: 'wiki', id: 'w2' },
+      { kind: 'item', id: 'a', sourceVersion: 'body:123' },
+      { kind: 'item', id: 'video', sourceVersion: 'transcript:abc' },
+      { kind: 'item', id: 'old' }
+    ] }
+  ]);
+  assert.equal(turns[3].citations[1].snippet, '摘录');
+  const article = askModel.buildAskRequestBody('article', '继续', 'item', turns);
+  assert.equal(article.history.length, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(article.history[2].citations)),
+    [{ kind: 'article', id: 'item', sourceVersion: 'article:42' }]);
 });
 
 test('M3: ServerClient.ask 调用 POST /api/ask 并透传 Bearer 鉴权', async () => {
@@ -71,8 +102,9 @@ test('M3: ServerClient.ask 调用 POST /api/ask 并透传 Bearer 鉴权', async 
             model: 'gpt-4o-mini',
             usedFallback: false,
             truncated: false,
-            warnings: [],
-            citations: [{ ordinal: 1, kind: 'item', id: 'k1', title: '架构笔记', snippet: '核心结论' }]
+            warnings: seen.length === 2 ? ['已排除过期问答'] : [],
+            citations: [{ ordinal: 1, kind: 'item', id: 'k1', sourceVersion: 'body:123', title: '架构笔记', snippet: '核心结论' },
+              { ordinal: 2, kind: 'wiki', id: 'w1', title: '知识页', snippet: '旧内容', sourceVersion: '42' }]
           })
         };
       },
@@ -94,7 +126,12 @@ test('M3: ServerClient.ask 调用 POST /api/ask 并透传 Bearer 鉴权', async 
   const res = await client.ask(body);
   assert.equal(res.ok, true);
   assert.equal(res.answer, '来自知识库的回答 [1]');
-  assert.equal(res.citations.length, 1);
+  assert.equal(res.citations.length, 2);
+  const turn = Object.assign(new askModel.AskTurn(), { question: body.question, answer: res.answer, citations: res.citations });
+  const next = await client.ask(askModel.buildAskRequestBody('knowledge', '继续', '', [turn]));
+  assert.deepEqual(JSON.parse(seen[1].opts.extraData).history[0].citations,
+    [{ kind: 'item', id: 'k1', sourceVersion: 'body:123' }, { kind: 'wiki', id: 'w1', sourceVersion: '42' }]);
+  assert.equal(next.warnings[0], '已排除过期问答');
   assert.equal(seen[0].url, 'https://guizhi.couleurapp.com/api/ask');
   assert.equal(seen[0].opts.header['Authorization'], 'Bearer gzt_testtoken12345678');
   assert.equal(seen[0].opts.maxRedirects, 0);

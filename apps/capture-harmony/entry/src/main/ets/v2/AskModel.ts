@@ -21,11 +21,20 @@ export class AskCitation {
   id: string = '';
   title: string = '';
   snippet: string = '';
+  startMs?: number;
+  sourceVersion?: string;
+}
+
+export class AskHistoryCitation {
+  kind: string = '';
+  id: string = '';
+  sourceVersion?: string;
 }
 
 export class AskHistoryEntry {
   question: string = '';
   answer: string = '';
+  citations?: AskHistoryCitation[];
 }
 
 export class AskRequestBody {
@@ -325,21 +334,37 @@ export function buildAskRequestBody(
   if (mode === 'article' && !(itemId || '').trim()) {
     throw new Error('围绕本文提问缺少条目编号');
   }
+  // 两种问答都只回传最近三轮及对应的引用版本，不带标题或摘录。
+  const recent = turns.filter((t: AskTurn): boolean =>
+    !t.pending && !t.error && !!t.question.trim() && !!t.answer.trim()
+  ).slice(-3);
   const history: AskHistoryEntry[] = [];
-  for (let i = 0; i < turns.length; i++) {
-    const t = turns[i];
-    if (!t.pending && !t.error && t.question.trim() && t.answer.trim()) {
-      const h = new AskHistoryEntry();
-      h.question = t.question.trim();
-      h.answer = t.answer.trim().slice(0, 1200);
-      history.push(h);
+  for (const t of recent) {
+    const h = new AskHistoryEntry();
+    h.question = t.question.trim();
+    h.answer = t.answer.trim().slice(0, 1200);
+    const refs: AskHistoryCitation[] = [];
+    for (const cite of t.citations) {
+      const relevant = mode === 'article' ? cite.kind === 'article'
+        : cite.kind === 'wiki' || cite.kind === 'item';
+      if (!relevant) continue;
+      const ref = new AskHistoryCitation();
+      ref.kind = cite.kind;
+      ref.id = cite.id;
+      // 旧时间片缺少转写指纹，保留标识供服务端跳过该轮。
+      if (cite.kind !== 'item' || cite.startMs === undefined || cite.sourceVersion?.startsWith('transcript:')) {
+        ref.sourceVersion = cite.sourceVersion;
+      }
+      refs.push(ref);
     }
+    if (refs.length > 0) h.citations = refs;
+    history.push(h);
   }
   const body = new AskRequestBody();
   body.mode = mode;
   body.question = trimmed;
   body.itemId = mode === 'article' ? itemId.trim() : '';
   body.view = 'body';
-  body.history = history.length > 8 ? history.slice(history.length - 8) : history;
+  body.history = history;
   return body;
 }

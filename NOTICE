@@ -75,3 +75,21 @@ The native UI's single-instance guard uses Viva's app/singleinstance package,
 which talks over Windows named pipes through go-winio v0.6.4; the MIT license
 text is kept verbatim in third-party/go-winio/LICENSE, and a release installer
 must ship that file.
+
+Android 客户端骨架 / Android client UI skeleton (`apps/android`):
+
+  Oolong — Unofficial Baidu Tieba client for Android
+  https://github.com/HuanCheng65/Oolong
+  Licensed under the GNU General Public License v3.0 (GPL-3.0)
+
+`apps/android` 为独立构建与分发的 Android 原生客户端，仅通过 HTTP API 与
+`guizhi-server` 通信；其 Compose 设计系统、弹簧动效、毛玻璃脚手架、Navigation 3
+转场与通用架构骨架抽离自 Oolong，因此 `apps/android` 目录独立以 GPL-3.0 发布
+（完整许可证与归属声明见 `apps/android/LICENSE` 与 `apps/android/NOTICE`）。
+
+`apps/android` is an independently built and distributed native Android client
+that communicates with `guizhi-server` solely over HTTP APIs. Its Compose design
+system, spring motion tokens, glass scaffold, Navigation 3 transitions, and base
+UI architecture are extracted from Oolong; accordingly, `apps/android` is
+licensed separately under GPL-3.0 (see `apps/android/LICENSE` and
+`apps/android/NOTICE`).

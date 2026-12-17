@@ -1,0 +1,60 @@
+name: Android Quality
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android-quality.yml"
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android-quality.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: "17"
+          distribution: "zulu"
+
+      - name: Install Android SDK 37.1 & Build-Tools 37.0.0
+        run: |
+          yes | "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.1" "build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Hygiene check (zero Tieba/Oolong package residue)
+        run: |
+          if grep -rnE "oolong\.client|oolong\.core|tbclient|Android_CN_OAID|sofire|TiebaLite" \
+            --include="*.kt" --include="*.java" --include="*.kts" --include="*.xml" --include="*.toml" .; then
+            echo "Found forbidden upstream residue"
+            exit 1
+          fi
+
+      - name: Run unit tests, ktlint, lint, and assemble Debug + Release APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew ktlintCheck :core:model:test :core:network:test :core:database:testDebugUnitTest \
+            :core:designsystem:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain

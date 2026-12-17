@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Back knowledge card peek -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.46"
+        android:pathData="M17.2,9.5 H30.8 C32.2,9.5 33.3,10.6 33.3,12 V13.6 H14.7 V12 C14.7,10.6 15.8,9.5 17.2,9.5 Z" />
+    <!-- Middle knowledge card peek (trimmed cleanly along pocket top rim) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.80"
+        android:pathData="M15,13.6 H33 C34.5,13.6 35.8,14.9 35.8,16.4 V19.6 H30.8 C29.5,19.6 28.6,20.4 27.9,21.4 C27,22.7 25.7,23.6 24,23.6 C22.3,23.6 21,22.7 20.1,21.4 C19.4,20.4 18.5,19.6 17.2,19.6 H12.2 V16.4 C12.2,14.9 13.5,13.6 15,13.6 Z" />
+    <!-- Sculpted archive pocket with cutout 4-point AI spark -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M9.6,22.3 C9.6,20.8 10.8,19.6 12.3,19.6 H17.2 C18.5,19.6 19.4,20.4 20.1,21.4 C21,22.7 22.3,23.6 24,23.6 C25.7,23.6 27,22.7 27.9,21.4 C28.6,20.4 29.5,19.6 30.8,19.6 H35.7 C37.2,19.6 38.4,20.8 38.4,22.3 V33.5 C38.4,36.5 36,38.8 33,38.8 H15 C12,38.8 9.6,36.5 9.6,33.5 Z M24,26.2 C24.4,29.2 25.8,30.6 28.8,31 C25.8,31.4 24.4,32.8 24,35.8 C23.6,32.8 22.2,31.4 19.2,31 C22.2,30.6 23.6,29.2 24,26.2 Z" />
+</vector>

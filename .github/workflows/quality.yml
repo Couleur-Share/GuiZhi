@@ -204,7 +204,7 @@ jobs:
           GOOS: linux
         run: |
           go test -tags server -count=1 ./aiflow/... ./extract/... ./internal/sqldb/...
-          go test -tags server -count=1 -run '^(TestServer|TestRemoteMCP|TestAIProxy)' .
+          go test -tags server -count=1 -run '^(TestServer|TestRemoteMCP|TestAIProxy|TestArchitectureGuardrails)' .
 
       - name: Build guizhi-server Docker image and smoke test
         shell: bash

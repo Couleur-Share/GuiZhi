@@ -1,0 +1,17 @@
+# GuiZhi Android Baseline Profile — AOT hot paths for startup, Navigation 3 transitions, Haze glass & 120Hz lists
+HSPLcom/guizhi/android/App;->**(**)**
+HSPLcom/guizhi/android/MainActivity;->**(**)**
+HSPLcom/guizhi/android/navigation/**->**(**)**
+HSPLcom/guizhi/android/ui/designsystem/**->**(**)**
+HSPLcom/guizhi/android/ui/components/**->**(**)**
+HSPLcom/guizhi/android/feature/main/**->**(**)**
+HSPLcom/guizhi/android/feature/library/**->**(**)**
+HSPLcom/guizhi/android/feature/wiki/**->**(**)**
+HSPLcom/guizhi/android/feature/capture/**->**(**)**
+HSPLcom/guizhi/android/feature/detail/**->**(**)**
+HSPLcom/guizhi/android/feature/settings/**->**(**)**
+HSPLcom/guizhi/android/data/sync/**->**(**)**
+HSPLcom/guizhi/android/data/settings/**->**(**)**
+HSPLcom/guizhi/core/designsystem/**->**(**)**
+HSPLcom/guizhi/core/model/**->**(**)**
+HSPLcom/guizhi/core/database/**->**(**)**

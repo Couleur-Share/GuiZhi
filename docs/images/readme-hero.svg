@@ -46,9 +46,11 @@
 
     <g class="sans">
       <g transform="translate(76 82)">
-        <rect width="64" height="64" rx="19" fill="url(#brand)"/>
-        <rect x="2" y="2" width="60" height="60" rx="17" fill="#121823" opacity=".78"/>
-        <text x="32" y="42" fill="#f6f8fc" font-size="23" font-weight="800" text-anchor="middle">归知</text>
+        <rect width="64" height="64" rx="18" fill="url(#brand)"/>
+        <rect x="20" y="12" width="24" height="22" rx="4" fill="#ffffff" opacity=".46"/>
+        <rect x="16" y="18" width="32" height="24" rx="4.5" fill="#ffffff" opacity=".82"/>
+        <path d="M12.5 29.5c0-2.1 1.7-3.8 3.8-3.8h6.7c1.8 0 3.1 1 4 2.4 1.2 1.8 3 3 5 3s3.8-1.2 5-3c.9-1.4 2.2-2.4 4-2.4h6.7c2.1 0 3.8 1.7 3.8 3.8v14.8c0 4-3.3 7.2-7.3 7.2H19.8c-4 0-7.3-3.2-7.3-7.2Z" fill="#ffffff"/>
+        <path d="M32 34.8c.5 3.9 2.4 5.8 6.3 6.3-3.9.5-5.8 2.4-6.3 6.3-.5-3.9-2.4-5.8-6.3-6.3 3.9-.5 5.8-2.4 6.3-6.3Z" fill="#2c6be0"/>
       </g>
 
       <text x="160" y="132" fill="#f4f7fb" font-size="58" font-weight="760" letter-spacing="-2">归知 <tspan fill="#83aaff">GuiZhi</tspan></text>

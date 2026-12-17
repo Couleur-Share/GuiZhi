@@ -57,7 +57,7 @@ LABEL org.opencontainers.image.title="guizhi-server" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${VERSION}"
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates tzdata ffmpeg python3 \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata ffmpeg python3 tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim \
  && rm -rf /var/lib/apt/lists/*
 # Debian 的 python3 只搜索 dist-packages，需要 PYTHONPATH 才能找到 /usr/local 下的 site-packages。
 ENV PYTHONPATH=/usr/local/lib/python3.11/site-packages
@@ -66,6 +66,8 @@ COPY --from=ytdlp-build /opt/ytdlp /usr/local
 RUN printf '#!/bin/sh\nexec /usr/bin/python3 -m yt_dlp "$@"\n' > /usr/local/bin/yt-dlp \
  && chmod 0755 /usr/local/bin/yt-dlp \
  && /usr/local/bin/yt-dlp --version \
+ && tesseract --list-langs | grep -qx chi_sim \
+ && tesseract --list-langs | grep -qx eng \
  && ffmpeg -version
 COPY --from=go-build /out/guizhi-server /app/guizhi-server
 COPY --from=web-build /src/apps/desktop-go/dist/web /app/web

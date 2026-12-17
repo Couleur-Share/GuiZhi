@@ -1,0 +1,25 @@
+GuiZhi Android (归知安卓端)
+Copyright (C) 2026 Couleur-Share
+
+本目录（`apps/android`）是归知 2.0 的独立 Android 原生客户端，仅通过 HTTP API 与
+`guizhi-server` 通信，独立以 GNU General Public License v3.0 (GPL-3.0) 发布
+（完整文本见同目录 `LICENSE`）。
+
+上游 UI 骨架归属 / Upstream UI skeleton attribution:
+
+  Oolong — Unofficial Baidu Tieba client for Android
+  https://github.com/HuanCheng65/Oolong
+  Licensed under the GNU General Public License v3.0 (GPL-3.0)
+
+本客户端的 Jetpack Compose 设计系统、弹簧动效令牌（`core:designsystem`）、
+毛玻璃脚手架与主题动态取色（`ui/designsystem`）、AndroidX Navigation 3
+转场与场景基础设施（`navigation`）及轻量数据分页架构（`arch`）抽离自 Oolong，
+并去除了全部百度贴吧协议、页面、账号与风控相关代码。
+
+主要第三方开源组件 / Notable third-party open-source libraries:
+- AndroidX / Jetpack Compose / Navigation 3 / Room / WebKit (Apache-2.0)
+- Haze (dev.chrisbanes.haze, Apache-2.0)
+- Material Color Utilities (Apache-2.0, embedded under ui/designsystem/theme/colorutilities)
+- Coil 3 & OkHttp & Kotlinx Coroutines / Serialization (Apache-2.0)
+- ZoomImage (Apache-2.0)
+- ZXing Core (Apache-2.0)

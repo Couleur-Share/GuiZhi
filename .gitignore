@@ -160,3 +160,10 @@ apps/desktop-go/reading_libraries.json
 # 真实 Local Storage 夹具（leveldb）：000003.log 就是数据文件本身，漏提交会让夹具变成一个读不出任何键的空库
 !apps/desktop-go/testdata/legacy-localstorage/**
 !apps/desktop-go/testdata/webview2-localstorage/**
+
+# Android 原生端（apps/android）本地工具链与签名机密
+apps/android/local.properties
+apps/android/keystore.properties
+apps/android/.gradle/
+apps/android/**/*.jks
+apps/android/**/*.keystore
