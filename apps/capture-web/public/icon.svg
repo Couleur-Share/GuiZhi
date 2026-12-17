@@ -1,1 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#325e4c"/><path d="M48 56h96v80H48zm24 20v40h48V76" fill="none" stroke="#fffdf5" stroke-width="10"/><path d="M96 30v50m-16-16 16 16 16-16" fill="none" stroke="#fffdf5" stroke-width="10"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="gz-squircle">
+      <path d="M160 16 H352 C416 16 442 30 462 50 C482 70 496 96 496 160 V352 C496 416 482 442 462 462 C442 482 416 496 352 496 H160 C96 496 70 482 50 462 C30 442 16 416 16 352 V160 C16 96 30 70 50 50 C70 30 96 16 160 16 Z"/>
+    </clipPath>
+    <linearGradient id="gz-bg" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#5d9cff"/>
+      <stop offset="48%" stop-color="#316be2"/>
+      <stop offset="100%" stop-color="#193fa0"/>
+    </linearGradient>
+    <radialGradient id="gz-sheen" cx="30%" cy="14%" r="65%">
+      <stop offset="0%" stop-color="#add4ff" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#5592ff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gz-card-back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="gz-card-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.84"/>
+      <stop offset="100%" stop-color="#d7e7ff" stop-opacity="0.48"/>
+    </linearGradient>
+    <linearGradient id="gz-pocket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dbe9ff"/>
+    </linearGradient>
+    <linearGradient id="gz-spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3570e6"/>
+      <stop offset="100%" stop-color="#19b8c7"/>
+    </linearGradient>
+    <linearGradient id="gz-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.36"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0a1c52" stop-opacity="0.35"/>
+    </linearGradient>
+    <filter id="gz-card-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0d2568" flood-opacity="0.44"/>
+    </filter>
+    <filter id="gz-pocket-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="-5" stdDeviation="9" flood-color="#173e9c" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#gz-squircle)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#gz-bg)"/>
+    <rect x="16" y="16" width="480" height="480" fill="url(#gz-sheen)"/>
+
+    <g filter="url(#gz-card-shadow)">
+      <rect x="158" y="98" width="196" height="176" rx="28" fill="url(#gz-card-back)" stroke="#ffffff" stroke-opacity="0.36" stroke-width="2"/>
+      <rect x="132" y="144" width="248" height="190" rx="30" fill="url(#gz-card-mid)" stroke="#ffffff" stroke-opacity="0.54" stroke-width="2"/>
+      <rect x="166" y="178" width="112" height="12" rx="6" fill="#2c63d8" fill-opacity="0.24"/>
+      <rect x="166" y="202" width="176" height="10" rx="5" fill="#2c63d8" fill-opacity="0.14"/>
+      <path filter="url(#gz-pocket-shadow)" d="M104 236 C104 220 117 208 133 208 H184 C198 208 208 216 215 227 C224 241 238 250 256 250 C274 250 288 241 297 227 C304 216 314 208 328 208 H379 C395 208 408 220 408 236 V354 C408 386 382 410 350 410 H162 C130 410 104 386 104 354 Z" fill="url(#gz-pocket)"/>
+      <path d="M256 278 C260 309 275 324 306 328 C275 332 260 347 256 378 C252 347 237 332 206 328 C237 324 252 309 256 278 Z" fill="url(#gz-spark)"/>
+    </g>
+  </g>
+
+  <path d="M160 17.5 H352 C415.2 17.5 441 31.3 460.8 51.2 C480.7 71 494.5 96.8 494.5 160 V352 C494.5 415.2 480.7 441 460.8 460.8 C441 480.7 415.2 494.5 352 494.5 H160 C96.8 494.5 71 480.7 51.2 460.8 C31.3 441 17.5 415.2 17.5 352 V160 C17.5 96.8 31.3 71 51.2 51.2 C71 31.3 96.8 17.5 160 17.5 Z" fill="none" stroke="url(#gz-rim)" stroke-width="3"/>
+</svg>
