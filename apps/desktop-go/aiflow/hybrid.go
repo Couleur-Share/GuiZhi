@@ -21,6 +21,7 @@ const (
 
 // SearchHit 对应 QaSearchHit：一条检索命中。
 type SearchHit struct {
+	Position *TranscriptPosition // 问答转写命中的首个片段
 	// ReviewStatus 为 "clear" | "needs_review"，空串表示没有这个字段。
 	ReviewStatus string
 	// ReviewReasons 为 nil 表示没有这个字段（空的非 nil 切片表示字段存在但为空）。

@@ -3,6 +3,7 @@ import { SaveBeforeClose } from "./components/app/SaveBeforeClose";
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react";
 import { Sidebar, TopBar, MainContent } from "./components/layout";
 import { useSettingsStore } from "./stores/settings.store";
+import { takeCredentialMigrationNotice } from "./stores/settings/settings-persistence";
 import { useUIStore } from "./stores/ui.store";
 import { useImportStore } from "./stores/import.store";
 import { useInboxStore } from "./stores/inbox.store";
@@ -11,6 +12,7 @@ import {
   getRenderedBackgroundImageBlur,
   getRenderedBackgroundImageOpacity,
   loadSettingsFromMainProcess,
+  loadWebSettings,
 } from "./stores/settings.store";
 import type { MotionPreference } from "./stores/settings.store";
 import i18n from "./i18n";
@@ -646,6 +648,14 @@ function App() {
         return;
       }
 
+      // Web 没有桌面更新与备份恢复频道。先加载服务端设置，避免 403 中断配置初始化。
+      if (isWebRuntime()) {
+        await loadWebSettings();
+        if (!disposed && takeCredentialMigrationNotice()) {
+          showToastRef.current(i18n.t("settings.credentialMigrationNotice"), "info");
+        }
+        return;
+      }
       const installedVersion = await window.electron?.updater?.getVersion?.();
       if (disposed) {
         return;
@@ -724,12 +734,13 @@ function App() {
       >
         {/* Windows 窗口控制已并入 TopBar，不再单独占 32px 标题栏 */}
         {!webRuntime && (
-          <><SaveBeforeClose /><WikiCompileDialog />
+          <><SaveBeforeClose />
           <DesktopAppCommandBridge
             onNavigate={setCurrentPage}
             onOpenUpdater={openUpdateDialog}
           /></>
         )}
+        <WikiCompileDialog />
         <GlobalCommandPalette />
 
         <div className="flex flex-1 overflow-y-hidden overflow-x-visible">

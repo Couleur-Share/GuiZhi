@@ -5,6 +5,19 @@ package aiflow
 // JSON 标签与 TS 字段名一致：会话记录（messagesJson）沿用同一格式，切换前后的旧会话不用迁移。
 // 可缺省的字段用指针 / nil 切片表示「未设置」（TS 的 undefined），与「空串」「空数组」区分开。
 
+// TranscriptPosition 来自命中时的时间轴，不使用模型输出中的时间或链接。
+type TranscriptPosition struct {
+	NoteVersion string `json:"noteVersion,omitempty"`
+	NoteID      int64  `json:"noteId,omitempty"`
+	Screen      bool   `json:"screen,omitempty"`
+	StartMS     int64  `json:"startMs"`
+	EndMS       int64  `json:"endMs"`
+	TextOffset  int    `json:"textOffset"`
+	MatchText   string `json:"matchText"`
+	PlaybackURL string `json:"playbackUrl,omitempty"`
+	UpdatedAt   int64  `json:"updatedAt"`
+}
+
 // ArticleTarget 对应 ArticleTarget：来源描述只含标识和摘录，不携带网络凭证。
 type ArticleTarget struct {
 	ItemID     string  `json:"itemId"`
@@ -18,16 +31,17 @@ type ArticleTarget struct {
 // ArticleSource 对应 ArticleSource：回答时提供给模型的一份资料。
 // 字段顺序即序列化顺序，也是提示词里资料对象的键序（与主包 articleSource 的 JSON 顺序一致）。
 type ArticleSource struct {
-	Ordinal     int               `json:"ordinal"`
-	Kind        string            `json:"kind"` // article | web
-	Title       string            `json:"title"`
-	Text        string            `json:"text"`
-	URL         *string           `json:"url,omitempty"`
-	Target      *ArticleTarget    `json:"target,omitempty"`
-	Fingerprint *string           `json:"fingerprint,omitempty"`
-	CapturedAt  *int64            `json:"capturedAt,omitempty"`
-	Evidence    *EvidenceSnapshot `json:"evidence,omitempty"`
-	Cleared     *bool             `json:"cleared,omitempty"`
+	Position    *TranscriptPosition `json:"position,omitempty"`
+	Ordinal     int                 `json:"ordinal"`
+	Kind        string              `json:"kind"` // article | web
+	Title       string              `json:"title"`
+	Text        string              `json:"text"`
+	URL         *string             `json:"url,omitempty"`
+	Target      *ArticleTarget      `json:"target,omitempty"`
+	Fingerprint *string             `json:"fingerprint,omitempty"`
+	CapturedAt  *int64              `json:"capturedAt,omitempty"`
+	Evidence    *EvidenceSnapshot   `json:"evidence,omitempty"`
+	Cleared     *bool               `json:"cleared,omitempty"`
 }
 
 // ArticleContext 对应 ArticleContext：本轮问答读到的本文上下文。
@@ -95,6 +109,7 @@ func (t ArticleTarget) clone() ArticleTarget {
 
 func (s ArticleSource) clone() ArticleSource {
 	out := s
+	out.Position = copyPtr(s.Position)
 	out.URL = copyPtr(s.URL)
 	out.Fingerprint = copyPtr(s.Fingerprint)
 	out.CapturedAt = copyPtr(s.CapturedAt)

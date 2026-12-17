@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import type { UpdateStatus } from "../UpdateDialog";
 import { useUIStore } from "../../stores/ui.store";
 import { useKnowledgeStore } from "../../stores/knowledge.store";
-import { getRuntimeCapabilities } from "../../runtime";
+import { HybridPreview } from "../library/HybridPreview";
+import { getRuntimeCapabilities, isWebRuntime } from "../../runtime";
 import { useShortcutLabel } from "../../hooks/useShortcutLabel";
 import { WebLogoutButton } from "../app/WebAuthGate";
 import { NewItemButton } from "./NewItemButton";
@@ -31,9 +32,7 @@ export function TopBar({ updateAvailable, onShowUpdateDialog }: TopBarProps) {
   const { isCollapsed: isSidebarCollapsed, toggle: toggleSidebar } =
     useSidebarCollapse();
   const appModule = useUIStore((state) => state.appModule);
-  const setKnowledgeSearch = useKnowledgeStore(
-    (state) => state.setSearchQuery,
-  );
+  const setKnowledgeSearch = useKnowledgeStore((state) => state.setSearchQuery);
   const runtimeCapabilities = getRuntimeCapabilities();
   // 读主进程实际生效的组合键，不再写死一个并不存在的 Ctrl+K
   const searchShortcut = useShortcutLabel("search");
@@ -41,6 +40,7 @@ export function TopBar({ updateAvailable, onShowUpdateDialog }: TopBarProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isLibrarySearch = appModule === "library";
+  const scope = useKnowledgeStore((state) => state.scope);
 
   // 防抖下发到知识库全文检索；离开知识库时不再改过滤条件
   useEffect(() => {
@@ -162,6 +162,17 @@ export function TopBar({ updateAvailable, onShowUpdateDialog }: TopBarProps) {
         </div>
       </div>
 
+      {isWebRuntime() &&
+        isLibrarySearch &&
+        scope !== "trash" &&
+        searchQuery.trim() && (
+          <div
+            className="titlebar-no-drag"
+            style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
+          >
+            <HybridPreview key={searchQuery} query={searchQuery.trim()} />
+          </div>
+        )}
       <div
         className="ml-2 flex items-center gap-1 pr-1"
         style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}

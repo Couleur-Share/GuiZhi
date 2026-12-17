@@ -122,6 +122,9 @@ func (rt *themedRuntime) assertCurrent(ctx context.Context, task *jsObj) error {
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}
+	if err := rt.l.verifyAIContext(ctx); err != nil {
+		return err
+	}
 	live, err := rt.pages.getTask(ctx, themedStr(task, "id"))
 	if err != nil {
 		return err

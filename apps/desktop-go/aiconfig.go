@@ -588,8 +588,13 @@ func (l *Library) persistSharedAIConfig(payload *omap) error {
 	if err != nil {
 		return err
 	}
-	if len(models) == 0 && legacy != nil {
+	if len(models) == 0 && legacy != nil && !(l.headlessServer && payload.vals["aiModels"] != nil) {
 		models = []any{legacy}
+	}
+	if l.headlessServer {
+		if err := resolveWebKeys(current, providers, models); err != nil {
+			return err
+		}
 	}
 	return l.replaceAIConfig(providers, models, routes)
 }

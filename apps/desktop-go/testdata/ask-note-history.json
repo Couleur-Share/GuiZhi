@@ -1,0 +1,19 @@
+[
+  { "name": "版本一致优先于摘录", "version": "new", "text": "已截断", "correction": "75%", "status": "current" },
+  { "name": "版本不同即使文字相同", "version": "old", "text": "最新人工补充：75%\n问题：音量", "correction": "75%", "status": "changed" },
+  { "name": "同版本但仅限本地", "version": "new", "local": true, "correction": "75%", "status": "local" },
+  { "name": "引用指向另一个视频", "version": "new", "itemId": "other", "correction": "75%", "status": "unavailable" },
+  { "name": "笔记已删除", "version": "new", "itemId": "", "status": "unavailable" },
+  { "name": "普通旧笔记", "text": "问题：音量\n人工补充：75%\n原 AI 回答：65%", "correction": "75%", "status": "current" },
+  { "name": "旧笔记从未补充", "text": "问题：音量\n原 AI 回答：65%", "correction": "", "status": "current" },
+  { "name": "事后添加补充", "text": "问题：音量\n原 AI 回答：65%", "correction": "75%", "status": "changed" },
+  { "name": "清空补充", "text": "问题：音量\n人工补充：75%\n原 AI 回答：65%", "correction": "", "status": "changed" },
+  { "name": "Wiki 纠错", "text": "最新人工补充：75%\n问题：音量", "correction": "75%", "status": "current" },
+  { "name": "Wiki 纠错已更新", "text": "最新人工补充：65%\n问题：音量", "correction": "75%", "status": "changed" },
+  { "name": "截断后前缀相同", "text": "问题：音量\n人工补充：75%…（已截断）\n原 AI 回答：65%", "correction": "75% 左右", "status": "unknown" },
+  { "name": "两边同时截断", "text": "最新人工补充：75%…（已截断）\n问题：音量", "correction": "75%…（已截断）", "status": "unknown" },
+  { "name": "Wiki 纠错缺问题", "text": "最新人工补充：75%", "correction": "75%", "status": "unknown" },
+  { "name": "普通笔记缺原回答", "text": "问题：音量\n人工补充：75%", "correction": "75%", "status": "unknown" },
+  { "name": "缺少问题标记", "text": "旧记录\n原 AI 回答：65%", "correction": "", "status": "unknown" },
+  { "name": "无法辨认且当前没有补充", "text": "旧记录", "correction": "", "status": "unknown" }
+]

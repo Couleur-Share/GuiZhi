@@ -8,7 +8,7 @@ import {
 /**
  * 在纯文本里标出关键字（大小写不敏感），供讨论搜索高亮用。
  */
-export function highlightText(text: string, query: string): ReactNode {
+export function highlightText(text: string, query: string, activeIndex?: number): ReactNode {
   const needle = query.trim();
   if (!needle || !text) {
     return text;
@@ -25,12 +25,14 @@ export function highlightText(text: string, query: string): ReactNode {
     }
     nodes.push(
       <mark
-        key={`h-${key++}`}
-        className="rounded-sm bg-amber-400/90 px-0.5 text-amber-950"
+        key={`h-${key}`}
+        aria-current={key === activeIndex || undefined}
+        className="rounded-sm bg-amber-400/90 px-0.5 text-amber-950 aria-[current=true]:ring-2 aria-[current=true]:ring-primary"
       >
         {text.slice(idx, idx + needle.length)}
       </mark>,
     );
+    key++;
     start = idx + needle.length;
     idx = lower.indexOf(needleLower, start);
   }

@@ -34,6 +34,8 @@ type wikiMaterial struct {
 	Transcript         string // null 视为空串（TS: item.transcript ?? ''）
 	ReviewStatus       string
 	Deleted            bool
+	UpdatedAt          int64
+	Notes              []wikiBlock
 }
 
 type wikiBlock struct {
@@ -53,6 +55,13 @@ func jsonStr(vals ...any) string {
 }
 
 func wikiFingerprint(m wikiMaterial) string {
+	if m.Notes != nil {
+		var keys []string
+		for _, b := range m.Notes {
+			keys = append(keys, b.Key)
+		}
+		return wikiNotesPrefix + materialHash(fmt.Sprint(m.UpdatedAt, keys))
+	}
 	return materialHash(jsonStr(m.Title, m.Content, m.Transcript))
 }
 
@@ -147,6 +156,9 @@ func lastIndexU16(u []uint16, c uint16, from int) int {
 
 // wikiBlocks 对应 wikiBlocks：段落独立寻址，偏移用 UTF-16 码元（与 JS 字符串下标一致）。
 func wikiBlocks(item wikiMaterial) []wikiBlock {
+	if item.Notes != nil {
+		return item.Notes
+	}
 	var blocks []wikiBlock
 	occurrences := map[string]int{}
 	for _, field := range []string{"content", "transcript"} {
@@ -265,16 +277,22 @@ func wikiMaterialFromRow(r []any) wikiMaterial {
 	return wikiMaterial{ID: s(r[0]), Title: s(r[1]), Content: s(r[2]), Transcript: s(r[3]), ReviewStatus: s(r[4]), Deleted: r[5] != nil}
 }
 
-func (l *Library) wikiMaterial(ctx context.Context, id any) (*wikiMaterial, error) {
+func (l *Library) wikiMaterial(ctx context.Context, id any, notes bool) (*wikiMaterial, error) {
 	bound, err := wikiBind(id)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := l.db.Query(ctx, "SELECT id,title,content,transcript,review_status,deleted_at FROM knowledge_items WHERE id=?", bound)
+	rows, err := l.db.Query(ctx, "SELECT id,title,content,transcript,review_status,deleted_at,updated_at FROM knowledge_items WHERE id=?", bound)
 	if err != nil || len(rows.Values) == 0 {
 		return nil, err
 	}
 	m := wikiMaterialFromRow(rows.Values[0])
+	if notes {
+		m.UpdatedAt = asInt(rows.Values[0][6])
+		if err := l.loadWikiNotes(ctx, &m); err != nil {
+			return nil, err
+		}
+	}
 	return &m, nil
 }
 
@@ -314,11 +332,20 @@ func (p wikiPreviewResult) toMap() map[string]any {
 func wikiPlaceholders(n int) string { return strings.TrimSuffix(strings.Repeat("?,", n), ",") }
 
 // wikiPreview ids 为 nil 表示全库（未删除，按更新时间倒序）。
-func (l *Library) wikiPreview(ctx context.Context, model any, ids []string) (*wikiPreviewResult, error) {
+func (l *Library) wikiPreview(ctx context.Context, model any, ids []string, notes bool) (*wikiPreviewResult, error) {
 	modelStr, _ := model.(string)
 	modelTruthy := vTruthy(model)
+	if notes && !l.headlessServer {
+		return nil, errors.New("视频问答笔记仅支持 Web 编译")
+	}
 	if ids == nil {
-		rows, err := l.db.Query(ctx, "SELECT id FROM knowledge_items WHERE deleted_at IS NULL ORDER BY updated_at DESC,id DESC")
+		query := "SELECT id FROM knowledge_items WHERE deleted_at IS NULL ORDER BY updated_at DESC,id DESC"
+		if notes {
+			query = `SELECT i.id FROM knowledge_items i JOIN server_ai_sources s ON s.id=i.id
+ WHERE i.item_type='video' AND s.mode!='local' AND EXISTS(SELECT 1 FROM server_frame_notes WHERE item_id=i.id)
+ ORDER BY i.updated_at DESC,i.id DESC`
+		}
+		rows, err := l.db.Query(ctx, query)
 		if err != nil {
 			return nil, err
 		}
@@ -337,7 +364,7 @@ func (l *Library) wikiPreview(ctx context.Context, model any, ids []string) (*wi
 		}
 		ph := wikiPlaceholders(len(batch))
 		rows, err := l.db.Query(ctx, `SELECT i.id,i.title,i.content,i.transcript,i.review_status,i.deleted_at,
-      w.item_id AS ingested_id,w.content_hash,w.prompt_version,w.model,w.failure_count,w.next_attempt_at
+      w.item_id AS ingested_id,w.content_hash,w.prompt_version,w.model,w.failure_count,w.next_attempt_at,i.updated_at
       FROM knowledge_items i LEFT JOIN wiki_ingestions w ON w.item_id=i.id WHERE i.id IN (`+ph+`)`, args...)
 		if err != nil {
 			return nil, err
@@ -378,6 +405,15 @@ func (l *Library) wikiPreview(ctx context.Context, model any, ids []string) (*wi
 				continue
 			}
 			item := wikiMaterialFromRow(row)
+			if notes {
+				item.UpdatedAt = asInt(row[12])
+				if err := l.loadWikiNotes(ctx, &item); err != nil {
+					return nil, err
+				}
+				if len(item.Notes) == 0 {
+					continue
+				}
+			}
 			fingerprint := wikiFingerprint(item)
 			blocks := wikiBlocks(item)
 			isUnfinished := unfinished[id+":"+fingerprint]
@@ -391,6 +427,19 @@ func (l *Library) wikiPreview(ctx context.Context, model any, ids []string) (*wi
 			}
 			if row[11] != nil {
 				nextAttempt = asInt(row[11])
+			}
+			if notes {
+				// 笔记发布状态独立于正文，不让后台任务误认正文已完成。
+				last, err := l.db.Query(ctx, `SELECT c.fingerprint,j.model FROM wiki_compile_items c
+ JOIN wiki_compile_jobs j ON j.id=c.job_id WHERE c.item_id=? AND c.published=1
+ AND c.job_id GLOB 'notes:*' ORDER BY c.rowid DESC LIMIT 1`, id)
+				if err != nil {
+					return nil, err
+				}
+				hasOld, failures, nextAttempt = len(last.Values) > 0, 0, 0
+				if hasOld {
+					oldHash, oldModel, oldPrompt = str(last.Values[0][0]), str(last.Values[0][1]), wikiCompilerVer
+				}
 			}
 			var state string
 			switch {
@@ -497,7 +546,7 @@ func (l *Library) wikiInterrupt(ctx context.Context) error {
 
 // ── 开始 ──
 
-func (l *Library) wikiStart(ctx context.Context, model any, selected any, allowUpgrade bool) (map[string]any, error) {
+func (l *Library) wikiStart(ctx context.Context, model any, selected any, allowUpgrade, notes bool) (map[string]any, error) {
 	selLen, _ := jsLength(selected) // 无 length 时 TS 里是 undefined：!undefined 为真
 	if !vTruthy(model) || selLen == 0 || selLen > 1000 {
 		return map[string]any{"ok": false, "error": "请选择 1–1000 条资料及有效模型"}, nil
@@ -533,7 +582,7 @@ func (l *Library) wikiStart(ctx context.Context, model any, selected any, allowU
 	if ids == nil {
 		ids = []string{}
 	}
-	preview, err := l.wikiPreview(ctx, model, ids)
+	preview, err := l.wikiPreview(ctx, model, ids, notes)
 	if err != nil {
 		return nil, err
 	}
@@ -558,15 +607,21 @@ func (l *Library) wikiStart(ctx context.Context, model any, selected any, allowU
 	}
 	modelStr, _ := model.(string)
 	jobID := newUUID()
+	if notes {
+		jobID = wikiNotesPrefix + jobID
+	}
 	stmts := []sqlite.Statement{{SQL: "INSERT INTO wiki_compile_jobs(id,model,status,created_at) VALUES(?,?,'running',?)", Args: []any{jobID, modelStr, nowMs()}}}
 	for _, e := range preview.Entries {
 		stmts = append(stmts, sqlite.Statement{SQL: "INSERT INTO wiki_compile_items(job_id,item_id,title,fingerprint) VALUES(?,?,?,?)", Args: []any{jobID, e.ID, e.Title, e.Fingerprint}})
-		m, err := l.wikiMaterial(ctx, e.ID)
+		m, err := l.wikiMaterial(ctx, e.ID, notes)
 		if err != nil {
 			return nil, err
 		}
 		if m == nil {
 			return nil, errors.New("Cannot read properties of undefined (reading 'id')")
+		}
+		if notes && wikiFingerprint(*m) != e.Fingerprint {
+			return map[string]any{"ok": false, "error": "笔记已变化，请重新预览"}, nil
 		}
 		for _, b := range wikiBlocks(*m) {
 			cr, err := l.db.Query(ctx, "SELECT contributions_json FROM wiki_block_cache WHERE item_id=? AND block_hash=? AND model=?", e.ID, b.Hash, modelStr)
@@ -672,7 +727,7 @@ func (l *Library) wikiNext(ctx context.Context, id any) (map[string]any, error) 
 	if err != nil {
 		return nil, errors.New("Unexpected token in JSON: " + err.Error())
 	}
-	m, err := l.wikiMaterial(ctx, itemID)
+	m, err := l.wikiMaterial(ctx, itemID, strings.HasPrefix(jobID, wikiNotesPrefix))
 	if err != nil {
 		return nil, err
 	}
@@ -833,13 +888,13 @@ func (l *Library) wikiFinish(ctx context.Context, work, contributions, errVal an
 	if !failed {
 		stmts = append(stmts, sqlite.Statement{SQL: "UPDATE wiki_compile_blocks SET status='done',contributions_json=?,error=NULL WHERE job_id=? AND item_id=? AND json_extract(block_json,'$.hash')=?",
 			Args: []any{contribJSON, bj, bi, blockHash}})
-		if m, err := l.wikiMaterial(ctx, itemID); err != nil {
+		if m, err := l.wikiMaterial(ctx, itemID, false); err != nil {
 			return err
 		} else if m != nil {
 			stmts = append(stmts, sqlite.Statement{SQL: "INSERT OR REPLACE INTO wiki_block_cache(item_id,block_hash,model,contributions_json) VALUES(?,?,?,?)",
 				Args: []any{bi, blockHash, job["model"], contribJSON}})
 		}
-	} else {
+	} else if !strings.HasPrefix(str(bj), wikiNotesPrefix) {
 		fpv, err := wikiBindN(jsGet(work, "fingerprint"), "")
 		if err != nil {
 			return err
@@ -868,7 +923,8 @@ func (l *Library) wikiPublishCompleted(ctx context.Context, id string) error {
 	}
 	for _, row := range rows.Values {
 		itemID, fingerprint := row[0].(string), row[1].(string)
-		m, err := l.wikiMaterial(ctx, itemID)
+		notes := strings.HasPrefix(id, wikiNotesPrefix)
+		m, err := l.wikiMaterial(ctx, itemID, notes)
 		if err != nil {
 			return err
 		}
@@ -884,21 +940,26 @@ func (l *Library) wikiPublishCompleted(ctx context.Context, id string) error {
 			}
 			affected = append(affected, t)
 		}
-		ar, err := l.db.Query(ctx, "SELECT DISTINCT page_title FROM wiki_contributions WHERE item_id=?", itemID)
+		ar, err := l.db.Query(ctx, "SELECT DISTINCT page_title FROM wiki_contributions WHERE item_id=? AND (block_key GLOB 'notes:*')=?", itemID, notes)
 		if err != nil {
 			return err
 		}
 		for _, r := range ar.Values {
 			add(r[0].(string))
 		}
-		sr, err := l.db.Query(ctx, "SELECT p.normalized_title FROM wiki_page_sources s JOIN wiki_pages p ON p.id=s.page_id WHERE s.item_id=?", itemID)
-		if err != nil {
-			return err
+		if !notes {
+			// 旧版全文来源可能没有分块。独立笔记页不能因同一视频的正文编译而被重新生成。
+			sr, err := l.db.Query(ctx, `SELECT p.normalized_title FROM wiki_page_sources s JOIN wiki_pages p ON p.id=s.page_id
+ WHERE s.item_id=? AND NOT EXISTS(SELECT 1 FROM wiki_contributions c WHERE c.item_id=s.item_id
+ AND c.page_title=p.normalized_title AND c.block_key GLOB 'notes:*')`, itemID)
+			if err != nil {
+				return err
+			}
+			for _, r := range sr.Values {
+				add(r[0].(string))
+			}
 		}
-		for _, r := range sr.Values {
-			add(r[0].(string))
-		}
-		stmts := []sqlite.Statement{{SQL: "DELETE FROM wiki_contributions WHERE item_id=?", Args: []any{itemID}}}
+		stmts := []sqlite.Statement{{SQL: "DELETE FROM wiki_contributions WHERE item_id=? AND (block_key GLOB 'notes:*')=?", Args: []any{itemID, notes}}}
 		br, err := l.db.Query(ctx, "SELECT block_key,contributions_json FROM wiki_compile_blocks WHERE job_id=? AND item_id=?", id, itemID)
 		if err != nil {
 			return err
@@ -930,10 +991,12 @@ func (l *Library) wikiPublishCompleted(ctx context.Context, id string) error {
 					Args: []any{itemID, b[0], bound, pageJSON}})
 			}
 		}
-		now := nowMs()
-		stmts = append(stmts, sqlite.Statement{SQL: `INSERT INTO wiki_ingestions(item_id,content_hash,model,prompt_version,failure_count,next_attempt_at,updated_at) VALUES(?,?,?,?,0,NULL,?)
+		if !notes {
+			now := nowMs()
+			stmts = append(stmts, sqlite.Statement{SQL: `INSERT INTO wiki_ingestions(item_id,content_hash,model,prompt_version,failure_count,next_attempt_at,updated_at) VALUES(?,?,?,?,0,NULL,?)
           ON CONFLICT(item_id) DO UPDATE SET content_hash=excluded.content_hash,model=excluded.model,prompt_version=excluded.prompt_version,failure_count=0,next_attempt_at=NULL,updated_at=excluded.updated_at`,
-			Args: []any{itemID, fingerprint, model, wikiCompilerVer, now}})
+				Args: []any{itemID, fingerprint, model, wikiCompilerVer, now}})
+		}
 		if _, err := l.db.Transaction(ctx, stmts); err != nil {
 			return err
 		}
@@ -1002,6 +1065,17 @@ func (l *Library) wikiAcceptSuggestion(ctx context.Context, pageID, token any) (
 		}
 		if token != want {
 			return false, nil
+		}
+	}
+	if l.headlessServer {
+		changes, err := l.wikiNoteChanges(ctx, pageID.(string))
+		if err != nil {
+			return false, err
+		}
+		for _, change := range changes[pageID.(string)] {
+			if !change.Review {
+				return false, errors.New("视频笔记又有变化，请重新编译后审阅")
+			}
 		}
 	}
 	value, err := jsParse(draftJSON)
@@ -1082,7 +1156,7 @@ func (l *Library) wikiCompiler(ctx context.Context, input any) (any, error) {
 				return fail(errors.New("targets.slice is not a function"))
 			}
 		}
-		p, err := l.wikiPreview(ctx, jsGet(input, "model"), ids)
+		p, err := l.wikiPreview(ctx, jsGet(input, "model"), ids, jsGet(input, "frameNotesOnly") == true)
 		if err != nil {
 			return fail(err)
 		}
@@ -1090,7 +1164,7 @@ func (l *Library) wikiCompiler(ctx context.Context, input any) (any, error) {
 	case "start":
 		l.writeMu.Lock()
 		defer l.writeMu.Unlock()
-		res, err := l.wikiStart(ctx, jsGet(input, "model"), jsGet(input, "selected"), jsGet(input, "allowUpgrade") == true)
+		res, err := l.wikiStart(ctx, jsGet(input, "model"), jsGet(input, "selected"), jsGet(input, "allowUpgrade") == true, jsGet(input, "frameNotesOnly") == true)
 		if err != nil {
 			return fail(err)
 		}
@@ -1098,6 +1172,11 @@ func (l *Library) wikiCompiler(ctx context.Context, input any) (any, error) {
 	case "next":
 		l.writeMu.Lock()
 		defer l.writeMu.Unlock()
+		if _, ok := ctx.Value(aiGuardKey{}).(aiGuard); ok {
+			if err := l.verifyAIContext(ctx); err != nil {
+				return fail(err)
+			}
+		}
 		id := jsGet(input, "id")
 		work, err := l.wikiNext(ctx, id)
 		if err != nil {
@@ -1111,6 +1190,11 @@ func (l *Library) wikiCompiler(ctx context.Context, input any) (any, error) {
 	case "finish":
 		l.writeMu.Lock()
 		defer l.writeMu.Unlock()
+		if _, ok := ctx.Value(aiGuardKey{}).(aiGuard); ok {
+			if err := l.verifyAIContext(ctx); err != nil {
+				return fail(err)
+			}
+		}
 		if err := l.wikiFinish(ctx, jsGet(input, "work"), jsGet(input, "contributions"), jsGet(input, "error")); err != nil {
 			return fail(err)
 		}

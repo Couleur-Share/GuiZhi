@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { isWebRuntime } from "../../runtime";
+import { runGuardedMutation } from "../../stores/operation-error.store";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useTranslation } from "react-i18next";
 import type {
   NetworkProxyMode,
@@ -33,6 +37,18 @@ const NETWORK_PROXY_PROTOCOL_OPTIONS: Array<{
 export function NetworkSettings() {
   const { t } = useTranslation();
   const settings = useSettingsStore();
+  const [password, setPassword] = useState("");
+  const [clearing, setClearing] = useState(false);
+  const savePassword = async (clear: boolean) => {
+    const networkProxy = { ...settings.networkProxy, password: clear ? "" : password, clearPassword: clear };
+    if (await runGuardedMutation("settings.networkProxyPassword", t("settings.networkProxySavePasswordAction", "保存代理密码"), async () => {
+      await window.api.settings.set({ networkProxy });
+    })) {
+      useSettingsStore.setState({ hasProxyPassword: !clear });
+      setPassword("");
+      setClearing(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -129,12 +145,22 @@ export function NetworkSettings() {
                 />
                 <PasswordInput
                   ariaLabel={t("settings.networkProxyPassword", "密码")}
-                  value={settings.networkProxy.password}
-                  placeholder={t("settings.networkProxyPassword", "密码")}
-                  onChange={(value) =>
-                    settings.setNetworkProxy({ password: value })
-                  }
+                  value={isWebRuntime() ? password : settings.networkProxy.password}
+                  placeholder={settings.hasProxyPassword ? t("settings.passwordStored") : t("settings.networkProxyPassword", "密码")}
+                  onChange={(value) => isWebRuntime() ? setPassword(value) : settings.setNetworkProxy({ password: value })}
                 />
+                {isWebRuntime() && (
+                  <div className="col-span-2 flex justify-end gap-3 text-xs">
+                    {settings.hasProxyPassword && (
+                      <button type="button" onClick={() => setClearing(true)}>{t("settings.clearProxyPassword")}</button>
+                    )}
+                    <button type="button" disabled={!password} onClick={() => void savePassword(false)}>{t("common.save")}</button>
+                    <ConfirmDialog isOpen={clearing} variant="destructive"
+                      title={t("settings.clearProxyPassword")} message={t("settings.clearProxyPasswordMessage")}
+                      onClose={() => setClearing(false)} onConfirm={() => void savePassword(true)}
+                      confirmText={t("settings.clearProxyPassword")} cancelText={t("common.cancel")} />
+                  </div>
+                )}
               </div>
             </SettingItem>
             <SettingItem

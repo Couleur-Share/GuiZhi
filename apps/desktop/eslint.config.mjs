@@ -163,4 +163,40 @@ export default [
       ],
     },
   },
+  {
+    // 渲染进程沙箱边界：禁止直接导入 Electron / Node 系统模块，一切壳能力必须经 preload（window.api）白名单调用。
+    files: ["src/renderer/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            "electron",
+            "fs",
+            "fs/promises",
+            "path",
+            "os",
+            "child_process",
+            "crypto",
+            "net",
+            "tls",
+            "http",
+            "https",
+            "dgram",
+            "dns",
+            "worker_threads",
+            "sqlite3",
+            "better-sqlite3",
+          ],
+          patterns: [
+            {
+              group: ["node:*", "*/preload", "*/preload/*"],
+              message:
+                "渲染进程禁止直接访问 Node/系统模块或绕过桥接导入 preload，请经 window.api 白名单调用。",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];

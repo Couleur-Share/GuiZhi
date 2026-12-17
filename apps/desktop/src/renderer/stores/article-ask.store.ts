@@ -3,9 +3,12 @@ import { queueConversationSave } from "./conversation-persistence";
 import { create } from "zustand";
 import type { AskSessionMeta } from "@guizhi/shared/types";
 import type { ArticleContext, ArticleMessage, ArticleTarget } from "@guizhi/shared/types/article-ask";
+import { isWebRuntime } from "../runtime";
 import { askArticle } from "../services/knowledge-ai/article-qa";
 import { translate } from "../i18n";
 import { runGuardedMutation } from "./operation-error.store";
+
+type ArticleTurn = ArticleMessage & { recheckOf?: string };
 
 interface ArticleAskState {
   sessionId: string | null;
@@ -13,7 +16,7 @@ interface ArticleAskState {
   title: string;
   target: ArticleTarget | null;
   sessions: AskSessionMeta[];
-  messages: ArticleMessage[];
+  messages: ArticleTurn[];
   webEnabled: boolean;
   loading: boolean;
   running: boolean;
@@ -22,7 +25,7 @@ interface ArticleAskState {
   open: (target: ArticleTarget, sessionId?: string) => Promise<void>;
   newSession: (target: ArticleTarget) => Promise<void>;
   setWeb: (enabled: boolean) => void;
-  ask: (question: string, target: ArticleTarget, context?: ArticleContext) => Promise<boolean>;
+  ask: (question: string, target: ArticleTarget, context?: ArticleContext, includeScreen?: boolean, historyEnd?: number | { recheckOf: string }) => Promise<boolean>;
   retry: (id: string) => Promise<boolean>;
   stop: () => void;
   persist: () => Promise<boolean>;
@@ -36,7 +39,7 @@ const persistedSignatures = new Map<string, string>();
 const signatureOf = (input: { messagesJson: string; target: unknown; webEnabled: boolean; articleTitle: string }) =>
   JSON.stringify([input.messagesJson, input.target, input.webEnabled, input.articleTitle]);
 
-export function parseArticleMessages(json: string): ArticleMessage[] {
+export function parseArticleMessages(json: string): ArticleTurn[] {
   const messages: unknown = JSON.parse(json);
   if (!Array.isArray(messages)) throw new Error("问答记录格式损坏");
   return sanitizeCachedMessages(messages.map(m => {
@@ -110,13 +113,15 @@ export const useArticleAskStore = create<ArticleAskState>((set, get) => ({
     set(s => ({ running: false, messages: s.messages.map(m => m.status === "running" ? { ...m, status: "error", error: translate("ask.stopped", "已停止"), step: undefined } : m) }));
     void get().persist();
   },
-  ask: async (question, target, context) => {
+  ask: async (question, target, context, includeScreen, historyEnd) => {
     if (get().running || get().loading || get().loadError || !question.trim() || get().itemId !== target.itemId) return false;
     const sessionId = get().sessionId, id = makeId(), local = new AbortController();
     controller = local;
-    const history = [...get().messages];
-    const message: ArticleMessage = { id, question: question.trim(), answer: "", sources: [], warnings: [], status: "running", webEnabled: get().webEnabled, webStatus: get().webEnabled ? "searching" : "off" };
-    set({ target: sanitizeCachedTarget(target), messages: [...history, message], running: true });
+    const recheck = typeof historyEnd === "object";
+    const history = recheck ? [] : get().messages.slice(0, historyEnd);
+    const webEnabled = !recheck && get().webEnabled;
+    const message: ArticleTurn = { id, recheckOf: recheck ? historyEnd.recheckOf : undefined, question: question.trim(), answer: "", sources: [], warnings: [], status: "running", webEnabled, webStatus: webEnabled ? "searching" : "off" };
+    set({ target: sanitizeCachedTarget(target), messages: [...get().messages, message], running: true });
     let lastCheckpoint = 0;
     const patch = (value: Partial<ArticleMessage>) => {
       if (controller !== local || get().sessionId !== sessionId || local.signal.aborted) return;
@@ -125,7 +130,7 @@ export const useArticleAskStore = create<ArticleAskState>((set, get) => ({
     };
     if (!(await get().persist())) { get().stop(); return false; }
     try {
-      await askArticle({ question: question.trim(), target, history, context, webEnabled: message.webEnabled, signal: local.signal, requestId: id, patch });
+      await askArticle({ sessionId, question: question.trim(), target, history, context, includeScreen, webEnabled: message.webEnabled, signal: local.signal, requestId: id, patch });
       return true;
     } catch (e) {
       patch({ status: "error", error: local.signal.aborted ? translate("ask.stopped", "已停止") : errorText(e), step: undefined });
@@ -139,6 +144,8 @@ export const useArticleAskStore = create<ArticleAskState>((set, get) => ({
     if (get().running) return false;
     const index = get().messages.findIndex(m => m.id === id), message = get().messages[index];
     if (!message || !get().target) return false;
+    // Web 重新回答保留原记录和后续对话，只参考该问题之前的有效轮次。
+    if (isWebRuntime()) return get().ask(message.question, message.context?.target ?? get().target!, undefined, false, index);
     set(s => ({ messages: s.messages.slice(0, index), webEnabled: message.webEnabled }));
     return get().ask(message.question, message.context?.target ?? get().target!, message.context);
   },

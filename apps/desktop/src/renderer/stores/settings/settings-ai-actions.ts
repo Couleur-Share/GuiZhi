@@ -1,3 +1,5 @@
+import { isWebRuntime } from "../../runtime";
+import { isStoredKey, webCredentialState } from "./web-credentials";
 import type {
   AIModelRoute,
   AIProviderConfig,
@@ -128,8 +130,9 @@ function syncModelsWithProvider(
           providerId: provider.id,
           provider: provider.provider,
           apiProtocol: provider.apiProtocol,
-          apiKey: provider.apiKey,
+          apiKey: isStoredKey(provider.apiKey) && provider.apiKey !== "guizhi-ref:clear" ? model.apiKey : provider.apiKey,
           apiUrl: provider.apiUrl,
+          ...(isWebRuntime() ? { lastVerifiedAt: provider.lastVerifiedAt } : {}),
         }
       : model,
   );
@@ -444,7 +447,7 @@ function createAiQuickSetupAction(context: SettingsActionContext) {
       // 先让主进程以一次配置文件写入接受整套 Provider/模型/路由；失败时
       // Renderer 不变，避免出现只保存了一半的向导结果。
       await window.api.settings.set(partial as never);
-      setTouched(partial);
+      setTouched(isWebRuntime() ? webCredentialState(partial) : partial);
     },
   } satisfies SettingsActionGroup<"applyAiQuickSetup">;
 }

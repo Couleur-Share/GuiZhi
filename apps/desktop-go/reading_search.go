@@ -370,7 +370,11 @@ func (l *Library) searchClient() *http.Client {
 	if l.searchHTTP != nil {
 		return l.searchHTTP
 	}
-	return &http.Client{Transport: newProxiedTransport(), CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := &http.Client{Transport: newProxiedTransport(), CheckRedirect: rejectAIRedirect}
+	if l.headlessServer {
+		client.Transport = aiGuardTransport{l, client.Transport}
+	}
+	return client
 }
 
 func (l *Library) readingSearchRun(ctx context.Context, query string, cfg readingSearchConfig, scenario string) ([]readingSearchResult, error) {

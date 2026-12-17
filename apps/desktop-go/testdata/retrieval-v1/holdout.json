@@ -1,0 +1,7 @@
+[
+  {"id":"H01","query":"which dashboard has a green donut on a navy background","target":"d018","image":1,"evidence":"右侧绿色环形图，深蓝底。"},
+  {"id":"H02","query":"看板上中间泳道有四项待办，左右各一项","target":"d034","image":1,"evidence":"三列卡片数量 1、4、1。"},
+  {"id":"H03","query":"verify an archive by restoring it in an empty folder","target":"d026","evidence":"空目录恢复演练。"},
+  {"id":"N01","query":"ZQ91quasarRainbow"},
+  {"id":"N02","query":"XY97pulsarPrism"}
+]

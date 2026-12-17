@@ -248,7 +248,7 @@ func (l *Library) registerAppRuntime(b *Bridge) {
 		if action == "" {
 			action = "unknown"
 		}
-		l.paths.logAppError(scope, action, message, nil)
+		l.paths.logAppError(redactError(scope), redactError(action), redactError(message), nil)
 	}
 
 	b.handlers["dialog:selectImage"] = func(context.Context, []json.RawMessage) (any, error) {

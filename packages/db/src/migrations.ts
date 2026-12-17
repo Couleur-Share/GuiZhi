@@ -1,5 +1,6 @@
 import { KNOWLEDGE_BATCH_SCHEMA } from "./knowledge-batch-log";
 import { SOURCE_REVISIONS_SCHEMA } from "./source-revisions";
+import { VECTOR_PARTS_SCHEMA } from "./vector-parts-schema";
 import { SYNC_TOMBSTONES_SCHEMA } from "./sync-tombstones-schema";
 import { migrateAskHistory } from "./ask-history";
 import { WIKI_COMPILER_SCHEMA, WIKI_INVALIDATION_TRIGGERS } from "./wiki-compiler-schema";
@@ -687,6 +688,7 @@ export const MIGRATIONS: Migration[] = [
     db.exec('DELETE FROM wiki_compile_blocks WHERE item_id NOT IN (SELECT id FROM knowledge_items); DELETE FROM wiki_compile_items WHERE item_id NOT IN (SELECT id FROM knowledge_items)');
   } },
   { name: "0040-v2-user-note-and-sync-tombstones", up: migrateV2UserNoteAndTombstones },
+  { name: "0041-knowledge-vector-parts", up: (db) => db.exec(VECTOR_PARTS_SCHEMA) },
 ];
 
 /**

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArchiveIcon,
+  Columns2Icon,
   FolderInputIcon,
   RotateCcwIcon,
   StarIcon,
@@ -15,6 +16,8 @@ import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useToast } from "../ui/Toast";
 import { supplementWechatSelection } from "./WebSnapshotPane";
 import { BulkTagPopover } from "./BulkTagPopover";
+import { isWebRuntime } from "../../runtime";
+import { SourceComparison } from "./SourceComparison";
 
 function BulkAction({
   onClick,
@@ -66,6 +69,7 @@ export function ItemBulkBar({
   const { showUndoToast } = useToast();
   const scope = useKnowledgeStore((state) => state.scope);
   const selectionIds = useKnowledgeStore((state) => state.selectionIds);
+  const [comparison, setComparison] = useState<string[]>();
   const entries = useKnowledgeStore((state) => state.entries);
   const wechatIds = selectionIds.filter(id=>entries.some(entry=>entry.id===id&&entry.platform==="wechat"));
   const clearSelection = useKnowledgeStore((state) => state.clearSelection);
@@ -97,13 +101,13 @@ export function ItemBulkBar({
   // 本条只在有选中项时挂载，Escape 直接退出多选
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !comparison) {
         clearSelection();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [clearSelection]);
+  }, [clearSelection, comparison]);
 
   return (
     <div
@@ -126,6 +130,11 @@ export function ItemBulkBar({
         })}
       </span>
 
+      {isWebRuntime() && scope !== "trash" && selectionIds.length === 2 &&
+        <BulkAction wide={wide} label={t("library.compareSources")} onClick={() => setComparison(selectionIds)}>
+          <Columns2Icon className="h-4 w-4" aria-hidden="true" />
+        </BulkAction>}
+      {comparison && <SourceComparison ids={comparison} onClose={() => setComparison(undefined)} />}
       {scope === "trash" ? (
         <>
           <BulkAction

@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf16"
+
+	"guizhi-mygo-shell/aiflow"
 )
 
 var (
@@ -207,14 +209,15 @@ type articleTarget struct {
 }
 
 type articleSource struct {
-	Ordinal     int            `json:"ordinal"`
-	Kind        string         `json:"kind"`
-	Title       string         `json:"title"`
-	Text        string         `json:"text"`
-	URL         string         `json:"url,omitempty"`
-	Target      *articleTarget `json:"target,omitempty"`
-	Fingerprint string         `json:"fingerprint,omitempty"`
-	CapturedAt  *int64         `json:"capturedAt,omitempty"`
+	Position    *aiflow.TranscriptPosition `json:"position,omitempty"`
+	Ordinal     int                        `json:"ordinal"`
+	Kind        string                     `json:"kind"`
+	Title       string                     `json:"title"`
+	Text        string                     `json:"text"`
+	URL         string                     `json:"url,omitempty"`
+	Target      *articleTarget             `json:"target,omitempty"`
+	Fingerprint string                     `json:"fingerprint,omitempty"`
+	CapturedAt  *int64                     `json:"capturedAt,omitempty"`
 }
 
 type articleContextOut struct {
@@ -291,7 +294,7 @@ func (l *Library) articleContext(ctx context.Context, input any) (*articleContex
 	if !ok || utf16Len(question) > 8000 {
 		return nil, errors.New("问题最多 8000 字")
 	}
-	rows, err := l.db.Query(ctx, `SELECT id,title,content,transcript,item_type,deleted_at FROM knowledge_items WHERE id=?`, target.ItemID)
+	rows, err := l.db.Query(ctx, `SELECT id,title,content,transcript,item_type,deleted_at,updated_at FROM knowledge_items WHERE id=?`, target.ItemID)
 	if err != nil {
 		return nil, err
 	}
@@ -370,6 +373,29 @@ func (l *Library) articleContext(ctx context.Context, input any) (*articleContex
 		extra := selectArticleContext(original, question, "", 2500)
 		sources = append(sources, articleSource{Ordinal: 2, Kind: "article", Title: "原文补充 · " + title, Text: extra.Text,
 			Target: &articleTarget{ItemID: itemID, View: "body"}, Fingerprint: articleSHA256(original)})
+	}
+	// 单独编号，原有上下文仍可引用。只定位本次阅读范围内的原句。
+	if l.headlessServer && target.View == "transcript" && question != "" && selection == "" {
+		includeScreen := itemType == "video" && jsGet(input, "includeScreen") == true
+		matches, err := l.askPassages(ctx, question, itemID, askSources{IncludeScreen: includeScreen})
+		if err != nil {
+			return nil, err
+		}
+		if len(matches) > 0 && matches[0].Position.UpdatedAt == asInt(r[6]) {
+			var quotes []articleSource
+			for _, clip := range matches[0].clips() {
+				if clip.Position.Screen || strings.Contains(selected.Text, clip.Snippet) {
+					quotes = append(quotes, articleSource{
+						Ordinal: len(quotes) + 1, Kind: "article", Title: clip.Position.Label() + " · " + title, Text: clip.Snippet,
+						Target: &target, Fingerprint: fingerprint, Position: &clip.Position,
+					})
+				}
+			}
+			for i := range sources {
+				sources[i].Ordinal += len(quotes)
+			}
+			sources = append(quotes, sources...)
+		}
 	}
 	for _, p := range prior {
 		p.Ordinal = len(sources) + 1

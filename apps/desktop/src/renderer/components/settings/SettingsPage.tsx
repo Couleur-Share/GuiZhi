@@ -13,6 +13,7 @@ import {
   InfoIcon,
   ArrowLeftIcon,
   BrainIcon,
+  ShieldCheckIcon,
   KeyboardIcon,
   PlugIcon,
   SmartphoneIcon,
@@ -20,6 +21,8 @@ import {
   RadioTowerIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { LoadErrorState } from "../ui/LoadErrorState";
+import { loadWebSettings, useSettingsStore } from "../../stores/settings.store";
 import { isWebRuntime } from "../../runtime";
 import { useUIStore, type SettingsSectionId } from "../../stores/ui.store";
 // 直接指向文件而不走 ui 的桶文件：桶文件会把 ModelIcons 连同二十来个
@@ -39,6 +42,7 @@ const SETTINGS_MENU = [
   { id: "network", labelKey: "settings.network", icon: WifiIcon },
   { id: "capture", labelKey: "settings.captureAndTranscription", icon: RadioTowerIcon },
   { id: "ai", labelKey: "settings.ai", icon: BrainIcon },
+  { id: "aiPrivacy", labelKey: "settings.aiPrivacy", icon: ShieldCheckIcon, webOnly: true },
   // 紧跟模型服务：找 MCP 时的心理模型是「跟 AI 有关的设置」，
   // 而它与「数据」那边「把内容搬出去」是两回事
   { id: "mcp", labelKey: "settings.mcp", icon: PlugIcon },
@@ -101,6 +105,7 @@ const McpSettings = lazy(() =>
     default: module.McpSettings,
   })),
 );
+const AIPrivacySettings = lazy(() => import("./AIPrivacySettings"));
 const DeviceSettings = lazy(() =>
   loadDeviceSettings().then((module) => ({
     default: module.DeviceSettings,
@@ -147,6 +152,8 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
   const contentScrollRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
   const webRuntime = isWebRuntime();
+  const loadError = useSettingsStore((state) => state.loadError);
+  const ready = useSettingsStore((state) => state.webSettingsReady);
   const menuItems = SETTINGS_MENU.filter((item) => !item.webOnly || webRuntime);
 
   useEffect(() => {
@@ -170,6 +177,11 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
   }, [activeSection]);
 
   const renderContent = () => {
+    if (webRuntime && (activeSection === "ai" || activeSection === "network") && !ready) {
+      return loadError
+        ? <LoadErrorState message={loadError} onRetry={() => void loadWebSettings()} />
+        : <SettingsContentFallback label={t("common.loading")} />;
+    }
     switch (activeSection) {
       case "general":
         return <GeneralSettings />;
@@ -185,6 +197,8 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
         return <AISettingsPrototype />;
       case "mcp":
         return <McpSettings />;
+      case "aiPrivacy":
+        return webRuntime ? <AIPrivacySettings /> : null;
       case "devices":
         return <DeviceSettings />;
       case "shortcuts":

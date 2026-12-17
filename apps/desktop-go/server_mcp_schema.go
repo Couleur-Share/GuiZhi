@@ -33,6 +33,9 @@ func remoteMCPTools() []remoteTool {
 			desc: "在用户的个人知识库里检索条目，返回 id、标题、信源层级（T1 个人真知 / T3 外部剪藏）、合集、标签、个人批注与片段；T1 条目会被温和加权。" +
 				"query 可为空，配合 uncategorizedOnly / staleOnly / tag 等过滤条件遍历待整理项。",
 			schema: schemaObj(map[string]any{
+				"mode":              map[string]any{"type": "string", "enum": []string{"text", "hybrid", "transcript"}, "description": "默认 text。transcript 仅在本地检索有权读取的转写稿，需要 query。命中有时间码时附带 startMs 和 endMs（毫秒），平台字幕可附原视频定位链接 playbackUrl。hybrid 在 Token 获准时可将查询词发送至 Google，total 仅为两路去重候选数。"},
+				"transcriptItemId":  schemaStr("仅 transcript 模式，指定一条命中条目的 id 以读取它的片段"),
+				"passageOffset":     map[string]any{"type": "integer", "minimum": 0, "description": "指定 transcriptItemId 后，可跳过已读片段。passages 每页最多 5 处，passageCount 为该条目的片段总数。"},
 				"query":             schemaStr("检索关键词；可为空以按过滤条件遍历"),
 				"limit":             schemaInt("最多返回几条，默认 10", 1, remoteSearchMaxLimit),
 				"platform":          map[string]any{"type": "string", "enum": mcpPlatforms, "description": "只看某个来源平台"},

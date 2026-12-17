@@ -799,6 +799,16 @@ func (l *Library) importSaveItem(ctx context.Context, p importSaveParams) (strin
 	if err != nil {
 		return "", err
 	}
+	if ex.captionTimeline != nil {
+		data, err := json.Marshal(ex.captionTimeline)
+		if err != nil {
+			return "", err
+		}
+		stmts = append(stmts, sqlite.Statement{
+			SQL:  "INSERT INTO server_transcript_timeline(item_id,cues) VALUES(?,?)",
+			Args: []any{id, string(data)},
+		})
+	}
 	if ex.WebCapture != nil {
 		stmts = append(stmts, webSourceInitStmts(id, in.Title.orDefault(""), in.Content.orDefault(""), *ex.WebCapture)...)
 	}

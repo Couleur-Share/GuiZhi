@@ -4,20 +4,26 @@ import { reportOperationError, runGuardedMutation } from "./operation-error.stor
 import { queueConversationSave } from "./conversation-persistence";
 import { useArticleAskStore } from "./article-ask.store";
 import { create } from "zustand";
+import { qaHistory } from "../services/knowledge-ai/qa-history";
+import { guardedAsk } from "../services/knowledge-ai/guarded-ask";
 import type { AskSessionMeta } from "@guizhi/shared/types";
 import {
   askKnowledgeBase,
   createQaDeps,
   QaNoSourceError,
+  type NoteReview,
   type QaSourceRef,
-  type QaTurn,
 } from "../services/knowledge-ai/qa";
 import { AiNotConfiguredError, isScenarioConfigured } from "../services/knowledge-ai/ai-invoke";
 
 export type AskErrorKind = "not-configured" | "no-source" | "generic";
 
 export interface AskMessage {
+  reviewOf?: string;
+  recheckOf?: string;
   evidenceSources?: QaSourceRef[];
+  screenScoped?: boolean;
+  noteScoped?: boolean;
   warnings?: string[];
   id: string;
   question: string;
@@ -58,8 +64,14 @@ interface AskState {
   newSession: () => Promise<void>;
   switchSession: (id: string) => Promise<void>;
   deleteSession: (id: string) => Promise<void>;
-  ask: (question: string) => Promise<void>;
-  /** 重新回答某一轮：丢弃它及其之后的消息，用同一个问题重跑 */
+  ask: (
+    question: string,
+    includeScreen?: boolean,
+    includeFrameNotes?: boolean,
+    review?: { recheckOf: string } | (NoteReview & { messageId: string }),
+    historyEnd?: number,
+  ) => Promise<void>;
+  /** 重答追加在会话末尾，只参考所选问题之前的有效轮次。 */
   retry: (messageId: string) => Promise<void>;
   /** 删除单轮问答（问错了、答歪了，不必清空整个会话） */
   removeMessage: (messageId: string) => void;
@@ -123,9 +135,13 @@ function parseStoredMessages(messagesJson: string): AskMessage[] {
     messages.push({
       id: typeof message.id === "string" ? message.id : createMessageId(),
       question: message.question,
+      reviewOf: message.reviewOf,
+      recheckOf: message.recheckOf,
       answer: typeof message.answer === "string" ? message.answer : "",
       sources: Array.isArray(message.sources) ? message.sources : [],
       evidenceSources: Array.isArray(message.evidenceSources) ? message.evidenceSources : undefined,
+      screenScoped: message.screenScoped,
+      noteScoped: message.noteScoped,
       steps: Array.isArray(message.steps) ? message.steps : [],
       status: message.status === "done" ? "done" : "error",
       ...(message.status === "running"
@@ -306,7 +322,7 @@ export const useAskStore = create<AskState>()((set, get) => {
       window.dispatchEvent(new Event('article-ask-saved'));
     },
 
-    ask: async (question) => {
+    ask: async (question, includeScreen, includeFrameNotes, review, historyEnd) => {
       const trimmed = question.trim();
       if (!trimmed || get().isRunning) {
         return;
@@ -321,18 +337,13 @@ export const useAskStore = create<AskState>()((set, get) => {
         return;
       }
 
-      // 多轮上下文：已完成的问答作为历史传入
-      const history: QaTurn[] = get()
-        .messages.filter((message) => message.status === "done")
-        .map((message) => ({
-          question: message.question,
-          answer: message.answer,
-        }));
-
       const id = createMessageId();
+      const noteReview = review && "messageId" in review ? review : undefined;
       const message: AskMessage = {
         id,
         question: trimmed,
+        reviewOf: noteReview?.messageId,
+        recheckOf: review && "recheckOf" in review ? review.recheckOf : undefined,
         answer: "",
         sources: [],
         steps: [],
@@ -356,14 +367,28 @@ export const useAskStore = create<AskState>()((set, get) => {
 
       if (!(await persistActiveSession())) { get().stop(); return; }
       try {
+        const onWarning = (warning: string) => patchMessage({ warnings: [...new Set([...(get().messages.find(m => m.id === id)?.warnings ?? []), warning])] });
+        const previous = review ? [] : get().messages.slice(0, historyEnd);
+        const result = await guardedAsk({ sessionId, messageId: id, question: trimmed, history: previous,
+          includeScreen, includeFrameNotes, noteReview: !!noteReview, signal: run.signal });
+        if (result) {
+          const sources = (result.sources ?? []).map(({ position, ...source }) =>
+            position && source.evidence ? { ...source, evidence: { ...source.evidence, position } } : source);
+          patchMessage({ status: "done", answer: result.answer, sources, model: result.model, warnings: result.warnings,
+            screenScoped: result.screenScoped, noteScoped: result.noteScoped, usedFallback: result.usedFallback, truncated: result.truncated });
+          return;
+        }
+        const onNoteMatch = () => patchMessage({ noteScoped: true });
+        const history = await qaHistory(previous, run.signal, onWarning, { includeFrameNotes, onNoteMatch });
+        if (run.signal.aborted) return;
         const answer = await askKnowledgeBase(
           trimmed,
           history,
-          createQaDeps({ onEvidence: sources => {
+          createQaDeps({ includeScreen, includeFrameNotes, onNoteMatch, onEvidence: sources => {
             const previous = get().messages.find(m => m.id === id)?.evidenceSources ?? [];
-            const all = [...new Map([...previous, ...sources].map(source => [`${source.kind}:${source.refId}:${source.evidence?.fingerprint}`, source])).values()];
+            const all = [...new Map([...previous, ...sources].map(source => [`${source.kind}:${source.refId}:${source.evidence?.fingerprint}:${source.evidence?.position?.noteId ?? ""}`, source])).values()];
             patchMessage({ evidenceSources: all, sources }); void persistActiveSession();
-          }, onWarning: warning => patchMessage({ warnings: [...new Set([...(get().messages.find(m => m.id === id)?.warnings ?? []), warning])] }) }),
+          }, onScreenMatch: () => patchMessage({ screenScoped: true }), onWarning }),
           (step) => {
             if (abortController !== run || run.signal.aborted || get().activeSessionId !== sessionId) return;
             set((state) => ({
@@ -377,6 +402,7 @@ export const useAskStore = create<AskState>()((set, get) => {
           run.signal,
           // 回调给的是到目前为止的全量文本，直接覆盖即可
           (text) => patchMessage({ answer: text }),
+          noteReview,
         );
         patchMessage({
           status: "done",
@@ -420,10 +446,7 @@ export const useAskStore = create<AskState>()((set, get) => {
         return;
       }
       const { question } = get().messages[index];
-      // 连同其后的轮次一并丢弃：它们是基于这一轮的回答问出来的，
-      // 留着会让多轮上下文对不上
-      set((state) => ({ messages: state.messages.slice(0, index) }));
-      await get().ask(question);
+      await get().ask(question, false, false, undefined, index);
     },
 
     removeMessage: async (messageId) => {

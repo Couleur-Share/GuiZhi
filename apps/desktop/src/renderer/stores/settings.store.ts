@@ -1,3 +1,7 @@
+import { isWebRuntime } from "../runtime";
+import { translate } from "../i18n";
+import { reportOperationError } from "./operation-error.store";
+import { webCredentialState } from "./settings/web-credentials";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Settings } from "@guizhi/shared/types";
@@ -55,9 +59,14 @@ function syncSettingsToMain(settings: Partial<Settings>): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   const setSettings = window.api?.settings?.set;
   if (typeof setSettings !== "function") return Promise.resolve();
-  return setSettings(settings).catch((error: unknown) =>
-    console.warn("Failed to sync settings to main process:", error),
-  );
+  return setSettings(settings).catch((error: unknown) => {
+    reportOperationError("settings.save", translate("settings.saveAction", "保存设置"), error);
+  });
+}
+
+let aiSettingsWrite = Promise.resolve(true);
+export function waitForAISettingsSave(): Promise<boolean> {
+  return aiSettingsWrite;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -69,6 +78,27 @@ export const useSettingsStore = create<SettingsState>()(
           settingsUpdatedAt: new Date().toISOString(),
         } as SettingsState);
       const commitAISettings = (partial: Partial<SettingsState>) => {
+        if (isWebRuntime()) {
+          const payload = buildAISettingsSyncPayload({ ...get(), ...partial });
+          setTouched(webCredentialState(partial));
+          // 一次端点编辑可能紧接着更新多个模型，按提交顺序保存。
+          const write = aiSettingsWrite.then(async (ok) => {
+            if (!ok) return false;
+            try {
+              await window.api.settings.set(payload);
+              return true;
+            } catch (error) {
+              reportOperationError("settings.save", translate("settings.saveModelAction", "保存模型设置"), error);
+              await loadWebSettings();
+              return false;
+            }
+          });
+          aiSettingsWrite = write;
+          void write.then(() => {
+            if (aiSettingsWrite === write) aiSettingsWrite = Promise.resolve(true);
+          });
+          return;
+        }
         setTouched(partial);
         void syncSettingsToMain(buildAISettingsSyncPayload(get()));
       };
@@ -87,7 +117,7 @@ export const useSettingsStore = create<SettingsState>()(
     },
     {
       name: "guizhi-settings",
-      version: 3,
+      version: isWebRuntime() ? 4 : 3,
       partialize: stripEphemeralSettings,
       merge: mergeSettingsState,
       migrate: migrateSettingsState,
@@ -106,6 +136,17 @@ export const useSettingsStore = create<SettingsState>()(
 
 applyBackgroundImageVars(useSettingsStore.getState());
 
+export async function loadWebSettings(): Promise<void> {
+  try {
+    await loadSettingsFromMainProcess();
+    useSettingsStore.setState({ webSettingsReady: true, loadError: undefined });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    useSettingsStore.setState({ webSettingsReady: false, loadError: message });
+    reportOperationError("settings.reload", translate("settings.reloadServerAction", "读取服务端设置"), error);
+  }
+}
+
 /** Load settings owned by the Electron main process into the renderer store. */
 export async function loadSettingsFromMainProcess(): Promise<void> {
   if (typeof window === "undefined") return;
@@ -121,6 +162,15 @@ export async function loadSettingsFromMainProcess(): Promise<void> {
     aiModels?: AIModelConfig[];
     modelRouteDefaults?: ModelRouteDefaults;
   };
+  if (isWebRuntime()) {
+    if (!("serverCredentials" in aiSettings) || !aiSettings.serverCredentials) {
+      throw new Error("服务端尚未支持安全凭据，请更新后再加载设置");
+    }
+    for (const row of [...(aiSettings.aiProviders ?? []), ...(aiSettings.aiModels ?? [])]) {
+      row.apiKey = (row as { credentialRef?: string }).credentialRef ?? "";
+    }
+    Object.assign(aiSettings, webCredentialState({ aiModels: aiSettings.aiModels, aiProviders: aiSettings.aiProviders }));
+  }
   const state = useSettingsStore.getState();
   const launchAtStartup =
     typeof settings.launchAtStartup === "boolean"
@@ -198,9 +248,11 @@ export async function loadSettingsFromMainProcess(): Promise<void> {
       aiSettings.modelRouteDefaults ?? state.modelRouteDefaults,
     ),
     networkProxy,
+    hasProxyPassword: "hasProxyPassword" in settings && settings.hasProxyPassword === true,
     flareSolverr: normalizeFlareSolverrSettings(settings.flareSolverr),
   });
 
+  if (isWebRuntime()) return;
   if (typeof settings.launchAtStartup !== "boolean")
     void syncSettingsToMain({ launchAtStartup });
   if (typeof settings.minimizeOnLaunch !== "boolean")

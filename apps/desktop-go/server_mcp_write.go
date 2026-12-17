@@ -205,6 +205,14 @@ func toolOrganizeItems(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord, r
 	results := []map[string]any{}
 	var valid []organizeItem
 	for _, id := range ids { // 先逐条校验可见性：不存在与不可见同一句话
+		allowed, err := m.lib.aiItemAllowed(ctx, id)
+		if err != nil {
+			return mcpToolErr("检查来源权限失败")
+		}
+		if !allowed {
+			results = append(results, receipt(id, remoteItemNotFound, nil))
+			continue
+		}
 		got, err := m.lib.knowledgeGet(ctx, id)
 		item, _ := got.(map[string]any)
 		switch {
@@ -324,6 +332,7 @@ func (m *remoteMCP) mergeTags(ctx context.Context, rec *MCPTokenRecord, from, to
 	}
 	fromID := str(rows.Values[0][0])
 	vis, args := rec.Scope.sqlVisible("i.collection_id")
+	vis += m.privacySQL("i.id")
 	items, err := m.lib.db.Query(ctx, `SELECT i.id FROM knowledge_items i JOIN knowledge_item_tags kit ON kit.item_id = i.id
 		WHERE kit.tag_id = ? AND i.deleted_at IS NULL AND `+vis, append([]any{fromID}, args...)...)
 	if err != nil {

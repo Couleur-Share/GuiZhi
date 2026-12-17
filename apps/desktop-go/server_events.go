@@ -6,10 +6,12 @@ package main
 // SSE hub: fan-out of Library.push and AI stream chunks to /api/events subscribers, with heartbeat and slow-client eviction.
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -21,8 +23,11 @@ const (
 )
 
 type sseSubscriber struct {
-	id string
-	ch chan []byte
+	id     string
+	ch     chan []byte
+	owner  principal
+	ctx    context.Context
+	cancel context.CancelFunc
 }
 
 type eventHub struct {
@@ -37,7 +42,7 @@ func newEventHub() *eventHub {
 	return &eventHub{subs: map[string]*sseSubscriber{}, heartbeat: sseHeartbeat}
 }
 
-func (h *eventHub) subscribe() (*sseSubscriber, bool) {
+func (h *eventHub) subscribe(parent context.Context, owner principal) (*sseSubscriber, bool) {
 	id, err := randomToken(12)
 	if err != nil {
 		return nil, false
@@ -47,7 +52,8 @@ func (h *eventHub) subscribe() (*sseSubscriber, bool) {
 	if h.closed || len(h.subs) >= maxSSESubscribers {
 		return nil, false
 	}
-	s := &sseSubscriber{id: id, ch: make(chan []byte, sseBuffer)}
+	ctx, cancel := context.WithCancel(parent)
+	s := &sseSubscriber{id: id, ch: make(chan []byte, sseBuffer), owner: owner, ctx: ctx, cancel: cancel}
 	h.subs[id] = s
 	return s, true
 }
@@ -56,6 +62,7 @@ func (h *eventHub) unsubscribe(id string) {
 	h.mu.Lock()
 	if s, ok := h.subs[id]; ok {
 		delete(h.subs, id)
+		s.cancel()
 		close(s.ch)
 	}
 	h.mu.Unlock()
@@ -67,6 +74,7 @@ func (h *eventHub) close() {
 	h.closed = true
 	for id, s := range h.subs {
 		delete(h.subs, id)
+		s.cancel()
 		close(s.ch)
 	}
 	h.mu.Unlock()
@@ -87,7 +95,7 @@ func (h *eventHub) publish(channel string, payload any) {
 	h.publishTo("", channel, payload)
 }
 
-// publishTo 定向给某个订阅者；clientID 为空或已不存在时广播。
+// publishTo 定向给某个订阅者；只有普通事件用空 clientID 广播。
 func (h *eventHub) publishTo(clientID, channel string, payload any) {
 	data, err := json.Marshal(ipcPush{Channel: channel, Args: []any{payload}})
 	if err != nil {
@@ -98,7 +106,11 @@ func (h *eventHub) publishTo(clientID, channel string, payload any) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	targets := h.subs
-	if s, ok := h.subs[clientID]; ok && clientID != "" {
+	if clientID != "" {
+		s, ok := h.subs[clientID]
+		if !ok {
+			return
+		}
 		targets = map[string]*sseSubscriber{clientID: s}
 	}
 	for id, s := range targets {
@@ -106,21 +118,62 @@ func (h *eventHub) publishTo(clientID, channel string, payload any) {
 		case s.ch <- frame:
 		default:
 			delete(h.subs, id)
+			s.cancel()
 			close(s.ch)
 		}
 	}
 }
 
-// publishStream 是 ai:httpStream 的流式块出口（经 withAIStreamSink 注入）。
-func (h *eventHub) publishStream(clientID string) func(channel string, payload aiStreamPayload) {
-	return func(channel string, payload aiStreamPayload) { h.publishTo(clientID, channel, payload) }
+func (h *eventHub) streamTarget(id string, owner principal) *sseSubscriber {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	sub := h.subs[id]
+	if sub == nil || sub.owner != owner {
+		return nil
+	}
+	return sub
+}
+
+// HTTP 的读取边界可能把一个密钥切成两段。仅保留可能匹配的末尾，正常流无需等下一帧。
+func (h *eventHub) publishStream(clientID, key string) (func(channel string, payload aiStreamPayload), func()) {
+	var tail aiStreamPayload
+	flush := func() {
+		if tail.Chunk != "" {
+			h.publishTo(clientID, chAIHTTPStreamChunk, tail)
+		}
+	}
+	return func(channel string, payload aiStreamPayload) {
+		if clientID == "" {
+			return
+		}
+		if len(key) >= 6 {
+			if channel == chAIHTTPStreamChunk {
+				chunk := strings.ReplaceAll(tail.Chunk+payload.Chunk, key, "[已隐藏]")
+				tail = aiStreamPayload{RequestID: payload.RequestID}
+				for n := min(len(chunk), len(key)-1); n > 0; n-- {
+					if strings.HasSuffix(chunk, key[:n]) {
+						tail.Chunk = key[:n]
+						chunk = chunk[:len(chunk)-n]
+						break
+					}
+				}
+				if chunk == "" {
+					return
+				}
+				payload.Chunk = chunk
+			}
+			payload.Error = strings.ReplaceAll(payload.Error, key, "[已隐藏]")
+		}
+		payload.Error = redactError(payload.Error)
+		h.publishTo(clientID, channel, payload)
+	}, flush
 }
 
 // serveSSE 处理 GET /api/events：首帧 ready 携带 clientId（RPC 请求可用 X-Guizhi-Client 头定向接收流式块），
 // 之后转发事件，空闲时发送注释心跳；客户端断开或服务关闭即清理订阅。
-func (h *eventHub) serveSSE(w http.ResponseWriter, r *http.Request) {
+func (h *eventHub) serveSSE(w http.ResponseWriter, r *http.Request, owner principal) {
 	rc := http.NewResponseController(w)
-	sub, ok := h.subscribe()
+	sub, ok := h.subscribe(r.Context(), owner)
 	if !ok {
 		respondError(w, http.StatusServiceUnavailable, "事件连接数已达上限")
 		return

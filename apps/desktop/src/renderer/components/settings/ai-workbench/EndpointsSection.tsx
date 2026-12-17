@@ -1,3 +1,5 @@
+import { ConfirmDialog } from "../../ui/ConfirmDialog";
+import { isStoredKey } from "../../../stores/settings/web-credentials";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import {
@@ -130,7 +132,7 @@ export function EndpointsSection({
   onUpdateEndpointCredentials: (
     group: EndpointGroup,
     credentials: { apiKey: string; apiUrl: string },
-  ) => void;
+  ) => Promise<boolean>;
   onAddProvider: () => void;
   onAddModel: (
     preset?: Partial<ModelFormState>,
@@ -182,8 +184,11 @@ export function EndpointsSection({
     apiUrl: selectedApiUrl,
   });
   const [showApiKey, setShowApiKey] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
+    setShowApiKey(false);
+    setClearing(false);
     setCredentialDraft({
       groupKey: selectedGroup?.key ?? "",
       apiKey: selectedApiKey,
@@ -198,14 +203,18 @@ export function EndpointsSection({
   const canSaveCredentials =
     credentialsDirty && credentialDraft.apiUrl.trim().length > 0;
 
-  const saveCredentials = () => {
+  const saveCredentials = async () => {
     if (!selectedGroup || !canSaveCredentials) {
       return;
     }
-    onUpdateEndpointCredentials(selectedGroup, {
-      apiKey: credentialDraft.apiKey,
+    const saved = await onUpdateEndpointCredentials(selectedGroup, {
+      apiKey: credentialDraft.apiKey.trim() || (isStoredKey(selectedApiKey) ? selectedApiKey : ""),
       apiUrl: credentialDraft.apiUrl,
     });
+    if (saved && isStoredKey(selectedApiKey)) {
+      setShowApiKey(false);
+      setCredentialDraft((draft) => draft === credentialDraft ? { ...draft, apiKey: selectedApiKey } : draft);
+    }
   };
 
   const resetCredentials = () => {
@@ -757,7 +766,7 @@ export function EndpointsSection({
                               }
                               onKeyDown={(event) => {
                                 if (event.key === "Enter") {
-                                  saveCredentials();
+                                  void saveCredentials();
                                 }
                                 if (event.key === "Escape") {
                                   resetCredentials();
@@ -802,7 +811,8 @@ export function EndpointsSection({
                             <span className="relative block">
                               <input
                                 type={showApiKey ? "text" : "password"}
-                                value={credentialDraft.apiKey}
+                                value={isStoredKey(credentialDraft.apiKey) ? "" : credentialDraft.apiKey}
+                                autoComplete="new-password"
                                 onChange={(event) =>
                                   setCredentialDraft((draft) => ({
                                     ...draft,
@@ -811,7 +821,7 @@ export function EndpointsSection({
                                 }
                                 onKeyDown={(event) => {
                                   if (event.key === "Enter") {
-                                    saveCredentials();
+                                    void saveCredentials();
                                   }
                                   if (event.key === "Escape") {
                                     resetCredentials();
@@ -821,11 +831,12 @@ export function EndpointsSection({
                                   "settings.aiWorkbenchEndpointApiKey",
                                   "Endpoint API Key",
                                 )}
-                                placeholder={maskApiKey(selectedApiKey)}
+                                placeholder={isStoredKey(selectedApiKey) ? t("settings.apiKeyStored") : maskApiKey(selectedApiKey)}
                                 className="h-9 w-full rounded-md border border-border bg-background px-3 pr-9 font-mono text-sm outline-none transition-colors placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/15"
                               />
                               <button
                                 type="button"
+                                disabled={isStoredKey(credentialDraft.apiKey)}
                                 onClick={() =>
                                   setShowApiKey((visible) => !visible)
                                 }
@@ -855,6 +866,26 @@ export function EndpointsSection({
                               </button>
                             </span>
                           </label>
+                          {isStoredKey(selectedApiKey) && (
+                            <>
+                              <button type="button" className="mt-5 text-xs text-muted-foreground hover:text-destructive"
+                                onClick={() => setClearing(true)}>
+                                {t("settings.clearApiKey")}
+                              </button>
+                              <ConfirmDialog isOpen={clearing} variant="destructive"
+                                title={t("settings.clearApiKey")} message={t("settings.clearApiKeyMessage")}
+                                confirmText={t("settings.clearApiKey")} cancelText={t("common.cancel")}
+                                onClose={() => setClearing(false)}
+                                onConfirm={() => {
+                                  setClearing(false);
+                                  void onUpdateEndpointCredentials(selectedGroup, {
+                                    apiUrl: selectedApiUrl,
+                                    apiKey: "guizhi-ref:clear",
+                                  });
+                                }}
+                              />
+                            </>
+                          )}
                         </div>
                       )}
                     </div>

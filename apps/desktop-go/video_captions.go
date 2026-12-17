@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -27,6 +28,7 @@ type platformCaption struct {
 	Source string // platform-subtitles / platform-ai-captions
 	// yt-dlp 文件名里携带的语言标记，仅用于留痕，不作为语言承诺
 	Language string
+	Segments []transcriptSegment
 }
 
 var (
@@ -44,15 +46,44 @@ var (
 	reCaptionLang       = regexp.MustCompile(`(?i)^caption\.([^.]+)\.(?:vtt|srt)$`)
 )
 
-// parseCaptionText 清理 WebVTT / SRT cue 标记。保留换行；自动字幕经常重复相邻 cue，连续相同的行只留一次。
+// VTT 可省略小时，SRT 使用逗号分隔毫秒。忽略 VTT 结束时间后的定位设置。
+var captionClock = regexp.MustCompile(`^(?:(\d{2,6}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$`)
+
+func captionMillis(s string) int64 {
+	m := captionClock.FindStringSubmatch(s)
+	if m == nil {
+		return -1
+	}
+	// 正则已限定每一段为最多六位十进制数字。
+	h := 0
+	if m[1] != "" {
+		h, _ = strconv.Atoi(m[1])
+	}
+	min, _ := strconv.Atoi(m[2])
+	sec, _ := strconv.Atoi(m[3])
+	ms, _ := strconv.Atoi(m[4])
+	return int64(h)*3600000 + int64(min*60000+sec*1000+ms)
+}
+
 func parseCaptionText(raw string) string {
+	text, _ := parseCaptionSegments(raw)
+	return text
+}
+
+// 同一次清洗生成正文和时间轴，滚动字幕相邻重复行沿用首次出现的时间。
+func parseCaptionSegments(raw string) (string, []transcriptSegment) {
 	var lines []string
+	var segments []transcriptSegment
+	var start, end int64
+	valid := true
 	skipBlock := false
 	raw = strings.TrimPrefix(raw, "\uFEFF")
-	for _, original := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+	rows := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+	for i, original := range rows {
 		line := jsTrim(original)
 		if line == "" {
 			skipBlock = false
+			start, end = 0, 0
 			continue
 		}
 		// 文件头元数据（Kind:、Language:）与 NOTE、STYLE、REGION 块都持续到空行；缺空行时以时间轴为界
@@ -62,9 +93,19 @@ func parseCaptionText(raw string) string {
 		}
 		if strings.Contains(line, "-->") {
 			skipBlock = false
+			fields := strings.Fields(line)
+			if len(fields) < 3 || fields[1] != "-->" {
+				valid = false
+				continue
+			}
+			start, end = captionMillis(fields[0]), captionMillis(fields[2])
+			if start < 0 || end <= start || (len(segments) > 0 && start < segments[len(segments)-1].startMS) {
+				valid = false
+			}
 			continue
 		}
-		if skipBlock || reDigitsOnly.MatchString(line) {
+		// 除原有的序号清理外，跳过时间行前单独一行的 WebVTT 标识符。
+		if skipBlock || reDigitsOnly.MatchString(line) || (end == 0 && i+1 < len(rows) && strings.Contains(rows[i+1], "-->")) {
 			continue
 		}
 		text := reAnyTagCaption.ReplaceAllString(line, "")
@@ -75,9 +116,16 @@ func parseCaptionText(raw string) string {
 		text = jsTrim(reSpaceRun.ReplaceAllString(text, " "))
 		if text != "" && (len(lines) == 0 || lines[len(lines)-1] != text) {
 			lines = append(lines, text)
+			if end == 0 {
+				valid = false
+			}
+			segments = append(segments, transcriptSegment{text, start, end})
 		}
 	}
-	return jsTrim(strings.Join(lines, "\n"))
+	if !valid {
+		segments = nil
+	}
+	return jsTrim(strings.Join(lines, "\n")), segments
 }
 
 // localeCompareLite 近似 JS 的 localeCompare：先不分大小写比较，平手时小写在前。
@@ -156,8 +204,8 @@ func downloadCaptionSet(ctx context.Context, executable, url, dir string, run ru
 		if err != nil {
 			continue
 		}
-		if text := parseCaptionText(string(raw)); text != "" {
-			return &platformCaption{Text: text, Source: source, Language: captionLanguageOf(name)}, nil
+		if text, segments := parseCaptionSegments(string(raw)); text != "" {
+			return &platformCaption{Text: text, Source: source, Language: captionLanguageOf(name), Segments: segments}, nil
 		}
 	}
 	return nil, nil

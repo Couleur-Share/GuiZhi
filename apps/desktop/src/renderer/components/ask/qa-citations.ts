@@ -21,7 +21,7 @@ function parseOrdinals(group: string): number[] | null {
 }
 
 /** 逐行改写标记；围栏代码块与行内代码里的方括号数字不是引用（正则、数组下标都长这样） */
-function rewriteOutsideCode(
+export function rewriteOutsideCode(
   markdown: string,
   rewrite: (match: string, ordinals: number[]) => string,
 ): string {

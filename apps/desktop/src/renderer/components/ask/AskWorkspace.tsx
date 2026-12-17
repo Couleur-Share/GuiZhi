@@ -1,3 +1,5 @@
+import { isWebRuntime } from "../../runtime";
+import { ScreenChoice } from "./TimedQuote";
 import { LoadErrorState } from "../ui/LoadErrorState";
 import { GlobalArticleConversation } from "./GlobalArticleConversation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -7,6 +9,9 @@ import { useAskStore } from "../../stores/ask.store";
 import { useUIStore } from "../../stores/ui.store";
 import { Spinner } from "../ui/Spinner";
 import { AskEmptyState } from "./AskEmptyState";
+import { noteChangesByMessage, useAskNoteStatus } from "./AskNoteChanges";
+import { AnswerComparison, NewerAnswer } from "./AnswerComparison";
+import { AnswerChange, CheckSummary, useKnowledgeChanges } from "./AnswerFreshness";
 import { AskMessageCard } from "./AskMessageCard";
 
 /** 距底部多少像素以内算「跟在最新消息上」 */
@@ -32,6 +37,13 @@ export function AskWorkspace() {
   const consumeAskDraft = useUIStore((state) => state.consumeAskDraft);
 
   const [draft, setDraft] = useState("");
+  const [includeScreen, setIncludeScreen] = useState(false);
+  const [includeFrameNotes, setIncludeFrameNotes] = useState(false);
+  const sessionId = useAskStore(state => state.activeSessionId);
+  const notes = useAskNoteStatus(messages, sessionId);
+  const check = useKnowledgeChanges(articleSession ? [] : messages, sessionId);
+  const noteChanges = noteChangesByMessage(messages, notes.loadError ? new Map() : check.originals, notes.status);
+  useEffect(() => { setIncludeScreen(false); setIncludeFrameNotes(false); }, [sessionId, articleSession]);
   const [stuckToBottom, setStuckToBottom] = useState(true);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -88,6 +100,11 @@ export function AskWorkspace() {
     }
   }, []);
 
+  // 从历史位置重答也要看到新一轮。开始后仍允许用户上翻。
+  useEffect(() => {
+    if (isRunning) setStuckToBottom(true);
+  }, [isRunning]);
+
   /**
    * 只有用户本来就跟在底部时才自动滚动。
    *
@@ -116,8 +133,11 @@ export function AskWorkspace() {
       return;
     }
     setDraft("");
-    setStuckToBottom(true);
-    void ask(question);
+    if (includeFrameNotes) void ask(question, includeScreen, true);
+    else if (includeScreen) void ask(question, true);
+    else void ask(question);
+    setIncludeScreen(false);
+    setIncludeFrameNotes(false);
   };
 
   const pickExample = (text: string) => {
@@ -141,9 +161,10 @@ export function AskWorkspace() {
         ) : null}
       </div>
 
+      <CheckSummary check={check} scroll={scrollRef} noteChanges={noteChanges} />
       <div className="relative min-h-0 flex-1">
         <div
-          ref={scrollRef}
+          data-answer-list ref={scrollRef}
           onScroll={handleScroll}
           className="h-full overflow-y-auto px-5 py-4"
         >
@@ -158,8 +179,12 @@ export function AskWorkspace() {
             <AskEmptyState onPick={pickExample} />
           ) : (
             <div className="mx-auto max-w-3xl space-y-6">
+              {notes.loadError && <LoadErrorState message={notes.loadError} onRetry={notes.retry} />}
               {messages.map((message) => (
-                <AskMessageCard key={message.id} message={message} />
+                <AskMessageCard key={message.id} message={message} changes={noteChanges.get(message.id)}
+                  comparison={check.originals.has(message.id) && <AnswerComparison original={check.originals.get(message.id)} current={message} />}
+                  notice={check.newer.has(message.id) ? <NewerAnswer id={check.newer.get(message.id)!} stale={check.changes.has(check.newer.get(message.id)!)} /> : check.changes.has(message.id) && <AnswerChange change={check.changes.get(message.id)!} running={isRunning}
+                    onRecheck={() => void ask(message.question, false, false, { recheckOf: message.id })} />} />
               ))}
             </div>
           )}
@@ -183,6 +208,15 @@ export function AskWorkspace() {
       </div>
 
       <div className="shrink-0 border-t border-border px-5 py-3">
+        <div className="mx-auto mb-2 flex max-w-3xl flex-wrap gap-x-5 gap-y-1.5">
+          <ScreenChoice checked={includeScreen} onChange={setIncludeScreen} disabled={isRunning} />
+          {isWebRuntime() && <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" checked={includeFrameNotes} disabled={isRunning}
+              onChange={event => setIncludeFrameNotes(event.target.checked)} />
+            {t("library.askFrameNotes")}
+          </label>}
+          {includeFrameNotes && <p className="basis-full text-xs leading-5 text-primary">{t("library.askFrameNotesHint")}</p>}
+        </div>
         <div className="mx-auto flex max-w-3xl items-end gap-2">
           <textarea
             ref={inputRef}

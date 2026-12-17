@@ -3,6 +3,10 @@ import ReactMarkdown from "react-markdown";
 import { remarkGfmPlugins } from "../../utils/remark-gfm-plugins";
 import rehypeSanitize from "rehype-sanitize";
 import { slugifyHeading } from "@guizhi/shared/utils/wiki-body";
+import { frameTime } from "../library/FrameNotes";
+
+export type WikiFrameTarget = { itemId: string; updatedAt: number; startMs: number };
+export type WikiFrameTargets = Record<string, WikiFrameTarget>;
 
 const WIKI_HREF_PREFIX = "#wiki=";
 
@@ -79,7 +83,11 @@ function rehypeWikiHeadingIds() {
 export function WikiMarkdown({
   body,
   onNavigate,
+  frameTargets,
+  onSeek,
 }: {
+  frameTargets?: WikiFrameTargets;
+  onSeek?: (target: WikiFrameTarget) => void;
   body: string;
   onNavigate: (target: string) => void;
 }) {
@@ -91,6 +99,20 @@ export function WikiMarkdown({
       ...props
     }: ComponentProps<"a"> & { children?: ReactNode; node?: unknown }) => {
       const value = href ?? "";
+      if (value.startsWith("#frame-note=")) {
+        const key = value.slice("#frame-note=".length);
+        const target = frameTargets && Object.hasOwn(frameTargets, key) ? frameTargets[key] : undefined;
+        if (!target || !onSeek) return <span>{children}</span>;
+        // 旧版按累计分钟写入链接。只在阅读时格式化时间，保留手写说明。
+        const label = typeof children === "string" && /^\d+:\d{2}\.\d{3}$/.test(children)
+          ? frameTime(target.startMs) : children;
+        return (
+          <button type="button" onClick={() => onSeek(target)}
+            className="rounded bg-primary/10 px-1.5 font-medium tabular-nums text-primary hover:underline">
+            {label}
+          </button>
+        );
+      }
       if (value.startsWith(WIKI_HREF_PREFIX)) {
         const target = decodeURIComponent(
           value.slice(WIKI_HREF_PREFIX.length),

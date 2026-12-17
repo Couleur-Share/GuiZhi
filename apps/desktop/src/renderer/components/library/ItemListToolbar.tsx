@@ -137,7 +137,9 @@ export function ItemListToolbar({
       className="library-list-toolbar flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b border-border px-3 py-1 focus:outline-none"
     >
       <span className="mr-auto text-xs tabular-nums text-muted-foreground">
-        {t("library.itemCount", "共 {{count}} 个", { count: total })}
+        {isSearching
+          ? t("library.textMatches", { count: total })
+          : t("library.itemCount", "共 {{count}} 个", { count: total })}
       </span>
       <LibraryFilterSummary fallbackFocusRef={toolbarRef} />
 

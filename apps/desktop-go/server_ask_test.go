@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -51,7 +52,14 @@ func TestServerAskValidationAndAuth(t *testing.T) {
 
 func TestServerAskArticleEndToEndWithMockLLM(t *testing.T) {
 	// 搭建本地 OpenAI 兼容假上游（支持流式 SSE 响应）
+	requests := make(chan string, 4)
 	mockAI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		requests <- string(body)
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = w.Write([]byte("data: {\"choices\":[{\"delta\":{\"content\":\"根据正文 [1]，归知 2.0 架构采用纯 Go 服务端核心。\"}}]}\n\n"))
 		_, _ = w.Write([]byte("data: [DONE]\n\n"))
@@ -76,15 +84,15 @@ func TestServerAskArticleEndToEndWithMockLLM(t *testing.T) {
 			"enabled":     true,
 		}},
 		"aiModels": []map[string]any{{
-			"id":          "model-test",
-			"providerId":  "prov-test",
-			"provider":    "Mock OpenAI",
-			"apiProtocol": "openai",
-			"apiUrl":      mockAI.URL + "/v1",
-			"apiKey":      "sk-test-secret-123456",
-			"name":        "mock-gpt",
-			"model":       "mock-gpt",
-			"enabled":     true,
+			"id":           "model-test",
+			"providerId":   "prov-test",
+			"provider":     "Mock OpenAI",
+			"apiProtocol":  "openai",
+			"apiUrl":       mockAI.URL + "/v1",
+			"apiKey":       "sk-test-secret-123456",
+			"name":         "mock-gpt",
+			"model":        "mock-gpt",
+			"enabled":      true,
 			"capabilities": []string{"text"},
 		}},
 		"modelRouteDefaults": map[string]any{
@@ -120,7 +128,39 @@ func TestServerAskArticleEndToEndWithMockLLM(t *testing.T) {
 	if !out.OK || !strings.Contains(out.Answer, "纯 Go 服务端核心") {
 		t.Fatalf("回答内容不符预期：%+v", out)
 	}
-	if len(out.Citations) == 0 {
-		t.Fatalf("应返回本文引用来源：%+v", out)
+	if len(out.Citations) == 0 || out.Citations[0].SourceVersion == nil || *out.Citations[0].SourceVersion == "" {
+		t.Fatalf("应返回本文引用版本：%+v", out)
+	}
+	<-requests
+	device := f.postJSON("/api/auth/tokens", map[string]string{"name": "mobile"}, 201)
+	ref := askHistoryCitation{Kind: "article", ID: item, SourceVersion: *out.Citations[0].SourceVersion}
+	ask := func(history ...serverAskHistoryTurn) (map[string]any, string) {
+		t.Helper()
+		body, err := json.Marshal(serverAskRequest{Mode: "article", ItemID: item, Question: "再核对", History: history})
+		if err != nil {
+			t.Fatal(err)
+		}
+		res := f.decode(f.do("POST", "/api/ask", str(device["token"]), bytes.NewReader(body), "Content-Type", "application/json"), 200)
+		return res, <-requests
+	}
+	valid := serverAskHistoryTurn{Question: "初次提问", Answer: "历史有效标记", Citations: []askHistoryCitation{ref}}
+	v2Exec(t, rt.Lib, "UPDATE knowledge_items SET is_favorite=1,updated_at=updated_at+1 WHERE id=?", item)
+	res, payload := ask(valid)
+	if !strings.Contains(payload, "历史有效标记") || res["warnings"] != nil {
+		t.Fatal("收藏不应改变本文版本", res)
+	}
+	v2Exec(t, rt.Lib, "UPDATE knowledge_items SET content='修订后改用新架构' WHERE id=?", item)
+	res, payload = ask(valid)
+	srvMustNotContain(t, "本文追问", payload, "初次提问", "历史有效标记", "纯 Go 服务端核心")
+	if !strings.Contains(payload, "修订后改用新架构") || res["warnings"].([]any)[0] != askHistoryWarning {
+		t.Fatal("正文变更后未核对", res)
+	}
+	ref.SourceVersion = str(res["citations"].([]any)[0].(map[string]any)["sourceVersion"])
+	fresh := serverAskHistoryTurn{Question: "新轮", Answer: "有效回答", Citations: []askHistoryCitation{ref}}
+	res, payload = ask(serverAskHistoryTurn{Question: "窗口之外", Citations: fresh.Citations}, fresh, valid,
+		serverAskHistoryTurn{Question: "缺少版本", Answer: "版本未知"})
+	srvMustNotContain(t, "混合历史", payload, "窗口之外", "历史有效标记", "缺少版本", "版本未知")
+	if !strings.Contains(payload, "有效回答") || len(res["warnings"].([]any)) != 1 {
+		t.Fatal("混合历史应只保留有效轮次并提醒一次", res)
 	}
 }

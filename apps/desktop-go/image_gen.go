@@ -371,7 +371,8 @@ func (l *Library) requestImage(ctx context.Context, ep imageEndpoint, o imageGen
 		return generatedImage{}, &imageAttemptError{"文生图请求失败：" + err.Error(), true}
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return generatedImage{}, &imageAttemptError{describeImageHTTPFailure(resp.StatusCode, string(text)), isRetryableImageStatus(resp.StatusCode)}
+		keys := []string{strings.TrimPrefix(req.Header.Get("Authorization"), "Bearer "), req.Header.Get("x-goog-api-key"), req.Header.Get("x-api-key")}
+		return generatedImage{}, &imageAttemptError{describeImageHTTPFailure(resp.StatusCode, scrubServerKeys(string(text), keys)), isRetryableImageStatus(resp.StatusCode)}
 	}
 	if len(text) > imageResponseMax {
 		return generatedImage{}, errors.New("文生图响应过大，已中止")

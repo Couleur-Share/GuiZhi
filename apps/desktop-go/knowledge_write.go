@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	sqlite "guizhi-mygo-shell/internal/sqldb"
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
+	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
 const bulkWriteChunkSize = 400
@@ -102,20 +102,21 @@ type CreateInput struct {
 }
 
 type UpdateInput struct {
-	Title         optString  `json:"title"`
-	Content       optString  `json:"content"`
-	Summary       optString  `json:"summary"`
-	Transcript    optString  `json:"transcript"`
-	ItemType      optString  `json:"itemType"`
-	Status        optString  `json:"status"`
-	CollectionID  optString  `json:"collectionId"`
-	IsFavorite    optBool    `json:"isFavorite"`
-	IsPinned      optBool    `json:"isPinned"`
-	ReviewStatus  optString  `json:"reviewStatus"`
-	ReviewReasons optStrings `json:"reviewReasons"`
-	TagNames      optStrings `json:"tagNames"`
-	UserNote      optString  `json:"userNote"`
-	SourceOrigin  optString  `json:"sourceOrigin"`
+	timing        *transcriptTiming // 仅内部转写写入，不接受 IPC 字段
+	Title         optString         `json:"title"`
+	Content       optString         `json:"content"`
+	Summary       optString         `json:"summary"`
+	Transcript    optString         `json:"transcript"`
+	ItemType      optString         `json:"itemType"`
+	Status        optString         `json:"status"`
+	CollectionID  optString         `json:"collectionId"`
+	IsFavorite    optBool           `json:"isFavorite"`
+	IsPinned      optBool           `json:"isPinned"`
+	ReviewStatus  optString         `json:"reviewStatus"`
+	ReviewReasons optStrings        `json:"reviewReasons"`
+	TagNames      optStrings        `json:"tagNames"`
+	UserNote      optString         `json:"userNote"`
+	SourceOrigin  optString         `json:"sourceOrigin"`
 }
 
 type BulkUpdateInput struct {
@@ -390,11 +391,23 @@ func (l *Library) knowledgeCreateStmts(ctx context.Context, in CreateInput) (str
 	if err != nil {
 		return "", nil, err
 	}
+	if text := in.Transcript.orDefault(""); l.headlessServer && text != "" {
+		ftsStmts = append(ftsStmts, transcriptIndexStmts(id, text)...)
+	}
 	return id, append(append(stmts, tagStmts...), ftsStmts...), nil
 }
 func (l *Library) knowledgeUpdate(ctx context.Context, id string, in UpdateInput) (any, error) {
 	l.writeMu.Lock()
 	defer l.writeMu.Unlock()
+	if g, ok := ctx.Value(aiGuardKey{}).(aiGuard); ok && g.itemID == id {
+		current, err := l.aiState(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if g.revision != current.revision {
+			return nil, errAIRestricted
+		}
+	}
 	stmts, found, err := l.knowledgeUpdateStmts(ctx, id, in)
 	if err != nil {
 		return nil, err
@@ -472,6 +485,16 @@ func (l *Library) knowledgeUpdateStmts(ctx context.Context, id string, in Update
 		return nil, false, err
 	}
 	stmts = append(stmts, ftsStmts...)
+	if text := in.Transcript.orDefault(""); l.headlessServer && text != "" && text != str(e[4]) {
+		stmts = append(stmts, transcriptIndexStmts(id, text)...)
+	}
+	if l.headlessServer && (in.Content.Set || in.Transcript.Set) {
+		timing, err := l.transcriptTimingStmts(ctx, id, in, str(e[2]), str(e[4]))
+		if err != nil {
+			return nil, false, err
+		}
+		stmts = append(stmts, timing...)
+	}
 	// 用户或模型明确写入摘要后，网页更新留下的旧摘要提示已经处理（该表不一定存在）
 	if in.Summary.Set {
 		t, err := l.db.Query(ctx, "SELECT name FROM sqlite_master WHERE type='table' AND name='web_source_baselines'")

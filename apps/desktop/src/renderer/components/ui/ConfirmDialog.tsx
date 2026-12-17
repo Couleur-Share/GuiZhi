@@ -25,7 +25,6 @@ export function ConfirmDialog({
   variant = 'default',
   isLoading = false,
 }: ConfirmDialogProps) {
-  const confirmButtonRef = useRef<HTMLButtonElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -74,15 +73,13 @@ export function ConfirmDialog({
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        onConfirm();
       }
+      // 回车交给当前聚焦的原生按钮，不能把「取消」误当作确认。
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isLoading, onClose, onConfirm]);
+  }, [isOpen, isLoading, onClose]);
 
   if (!isOpen) return null;
 
@@ -145,7 +142,6 @@ export function ConfirmDialog({
           </button>
           <button
             type="button"
-            ref={confirmButtonRef}
             onClick={onConfirm}
             disabled={isLoading}
             className={`flex-1 h-10 px-4 rounded-lg text-white text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2 ${

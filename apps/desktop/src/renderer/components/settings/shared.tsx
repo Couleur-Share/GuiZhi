@@ -1,3 +1,4 @@
+import { isStoredKey } from "../../stores/settings/web-credentials";
 import { useState, useRef, memo } from "react";
 import type { ReactNode } from "react";
 import { EyeIcon, EyeOffIcon, XIcon, AlertTriangleIcon } from "lucide-react";
@@ -141,6 +142,7 @@ export const PasswordInput = memo(function PasswordInput({
   disabled?: boolean;
   ariaLabel?: string;
 }) {
+  const stored = isStoredKey(value);
   const [show, setShow] = useState(false);
   const { t } = useTranslation();
 
@@ -148,9 +150,10 @@ export const PasswordInput = memo(function PasswordInput({
     <div className="relative">
       <input
         type={show ? "text" : "password"}
-        value={value}
+        value={stored ? "" : value}
+        autoComplete="new-password"
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={stored ? t("settings.apiKeyStored") : placeholder}
         disabled={disabled}
         aria-label={ariaLabel}
         className={`w-full h-10 px-3 pr-10 rounded-lg app-settings-input text-sm placeholder:text-muted-foreground/60 ${className}`}
@@ -164,7 +167,7 @@ export const PasswordInput = memo(function PasswordInput({
         }
         aria-pressed={show}
         onClick={() => setShow(!show)}
-        disabled={disabled}
+        disabled={disabled || stored}
         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
       >
         {show ? (

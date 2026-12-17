@@ -203,6 +203,7 @@ interface WikiState {
   savePageBody: (
     body: string,
     releaseToAuto?: boolean,
+    review?: { pageId: string; updatedAt: number; sources: { id: string; updatedAt: number }[] },
   ) => Promise<WikiMutationResult>;
   /** 删除单个页面（清理残留知识不必再清空全库重编） */
   deletePage: (pageId: string) => Promise<WikiMutationResult>;
@@ -353,9 +354,9 @@ export const useWikiStore = create<WikiState>()((set, get) => ({
     }
   },
 
-  savePageBody: async (body, releaseToAuto) => {
+  savePageBody: async (body, releaseToAuto, review) => {
     const pageId = get().selectedPageId;
-    if (!pageId) {
+    if (!pageId || (review && review.pageId !== pageId)) {
       return { ok: false };
     }
     // 出链按新正文重建，否则图谱与反向链接停留在改动之前
@@ -367,6 +368,7 @@ export const useWikiStore = create<WikiState>()((set, get) => ({
         body,
         linkTargets: targets,
         releaseToAuto,
+        ...(review && { review }),
       });
       if (saved) {
         await get().selectPage(pageId);

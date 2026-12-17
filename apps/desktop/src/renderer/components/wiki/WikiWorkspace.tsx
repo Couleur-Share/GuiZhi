@@ -1,3 +1,4 @@
+import { isWebRuntime } from "../../runtime";
 import { useEffect, type CSSProperties } from "react";
 import {
   ListIcon,
@@ -22,6 +23,7 @@ import { LoadErrorState } from "../ui/LoadErrorState";
 import { Spinner } from "../ui/Spinner";
 import { WikiCatalogList } from "./WikiCatalogList";
 import { WikiGraphView } from "./WikiGraphView";
+import { useWikiNoteChanges } from "./WikiNoteChanges";
 import { WikiPageDetail } from "./WikiPageDetail";
 
 /**
@@ -102,6 +104,7 @@ export function WikiWorkspace() {
   const { t } = useTranslation();
   const status = useWikiStore((state) => state.status);
   const catalog = useWikiStore((state) => state.catalog);
+  const notes = useWikiNoteChanges();
   const hasLoaded = useWikiStore((state) => state.hasLoaded);
   const loadError = useWikiStore((state) => state.loadError);
   const isCompiling = useWikiStore((state) => state.isCompiling);
@@ -170,13 +173,13 @@ export function WikiWorkspace() {
               </>
             ) : (
               <>
-                {/* 没有待编译条目时点了也只会弹「没有需要编译的条目」，直接置灰 */}
+                {/* Web 的笔记预览独立于正文计数。 */}
                 <button
                   type="button"
                   onClick={openCompileDialog}
-                  disabled={!actionable}
+                  disabled={!actionable && !isWebRuntime()}
                   title={
-                    !actionable
+                    !actionable && !isWebRuntime()
                       ? t("wiki.compileUpToDate", "所有条目都已编译进 Wiki")
                       : undefined
                   }
@@ -206,6 +209,9 @@ export function WikiWorkspace() {
         ) : null}
       </div>
 
+      {notes.loadError && catalog.length > 0 && (
+        <LoadErrorState message={notes.loadError} onRetry={notes.retry} />
+      )}
       {!hasLoaded ? (
         // 目录读出来之前不画空态：否则每次进 Wiki 都先铺一屏「还是空的」，
         // 再被两栏布局整块顶掉
@@ -242,7 +248,7 @@ export function WikiWorkspace() {
             className="relative min-h-0 shrink-0 border-r border-border"
             style={{ width: `${catalogPaneWidth}px` } as CSSProperties}
           >
-            <WikiCatalogList />
+            <WikiCatalogList changes={notes.changes} />
             <div className="absolute inset-y-0 right-0 z-10 flex">
               <ColumnResizer
                 currentWidth={catalogPaneWidth}
@@ -254,7 +260,7 @@ export function WikiWorkspace() {
               />
             </div>
           </div>
-          <WikiPageDetail />
+          <WikiPageDetail changes={notes.changes} />
         </div>
       )}
     </div>

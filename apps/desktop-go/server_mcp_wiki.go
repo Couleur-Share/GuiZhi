@@ -3,7 +3,7 @@ package main
 // Remote MCP 2.0 的 Wiki 读工具：search_wiki / read_wiki（T2 编译知识）。
 //
 // 可见规则（plan §5.1）：页面的关联来源必须「全部」落在 Token 的可见范围内才返回；
-// 没有任何来源条目的页面视为无受限来源，可见。出链指向的页面同样按此规则过滤，避免经由链接泄露私有页面标题。
+// 启用来源规则后，无法核实来源的旧页面不可见。出链指向的页面同样按此规则过滤，避免经由链接泄露私有页面标题。
 
 import (
 	"context"
@@ -21,10 +21,17 @@ const (
 
 // wikiPageVisible 报告页面的全部来源条目是否都对 scope 可见。
 func (m *remoteMCP) wikiPageVisible(ctx context.Context, pageID string, scope mcpScope) (bool, error) {
-	if scope.Mode == "all" {
+	if m.lib.headlessServer {
+		rows, err := m.lib.rdb().Query(ctx, `SELECT 1 WHERE EXISTS(SELECT 1 FROM server_ai_retired_wiki WHERE page_id=?) OR ((SELECT guarded FROM server_ai_state)=1 AND NOT EXISTS(SELECT 1 FROM wiki_page_sources WHERE page_id=?))`, pageID, pageID)
+		if err != nil || len(rows.Values) > 0 {
+			return false, err
+		}
+	}
+	if scope.Mode == "all" && !m.lib.headlessServer {
 		return true, nil
 	}
 	vis, args := scope.sqlVisible("i.collection_id")
+	vis = "(" + vis + m.privacySQL("i.id") + ")"
 	rows, err := m.lib.rdb().Query(ctx, `SELECT 1 FROM wiki_page_sources s JOIN knowledge_items i ON i.id = s.item_id
 		WHERE s.page_id = ? AND NOT `+vis+` LIMIT 1`, append([]any{pageID}, args...)...)
 	if err != nil {
@@ -59,11 +66,15 @@ func toolSearchWiki(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord, raw 
 		SELECT page_id, bm25(wiki_fts, 0.0, 10.0, 3.0, 1.0) AS rank FROM wiki_fts WHERE wiki_fts MATCH ?
 	) f JOIN wiki_pages p ON p.id = f.page_id`
 	args := []any{match}
-	if rec.Scope.Mode != "all" {
+	if rec.Scope.Mode != "all" || m.lib.headlessServer {
 		vis, visArgs := rec.Scope.sqlVisible("i.collection_id")
+		vis = "(" + vis + m.privacySQL("i.id") + ")"
 		sql += ` WHERE NOT EXISTS (SELECT 1 FROM wiki_page_sources s JOIN knowledge_items i ON i.id = s.item_id
 			WHERE s.page_id = p.id AND NOT ` + vis + `)`
 		args = append(args, visArgs...)
+		if m.lib.headlessServer {
+			sql += " AND p.id NOT IN (SELECT page_id FROM server_ai_retired_wiki) AND ((SELECT guarded FROM server_ai_state)=0 OR EXISTS(SELECT 1 FROM wiki_page_sources WHERE page_id=p.id))"
+		}
 	}
 	rows, err := m.lib.rdb().Query(ctx, sql+" ORDER BY f.rank ASC LIMIT ?", append(args, limit)...)
 	if err != nil {

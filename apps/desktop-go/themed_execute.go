@@ -71,6 +71,13 @@ func (rt *themedRuntime) pipelineServices() pipelineServices {
 
 func (rt *themedRuntime) execute(ctx context.Context, task *jsObj) error {
 	l := rt.l
+	ctx, err := l.aiContext(ctx, themedStr(task, "itemId"), true)
+	if err != nil {
+		return err
+	}
+	if err = l.verifyAIContext(ctx); err != nil {
+		return err
+	}
 	pages := rt.pages
 	version, err := pages.getVersion(ctx, themedStr(task, "versionId"))
 	if err != nil {

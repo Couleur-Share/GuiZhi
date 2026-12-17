@@ -243,6 +243,7 @@ func jsNumberString(f float64) string {
 
 func jsQuote(s string) string {
 	var b strings.Builder
+	b.Grow(len(s) + 2)
 	b.WriteByte('"')
 	for i := 0; i < len(s); {
 		r, size := utf8.DecodeRuneInString(s[i:])

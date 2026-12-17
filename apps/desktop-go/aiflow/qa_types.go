@@ -20,9 +20,10 @@ const (
 
 // QASourceRef 对应 QaSourceRef：回答引用的一份资料（Evidence 是读取时留下的证据快照）。
 type QASourceRef struct {
-	Evidence *EvidenceSnapshot `json:"evidence,omitempty"`
-	Ordinal  int               `json:"ordinal"`
-	Kind     QASourceKind      `json:"kind"`
+	Position *TranscriptPosition `json:"position,omitempty"`
+	Evidence *EvidenceSnapshot   `json:"evidence,omitempty"`
+	Ordinal  int                 `json:"ordinal"`
+	Kind     QASourceKind        `json:"kind"`
 	// RefID 是条目 id 或 Wiki 页面 id（按 Kind 区分）。
 	RefID string `json:"refId"`
 	Title string `json:"title"`
@@ -39,8 +40,19 @@ type QAAnswer struct {
 	Truncated bool
 }
 
+// QAClip 是同一条资料里可独立引用的转写原句。
+type QAClip struct {
+	Snippet  string             `json:"snippet"`
+	Position TranscriptPosition `json:"position"`
+}
+
 // QAItemContent 对应 QaItemContent：问答读到的条目全文。
 type QAItemContent struct {
+	// 版本绑定到读取时的内容，避免回答生成期间的修改被误记为引用依据。
+	TranscriptVersion string
+
+	BodyVersion   string // 服务端读取正文时生成，不用于时间片和视频笔记。
+	Clips         []QAClip
 	ReviewStatus  string   // 空串表示未设置
 	ReviewReasons []string // nil 表示未设置
 	UpdatedAt     *int64
@@ -74,6 +86,8 @@ func (c *QAItemContent) noteBlock() string {
 // QADeps 对应 QaDeps：问答引擎的全部依赖。可缺省的成员与 TS 的可选成员一一对应——
 // WikiCatalog 缺省时循环退化为纯条目检索，SearchWikiPages 缺省时退回目录的内存子串计分。
 type QADeps struct {
+	// 目录本身不进提示，仅在解析出的笔记页标题实际加入上下文时标记。
+	OnNoteLink func()
 	OnEvidence func(sources []QASourceRef)
 	// Chat 是已绑定 qa 场景配置的对话调用；ctx 必须透传到底层请求，否则「停止」只能等这一轮自然返回。
 	Chat func(ctx context.Context, messages []ChatMessage, opts ScenarioChatOptions) (ScenarioChatResult, error)

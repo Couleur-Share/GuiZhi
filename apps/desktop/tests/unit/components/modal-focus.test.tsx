@@ -1,9 +1,34 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { ConfirmDialog } from "../../../src/renderer/components/ui/ConfirmDialog";
 import { Modal } from "../../../src/renderer/components/ui/Modal";
 import { ContextMenu } from "../../../src/renderer/components/ui/ContextMenu";
 
 describe("通用浮层键盘行为", () => {
+  it("确认框内回车只触发当前聚焦的动作", async () => {
+    const user = userEvent.setup();
+    const cancel = vi.fn();
+    const save = vi.fn();
+    render(
+      <ConfirmDialog
+        isOpen
+        message="更改资料权限"
+        onClose={cancel}
+        onConfirm={save}
+        cancelText="取消"
+        confirmText="保存"
+      />,
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "取消" })).toHaveFocus());
+    await user.keyboard("{Enter}");
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+    screen.getByRole("button", { name: "保存" }).focus();
+    await user.keyboard("{Enter}");
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it("弹窗 Tab 在内部首尾循环", () => {
     render(
       <Modal isOpen onClose={vi.fn()} title="测试" showCloseButton={false}>

@@ -20,6 +20,14 @@ import (
 
 // ListQuery 对应 KnowledgeItemQuery。可选字段用指针，以区分「未传」与「空串」（指纹要区分 null 与 ""）。
 type ListQuery struct {
+	onlyIDs         []string
+	textOnly        bool
+	transcriptOnly  bool
+	screenOnly      bool
+	notesOnly       bool
+	noteEvidence    bool // 仅按次启用的全库问答需要匹配笔记的上下文
+	passageOffset   int
+	excludeLocal    bool     // 仅服务端问答与 Remote MCP 设置，不能由 JSON 提交
 	ExcludedItemIDs []string `json:"excludedItemIds"`
 	Scope           *string  `json:"scope"`
 	CollectionID    *string  `json:"collectionId"`
@@ -205,9 +213,20 @@ func anySlice(ss []string) []any {
 	return out
 }
 
-func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
+func (q ListQuery) filters() ([]string, []any, error) {
 	var cond []string
 	var params []any
+	if q.onlyIDs != nil {
+		if len(q.onlyIDs) == 0 {
+			cond = append(cond, "0")
+		} else {
+			cond = append(cond, "i.id IN ("+placeholders(len(q.onlyIDs), ",")+")")
+			params = append(params, anySlice(q.onlyIDs)...)
+		}
+	}
+	if q.excludeLocal {
+		cond = append(cond, "i.id IN (SELECT id FROM server_ai_sources WHERE mode!='local')")
+	}
 
 	switch deref(q.Scope, "all") {
 	case "uncategorized":
@@ -259,7 +278,7 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 
 	if so := deref(q.SourceOrigin, ""); so != "" {
 		if so != sourceOriginManual && so != sourceOriginAgent && so != sourceOriginCapture {
-			return nil, fmt.Errorf("sourceOrigin 无效：%q（可选 manual / agent / capture）", so)
+			return nil, nil, fmt.Errorf("sourceOrigin 无效：%q（可选 manual / agent / capture）", so)
 		}
 		cond = append(cond, "i.source_origin = ?")
 		params = append(params, so)
@@ -271,7 +290,7 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 	case "external":
 		cond = append(cond, "(i.source_origin NOT IN ('manual', 'agent') AND i.user_note = '')")
 	default:
-		return nil, fmt.Errorf("sourceTier 无效：%q（可选 personal / external / all）", st)
+		return nil, nil, fmt.Errorf("sourceTier 无效：%q（可选 personal / external / all）", st)
 	}
 	if q.UncategorizedOnly {
 		cond = append(cond, "i.collection_id IS NULL")
@@ -282,10 +301,19 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 		params = append(params, cutoff)
 	}
 
+	return cond, params, nil
+}
+
+func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
+	cond, params, err := q.filters()
+	if err != nil {
+		return nil, err
+	}
+	platform := deref(q.Platform, "")
 	searchTerm := strings.TrimFunc(q.Search, jsSpace)
 	var match string
 	var hasMatch bool
-	if searchTerm != "" {
+	if searchTerm != "" || q.transcriptOnly {
 		mode := FtsMatchMode(deref(q.SearchMode, "phrase"))
 		if mode != FtsRecall {
 			mode = FtsPhrase
@@ -293,7 +321,7 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 		match, hasMatch = BuildFtsMatchQuery(searchTerm, mode)
 		if !hasMatch {
 			// 编译不出可检索内容是「没有命中」，不是「没有搜索」
-			return map[string]any{"entries": []any{}, "total": 0, "nextCursor": nil}, nil
+			return map[string]any{"entries": []map[string]any{}, "total": 0, "nextCursor": nil}, nil
 		}
 	}
 
@@ -315,6 +343,18 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
         FROM knowledge_fts
         WHERE knowledge_fts MATCH ?
       ) f ON f.item_id = i.id`
+		if q.notesOnly {
+			join = `JOIN (SELECT item_id,min(rank) AS fts_rank,count(*) AS frames FROM server_frame_note_fts
+				WHERE server_frame_note_fts MATCH ? GROUP BY item_id) f ON f.item_id=i.id`
+			cond = append(cond, "i.item_type='video'")
+		} else if q.screenOnly {
+			join = `JOIN (SELECT item_id,min(rank) AS fts_rank,count(*) AS frames FROM server_frame_fts
+				WHERE server_frame_fts MATCH ? GROUP BY item_id) f ON f.item_id=i.id`
+		} else if q.transcriptOnly {
+			join = `JOIN (SELECT item_id, bm25(server_transcript_fts) AS fts_rank,
+				highlight(server_transcript_fts,1,char(1),char(2)) AS marked
+				FROM server_transcript_fts WHERE server_transcript_fts MATCH ?) f ON f.item_id=i.id`
+		}
 		order = "ORDER BY f.fts_rank ASC, i.updated_at DESC, i.id DESC"
 		params = append([]any{match}, params...)
 	}
@@ -338,6 +378,13 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 		}
 	}
 	fp := q.fingerprint()
+	if q.notesOnly {
+		fp = "frame-note:" + fp
+	} else if q.screenOnly {
+		fp = "screen:" + fp
+	} else if q.transcriptOnly {
+		fp = "transcript:" + fp
+	}
 
 	totalRows, err := l.rdb().Query(ctx, "SELECT COUNT(*) AS count FROM knowledge_items i "+join+" "+where, params...)
 	if err != nil {
@@ -392,14 +439,25 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 		sourceLen = searchSourceLength
 		rankCol = "f.fts_rank"
 	}
+	source := fmt.Sprintf("substr(i.content, 1, %d)", sourceLen)
+	extra := ""
+	if q.screenOnly || q.notesOnly {
+		source, extra = "NULL", ", f.frames"
+		if q.noteEvidence {
+			source = "i.content"
+		}
+	} else if q.transcriptOnly {
+		source = "i.transcript"
+		extra = ", f.marked, (SELECT cues FROM server_transcript_timeline WHERE item_id=i.id)"
+	}
 	sql := fmt.Sprintf(`SELECT i.id, i.title, i.item_type, i.status, i.collection_id,
               i.is_favorite, i.is_pinned, i.deleted_at, i.created_at, i.updated_at, i.review_status, i.review_reasons,
-              substr(i.content, 1, %d) AS content,
+              %s AS content,
               %s AS platform,
               %s AS fts_rank,
               %s AS sort_value,
-              i.user_note, i.source_origin
-       FROM knowledge_items i %s %s %s LIMIT ? OFFSET ?`, sourceLen, projection, rankCol, sortColumn, join, pageWhere, order)
+              i.user_note, i.source_origin%s
+       FROM knowledge_items i %s %s %s LIMIT ? OFFSET ?`, source, projection, rankCol, sortColumn, extra, join, pageWhere, order)
 	args := append(append(append([]any{}, projectionParams...), pageParams...), int64(limit)+1, int64(offset))
 	rows, err := l.rdb().Query(ctx, sql, args...)
 	if err != nil {
@@ -424,9 +482,39 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 	for _, r := range values {
 		id, _ := r[0].(string)
 		content, _ := r[12].(string)
-		snippet := makeSnippet(content)
-		if hasMatch {
+		var snippet string
+		var passages []map[string]any
+		var passageCount int
+		if q.screenOnly || q.notesOnly {
+			passageCount = int(asInt(r[18]))
+			if q.notesOnly {
+				var ref string
+				if q.noteEvidence {
+					var ok bool
+					if ref, ok = extractLocalVideoRef(content); !ok {
+						continue
+					}
+				}
+				passages, err = l.frameNotePassages(ctx, id, match, q.passageOffset, ref)
+			} else {
+				passages, err = l.screenPassages(ctx, id, match, q.passageOffset)
+			}
+			if err != nil {
+				return nil, err
+			}
+			if len(passages) == 0 {
+				continue
+			}
+		} else if q.transcriptOnly {
+			timeline, err := readTranscriptTimeline(str(r[19]))
+			if err != nil {
+				return nil, err
+			}
+			passages, passageCount = transcriptPassages(content, str(r[18]), timeline, q.passageOffset)
+		} else if hasMatch {
 			snippet = makeSearchSnippet(content, searchTerm)
+		} else {
+			snippet = makeSnippet(content)
 		}
 		reviewStatus := r[10]
 		if reviewStatus == nil {
@@ -445,6 +533,22 @@ func (l *Library) knowledgeList(ctx context.Context, q ListQuery) (any, error) {
 			"userNote": r[16], "sourceOrigin": r[17],
 			"tags": tags,
 		})
+		if q.transcriptOnly {
+			entry := entries[len(entries)-1]
+			entry["matchKind"] = "transcript"
+			if q.notesOnly {
+				entry["matchKind"] = "frameNote"
+			} else if q.screenOnly {
+				entry["matchKind"] = "screen"
+			}
+			entry["passageCount"], entry["passages"] = passageCount, passages
+			if len(passages) > 0 {
+				// 旧客户端仍可从条目顶层读取本页首个命中。
+				for key, value := range passages[0] {
+					entry[key] = value
+				}
+			}
+		}
 	}
 
 	var nextCursor any
@@ -519,6 +623,9 @@ func (l *Library) registerList(b *Bridge) {
 			if err := json.Unmarshal(args[0], &q); err != nil {
 				return nil, err
 			}
+		}
+		if g, ok := ctx.Value(aiGuardKey{}).(aiGuard); ok {
+			q.excludeLocal = g.guarded
 		}
 		return l.knowledgeList(ctx, q)
 	}

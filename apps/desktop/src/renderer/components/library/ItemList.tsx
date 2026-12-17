@@ -7,6 +7,7 @@ import { ContextMenu } from "../ui/ContextMenu";
 import { LoadErrorState } from "../ui/LoadErrorState";
 import { Spinner } from "../ui/Spinner";
 import { useKnowledgeStore } from "../../stores/knowledge.store";
+import { TranscriptResults } from "./TranscriptResults";
 import { LibraryBatchResults } from "./LibraryWorkflow";
 import { Button } from "../ui/Button";
 import { useLibraryWorkflowStore } from "../../stores/library-workflow.store";
@@ -204,6 +205,7 @@ export function ItemList() {
       )}
 
       <LibraryBatchResults />
+      <TranscriptResults />
       <div className="flex px-2"><Button size="sm" variant="ghost" onClick={() => useKnowledgeStore.getState().setSelection([...new Set([...selectionIds,...entries.map(e => e.id)])])}>{t("library.selectPage", "本页")}</Button><Button size="sm" variant="ghost" onClick={() => void useLibraryWorkflowStore.getState().selectAllMatching()}>{t("library.selectAllMatching", "全部符合筛选")}</Button></div>
       <div
         ref={scrollRef}
@@ -218,7 +220,7 @@ export function ItemList() {
           <LoadErrorState message={loadError} onRetry={() => void fetchList()} />
         ) : entries.length === 0 ? (
           <div className="flex h-32 items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            {scope === "trash"
+            {searchQuery ? t("library.noTextMatches") : scope === "trash"
               ? t("library.trashEmpty", "回收站是空的")
               : staleUnreviewed
                 ? t("library.staleUnreviewedEmpty", "没有待消化的剪藏，外部采集的内容都已批注或归类")

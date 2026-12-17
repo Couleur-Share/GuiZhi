@@ -51,6 +51,67 @@ function createScriptedDeps(script: string[]): QaDeps & {
 }
 
 describe("askKnowledgeBase - Agent 循环", () => {
+  it.each([true, false])("同一时刻的两篇问答笔记各自保留编号和后帧（Agent=%s）", async agent => {
+    const deps = createScriptedDeps(agent ? [
+      '{"action":"search","query":"播客"}', '{"action":"read","target":1}',
+      '{"action":"answer","text":"对照 [1] 和 [2]。"}',
+    ] : ["对照 [1] 和 [2]。"]);
+    const chat = vi.spyOn(deps, "chat");
+    const first = { noteId: 11, startMs: 0, endMs: 4050, textOffset: 0, matchText: "", updatedAt: 10 };
+    deps.searchItems = async () => [{ ...HITS[0], position: first }];
+    deps.readItem = async () => ({
+      title: "录音", content: "", updatedAt: 10, clips: [
+        { snippet: "人工补充：播客音量 75%", position: first },
+        { snippet: "问题：播客用哪个设备？", position: { ...first, noteId: 12, endMs: 0 } },
+      ],
+    });
+    const result = await askKnowledgeBase("播客", undefined, deps);
+    expect(chat.mock.calls.at(-1)?.[0][0].content).toContain("优先人工补充");
+    expect(deps.chatCalls.at(-1)).toContain("视频问答笔记");
+    expect(deps.chatCalls.at(-1)).toContain("人工补充：播客音量 75%");
+    expect(result.sources.map(s => [s.ordinal, s.evidence?.position?.noteId, s.evidence?.position?.endMs])).toEqual([
+      [1, 11, 4050], [2, 12, 0],
+    ]);
+  });
+
+  it.each([true, false])("同一时间的口播和画面证据分别编号（Agent=%s）", async agent => {
+    const deps = createScriptedDeps(agent ? [
+      '{"action":"search","query":"校准"}', '{"action":"read","target":1}',
+      '{"action":"answer","text":"对照 [1] 和 [3]。"}',
+    ] : ["对照 [1] 和 [2]。"]);
+    const voice = { startMs: 3500, endMs: 4200, textOffset: 0, matchText: "校准", updatedAt: 10 };
+    deps.readItem = async id => id === "item-a" ? {
+      title: "教程", content: "", updatedAt: 10, clips: [
+        { snippet: "校准音轨。", position: voice },
+        { snippet: "校准面板", position: { ...voice, screen: true, matchText: "", endMs: 3500 } },
+      ],
+    } : ITEMS[id];
+    const result = await askKnowledgeBase("校准", undefined, deps);
+    expect(deps.chatCalls.at(-1)).toContain("画面文字");
+    expect(result.sources.map(s => [s.ordinal, s.evidence?.position?.screen, s.evidence?.text])).toEqual([
+      [1, undefined, "校准音轨。"], [agent ? 3 : 2, true, "校准面板"],
+    ]);
+  });
+
+  it.each([true, false])("同一视频的原句可以独立引用，不占用其他资料的编号（Agent=%s）", async (agent) => {
+    const deps = createScriptedDeps(agent ? [
+      '{"action":"search","query":"校准"}', '{"action":"read","target":1}',
+      '{"action":"read","target":3}', '{"action":"answer","text":"复核 [3]，对照 [1]。"}',
+    ] : ["复核 [2]，对照 [1]。"]);
+    deps.readItem = async id => id === "item-a" ? {
+      title: "教程", content: "其他上下文", updatedAt: 10,
+      clips: [0, 3000].map(startMs => ({
+        snippet: "校准音轨。", position: { startMs, endMs: startMs + 500, textOffset: startMs / 100, matchText: "校准", updatedAt: 10 },
+      })),
+    } : ITEMS[id];
+    const answer = await askKnowledgeBase("如何校准", undefined, deps);
+    expect(answer.usedFallback).toBe(!agent);
+    expect(answer.sources.map(s => [s.ordinal, s.refId, s.evidence?.text, s.evidence?.position?.startMs])).toEqual([
+      [1, "item-a", "校准音轨。", 0], [agent ? 3 : 2, "item-a", "校准音轨。", 3000],
+    ]);
+    expect(deps.chatCalls.at(-1)).toContain("其他上下文");
+  });
+
   it("未读到证据时不流出模型猜测；读取的实际片段在最终回答前形成检查点", async () => {
     const noSource = createScriptedDeps(['{"action":"answer","text":"没有依据的猜测"}']);
     noSource.searchItems = async () => [];

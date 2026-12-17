@@ -1,7 +1,7 @@
 package main
 
 // 由 spikes/mygo-db/gen-schema.mts 自动生成，请勿手改：建表/索引/迁移用到的 SQL 常量，原文取自 packages/db/src。
-// 重新生成：pnpm dlx tsx spikes/mygo-db/gen-schema.mts
+// 重新生成：pnpm exec tsx spikes/mygo-db/gen-schema.mts
 
 const schemaTables = `
 CREATE TABLE IF NOT EXISTS source_capture_revisions (
@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS source_capture_revisions (
 CREATE TABLE IF NOT EXISTS knowledge_selection_sets(id TEXT PRIMARY KEY,ids_json TEXT NOT NULL,created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS knowledge_batch_results(run_id TEXT NOT NULL,item_id TEXT NOT NULL,command_json TEXT NOT NULL,result_json TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(run_id,item_id));
 CREATE INDEX IF NOT EXISTS idx_knowledge_batch_updated ON knowledge_batch_results(updated_at DESC);
+
 
 CREATE TABLE IF NOT EXISTS sync_tombstones (
   entity_type TEXT NOT NULL,
@@ -682,6 +683,22 @@ CREATE TABLE IF NOT EXISTS sync_tombstones (
 CREATE INDEX IF NOT EXISTS idx_sync_tombstones_deleted ON sync_tombstones(deleted_at);
 `
 
+const vectorPartsSchema = `
+CREATE TABLE IF NOT EXISTS knowledge_vector_parts (
+  space TEXT NOT NULL,
+  item_id TEXT NOT NULL REFERENCES knowledge_items(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  ordinal INTEGER NOT NULL,
+  asset TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  dimensions INTEGER NOT NULL,
+  vector BLOB NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (space, item_id, kind, ordinal)
+);
+CREATE INDEX IF NOT EXISTS idx_vector_parts_item ON knowledge_vector_parts(item_id);
+`
+
 const sourceRevisionsSchema = `CREATE TABLE IF NOT EXISTS source_capture_revisions (
  id TEXT PRIMARY KEY, item_id TEXT NOT NULL REFERENCES knowledge_items(id) ON DELETE CASCADE,
  title TEXT NOT NULL, content TEXT NOT NULL, transcript TEXT, review_json TEXT NOT NULL, captured_at INTEGER NOT NULL
@@ -928,4 +945,5 @@ var migrationNames = []string{
 	"0038-knowledge-batch-results",
 	"0039-wiki-checkpoint-source-cleanup",
 	"0040-v2-user-note-and-sync-tombstones",
+	"0041-knowledge-vector-parts",
 }

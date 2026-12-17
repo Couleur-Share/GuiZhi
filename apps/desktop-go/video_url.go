@@ -426,6 +426,7 @@ func (l *Library) extractVideoURL(ctx context.Context, url, platform string, dep
 	transcriptionNote := ""
 	transcriptionSource := "" // platform-subtitles / platform-ai-captions / asr
 	captionLanguage := ""
+	var timeline *captionTimeline
 	getCaptions := deps.getPlatformCaptions
 	if getCaptions == nil {
 		getCaptions = source.downloadCaptions
@@ -444,6 +445,9 @@ func (l *Library) extractVideoURL(ctx context.Context, url, platform string, dep
 			transcript = &t
 			transcriptionSource = captions.Source
 			captionLanguage = captions.Language
+			if l.headlessServer && len(captions.Segments) > 0 {
+				timeline = newCaptionTimeline(url, metadata.WebpageURL, t, captions.Segments)
+			}
 		}
 	}
 
@@ -542,7 +546,7 @@ func (l *Library) extractVideoURL(ctx context.Context, url, platform string, dep
 	}
 	return &extractedContent{
 		Title: title, Content: content, ItemType: "video", SourceURI: &sourceURI,
-		Transcript: transcript, WarningReason: transcriptionNote,
+		Transcript: transcript, WarningReason: transcriptionNote, captionTimeline: timeline,
 	}, nil
 }
 

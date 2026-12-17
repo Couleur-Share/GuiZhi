@@ -21,8 +21,7 @@ var serverInvokeAllow = stringSet(
 	"app:getRuntimePaths", // 服务端用脱敏实现覆盖（见 serverRuntimePathsHandler）
 	"articleAsk:cancelSearch", "articleAsk:context", "articleAsk:search",
 	"ask:deleteSession", "ask:getSession", "ask:listSessions", "ask:saveSession", "askSession:meta", "askSession:query",
-	"backgroundJob:complete", "backgroundJob:fail", "backgroundJob:list", "backgroundJob:pause", "backgroundJob:renew",
-	"backgroundJob:resume", "backgroundJob:syncRenderer",
+	"backgroundJob:list", "backgroundJob:pause", "backgroundJob:resume",
 	"backup:create", "backup:delete", "backup:list",
 	"collection:create", "collection:delete", "collection:list", "collection:update",
 	"export:aiHandoff", "image:readBase64",
@@ -50,9 +49,10 @@ var serverInvokeAllow = stringSet(
 )
 
 // serverAdminOnlyChannels 是只允许管理员主体（Web 会话或管理令牌）调用的频道：普通设备令牌（gzt_…）一律 403。
-// media:testTranscription 会让服务端向调用方给定的地址发请求，限定管理员以免设备令牌探测外部地址。
+// 设备只通过任务接口使用配置，不开放密钥管理、底层 HTTP 代理与测试接口。
 var serverAdminOnlyChannels = stringSet("mcp:createToken", "mcp:listTokens", "mcp:revokeToken", "mcp:updateTokenScope",
-	"media:testTranscription")
+	"media:testTranscription", "settings:get", "settings:set", "ai:httpRequest", "ai:httpStream",
+	"ai:usageClear", "themedReading:searchConfig")
 
 // serverSendAllow 是 POST /api/send/{channel}（对应 ipcRenderer.send，单向）允许的频道。
 var serverSendAllow = stringSet("ai:httpCancel", "log:appError")
@@ -168,10 +168,14 @@ func serverRuntimePathsHandler() handler {
 var (
 	bearerRedactRe = regexp.MustCompile(`(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{6,}`)
 	skRedactRe     = regexp.MustCompile(`\b(sk|gzt|ghp)[-_][A-Za-z0-9_-]{8,}`)
+	googleKeyRe    = regexp.MustCompile(`AIza[A-Za-z0-9_-]{20,}`)
+	keyFieldRe     = regexp.MustCompile(`(?i)((?:[?&](?:key|api[_-]?key)|x-(?:goog-)?api-key)\s*[:=]\s*)[^&\s"']+`)
 )
 
 // redactError 去掉错误文本里可能出现的令牌 / API Key 形状字符串，避免经错误响应泄露。
 func redactError(msg string) string {
 	msg = bearerRedactRe.ReplaceAllString(msg, "${1}[已隐藏]")
+	msg = keyFieldRe.ReplaceAllString(msg, "${1}[已隐藏]")
+	msg = googleKeyRe.ReplaceAllString(msg, "[已隐藏]")
 	return skRedactRe.ReplaceAllString(msg, "[已隐藏]")
 }

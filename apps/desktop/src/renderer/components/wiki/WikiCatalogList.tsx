@@ -1,3 +1,4 @@
+import type { WikiChanges } from "./WikiNoteChanges";
 import { useEffect, useMemo, useState } from "react";
 import { Link2Icon, PencilIcon, SearchIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -39,7 +40,7 @@ const SEARCH_DEBOUNCE_MS = 250;
  * 目录列。搜索走 wiki_fts（覆盖正文）而不是标题子串匹配——
  * 索引早就建好了，之前只有 AI 问答在用，界面这个框搜不到正文里的任何词。
  */
-export function WikiCatalogList() {
+export function WikiCatalogList({ changes = {} }: { changes?: WikiChanges }) {
   const { t } = useTranslation();
   const catalog = useWikiStore((state) => state.catalog);
   const backlinkCounts = useWikiStore((state) => state.backlinkCounts);
@@ -175,6 +176,11 @@ export function WikiCatalogList() {
                     >
                       {entry.title}
                     </span>
+                    {changes[entry.id] && (
+                      <span className="shrink-0 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                        {t("wiki.noteStale")}
+                      </span>
+                    )}
                     {entry.manualEditedAt ? (
                       <PencilIcon
                         className="h-3 w-3 shrink-0 text-primary/70"

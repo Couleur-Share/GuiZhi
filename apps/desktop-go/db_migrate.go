@@ -851,6 +851,10 @@ var dbMigrations = []dbMigration{
 		return err
 	})},
 	{name: "0040-v2-user-note-and-sync-tombstones", up: migrateV2UserNote},
+	{name: "0041-knowledge-vector-parts", up: func(ctx context.Context, r sqlRunner) error {
+		_, err := r.ExecContext(ctx, vectorPartsSchema)
+		return err
+	}},
 }
 
 // schemaVersion 对应 SCHEMA_VERSION（迁移条数，写入 PRAGMA user_version）。

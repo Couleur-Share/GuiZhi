@@ -129,6 +129,7 @@ interface KnowledgeState {
   selectedItem: KnowledgeItem | null;
   detailLoading: boolean;
   detailError: string | null;
+  transcriptTarget: { id: string; text: string; index: number; startMs?: number } | null;
   /** 刚新建的空白条目 id：详情头部据此把光标放进标题，消费后清空 */
   titleFocusItemId: string | null;
   clearTitleFocus: () => void;
@@ -179,7 +180,7 @@ interface KnowledgeState {
   refreshCounts: () => Promise<void>;
   refreshAll: () => Promise<void>;
 
-  selectItem: (id: string | null) => Promise<boolean>;
+  selectItem: (id: string | null, transcriptMatch?: { text: string; textOffset: number; updatedAt: number; startMs?: number }) => Promise<boolean>;
   createItem: (input?: CreateKnowledgeItemInput) => Promise<KnowledgeItem>;
   /** 本地即时更新选中条目并防抖持久化 */
   updateSelected: (patch: EditablePatch) => void;
@@ -199,6 +200,11 @@ interface KnowledgeState {
   restoreItems: (ids: string[]) => Promise<void>;
   deleteForever: (ids: string[], options?: { clearEvidence?: boolean }) => Promise<boolean>;
   emptyTrash: (options?: { clearEvidence?: boolean }) => Promise<boolean>;
+}
+
+// 同一片段可能包含多个同名词，按原文偏移换算阅读器高亮序号。
+export function transcriptMatchIndex(transcript: string, text: string, offset: number) {
+  return transcript.slice(0, offset).toLowerCase().split(text.toLowerCase()).length - 1;
 }
 
 export const useKnowledgeStore = create<KnowledgeState>()((set, get) => {
@@ -411,6 +417,7 @@ export const useKnowledgeStore = create<KnowledgeState>()((set, get) => {
     selectedId: null,
     selectedItem: null,
     detailLoading: false, detailError: null, saveConflict: null,
+    transcriptTarget: null,
     titleFocusItemId: null,
     clearTitleFocus: () => set({ titleFocusItemId: null }),
     resolveSaveConflict: async choice => {
@@ -649,16 +656,26 @@ export const useKnowledgeStore = create<KnowledgeState>()((set, get) => {
       await Promise.all([get().fetchList(), get().refreshCounts()]);
     },
 
-    selectItem: async (id) => {
+    selectItem: async (id, transcriptMatch) => {
       const seq = ++detailRequestSeq;
       if (!(await get().flushPendingSave()) || seq !== detailRequestSeq) return false;
-      set({ selectedId: id, selectedItem: null, detailLoading: Boolean(id), detailError: null });
+      set({ selectedId: id, selectedItem: null, transcriptTarget: null, detailLoading: Boolean(id), detailError: null });
       if (!id) return true;
       try {
         const item = await window.api.knowledge.get(id);
         if (seq !== detailRequestSeq) return false;
         if (!item) throw new Error("条目不存在或已被删除");
-        set({ selectedItem: mergeServerItem(item), detailLoading: false });
+        set({
+          selectedItem: mergeServerItem(item), detailLoading: false,
+          transcriptTarget: transcriptMatch ? {
+            id, text: transcriptMatch.text,
+            // 与文字稿高亮一样按字面值查找，不能直接把 FTS 片段序号当作高亮序号。
+            index: transcriptMatch.text && item.updatedAt === transcriptMatch.updatedAt
+              ? transcriptMatchIndex(item.transcript ?? "", transcriptMatch.text, transcriptMatch.textOffset)
+              : 0,
+            startMs: item.updatedAt === transcriptMatch.updatedAt ? transcriptMatch.startMs : undefined,
+          } : null,
+        });
         return true;
       } catch (error) {
         if (seq === detailRequestSeq) set({ detailLoading: false, detailError: describeLoadError(error) });

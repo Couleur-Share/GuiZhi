@@ -109,9 +109,20 @@ func (q *QueryVectors) store(key string, value []float64) {
 
 // Get 对应 queryVector：返回查询文本的 L2 归一化向量（调用方拿到的是副本）。
 func (q *QueryVectors) Get(ctx context.Context, r *Runner, cfg AIConfig, query string) ([]float64, error) {
-	if ctx.Err() != nil {
-		return nil, ErrAborted
-	}
+	return q.GetWith(ctx, cfg, query, func(c context.Context) ([]float64, error) {
+		vectors, err := r.EmbedTexts(c, cfg, []string{query})
+		if err != nil {
+			return nil, err
+		}
+		if len(vectors) == 0 {
+			return nil, errors.New("查询向量为空")
+		}
+		return vectors[0], nil
+	})
+}
+
+// GetWith 允许服务端复用并发合并与过期逻辑。原生适配器传入含空间和格式版本的键。
+func (q *QueryVectors) GetWith(ctx context.Context, cfg AIConfig, query string, embed func(context.Context) ([]float64, error)) ([]float64, error) {
 	key := queryVectorKey(cfg, query)
 	if ctx.Err() != nil {
 		return nil, ErrAborted
@@ -131,10 +142,11 @@ func (q *QueryVectors) Get(ctx context.Context, r *Runner, cfg AIConfig, query s
 	}
 	entry := q.pending[key]
 	if entry == nil {
-		embedCtx, cancel := context.WithCancel(context.Background())
+		// 共享请求自行跟踪取消，但必须继承服务端的来源授权。
+		embedCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 		entry = &queryVectorEntry{cancel: cancel, done: make(chan struct{})}
 		q.pending[key] = entry
-		go q.run(embedCtx, r, cfg, query, key, entry)
+		go q.run(embedCtx, embed, key, entry)
 	}
 	entry.users++
 	q.mu.Unlock()
@@ -165,16 +177,8 @@ func (q *QueryVectors) Get(ctx context.Context, r *Runner, cfg AIConfig, query s
 }
 
 // run 执行底层的 embeddings 请求，结束后写缓存并唤醒所有等待者。
-func (q *QueryVectors) run(embedCtx context.Context, r *Runner, cfg AIConfig, query, key string, entry *queryVectorEntry) {
-	vectors, err := r.EmbedTexts(embedCtx, cfg, []string{query})
-	var value []float64
-	if err == nil {
-		if len(vectors) == 0 {
-			err = errors.New("查询向量为空")
-		} else {
-			value = vectors[0]
-		}
-	}
+func (q *QueryVectors) run(embedCtx context.Context, embed func(context.Context) ([]float64, error), key string, entry *queryVectorEntry) {
+	value, err := embed(embedCtx)
 
 	q.mu.Lock()
 	defer q.mu.Unlock()

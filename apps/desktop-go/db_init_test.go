@@ -244,8 +244,8 @@ func TestDatabaseInitParity(t *testing.T) {
 	}
 }
 
-// projectToGoldenBaseline 去掉迁移 0040 引入的差异，使 Go 转储可与 TS 终版基准逐项比较：
-// user_version 与 schema_migrations 只保留基准条数；sync_tombstones 整表忽略；
+// projectToGoldenBaseline 去掉迁移 0040、0041 引入的差异，使 Go 转储可与 TS 终版基准逐项比较：
+// user_version 与 schema_migrations 只保留基准条数；sync_tombstones 与 knowledge_vector_parts 整表忽略；
 // knowledge_items / knowledge_fts 的建表 SQL 以基准为准，列与数据去掉 user_note、source_origin。
 func projectToGoldenBaseline(d schemaDump, baselineVersion int, want schemaDump) schemaDump {
 	d.UserVersion = int64(baselineVersion)
@@ -257,7 +257,7 @@ func projectToGoldenBaseline(d schemaDump, baselineVersion int, want schemaDump)
 	}
 	schema := make([][]any, 0, len(d.Schema))
 	for _, e := range d.Schema {
-		if fmt.Sprint(e[2]) == "sync_tombstones" {
+		if fmt.Sprint(e[2]) == "sync_tombstones" || fmt.Sprint(e[2]) == "knowledge_vector_parts" {
 			continue
 		}
 		if e[0] == "table" && (e[1] == "knowledge_items" || e[1] == "knowledge_fts") {
@@ -277,7 +277,7 @@ func projectToGoldenBaseline(d schemaDump, baselineVersion int, want schemaDump)
 		"knowledge_fts":   {"user_note": true},
 	}
 	for name, tbl := range d.Data {
-		if name == "sync_tombstones" {
+		if name == "sync_tombstones" || name == "knowledge_vector_parts" {
 			continue
 		}
 		if name == "schema_migrations" {
@@ -294,10 +294,10 @@ func projectToGoldenBaseline(d schemaDump, baselineVersion int, want schemaDump)
 			tbl.Rows = rows
 		}
 		if strings.HasPrefix(name, "sqlite_stat") {
-			// schema_migrations 多一行（0040）会让它的统计行不同：该表的统计行改用基准的。
+			// schema_migrations 增加记录会让它的统计行不同：该表的统计行改用基准的。
 			var rows [][]any
 			for _, r := range tbl.Rows {
-				if fmt.Sprint(r[0]) != "schema_migrations" {
+				if fmt.Sprint(r[0]) != "schema_migrations" && fmt.Sprint(r[0]) != "knowledge_vector_parts" {
 					rows = append(rows, r)
 				}
 			}

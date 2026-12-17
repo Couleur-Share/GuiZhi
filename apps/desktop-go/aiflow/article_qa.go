@@ -172,8 +172,15 @@ func (a *ArticleAsker) Ask(ctx context.Context, in AskArticleInput, patch func(A
 	}
 	temperature := 0.2
 	var streamed strings.Builder
+	prompt := articleAnswerPrompt + webInfo
+	for _, source := range sources {
+		if source.Position != nil {
+			prompt += clipCitationHint
+			break
+		}
+	}
 	answer, err := a.Runner.RunScenarioChat(ctx, ScenarioQA, []ChatMessage{
-		{Role: "system", Content: articleAnswerPrompt + webInfo},
+		{Role: "system", Content: prompt},
 		{Role: "user", Content: answerPayload(in, articleCtx, sources)},
 	}, ScenarioChatOptions{Temperature: &temperature, MaxTokens: 4096, OnDelta: func(chunk string) {
 		if ctx.Err() == nil {

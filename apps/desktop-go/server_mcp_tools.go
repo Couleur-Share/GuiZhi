@@ -83,11 +83,22 @@ type mcpCollection struct {
 	Count    int64
 }
 
-// visibleCollections 列出本 Token 可见的合集（按界面顺序），Count 为未删除条目数。
+func (m *remoteMCP) privacySQL(col string) string {
+	if !m.lib.headlessServer {
+		return ""
+	}
+	return " AND " + col + " IN (SELECT id FROM server_ai_sources WHERE mode!='local')"
+}
+
+// visibleCollections 仅统计同时满足 Token 范围和来源权限的条目。
 func (m *remoteMCP) visibleCollections(ctx context.Context, scope mcpScope) ([]mcpCollection, error) {
+	where := ""
+	if m.lib.headlessServer {
+		where = " WHERE NOT EXISTS (SELECT 1 FROM server_ai_rules WHERE kind='collection' AND id=c.id AND mode='local')"
+	}
 	rows, err := m.lib.rdb().Query(ctx, `SELECT c.id, c.name, (
-		SELECT COUNT(*) FROM knowledge_items i WHERE i.collection_id = c.id AND i.deleted_at IS NULL
-	) FROM collections c ORDER BY c.sort_order, c.created_at`)
+		SELECT COUNT(*) FROM knowledge_items i WHERE i.collection_id = c.id AND i.deleted_at IS NULL`+m.privacySQL("i.id")+`
+	) FROM collections c`+where+` ORDER BY c.sort_order, c.created_at`)
 	if err != nil {
 		return nil, err
 	}
@@ -166,13 +177,14 @@ func toolListTaxonomy(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord, _ 
 	}
 	var uncategorized any
 	if scope.visible(nil) {
-		rows, err := m.lib.rdb().Query(ctx, "SELECT COUNT(*) FROM knowledge_items WHERE collection_id IS NULL AND deleted_at IS NULL")
+		rows, err := m.lib.rdb().Query(ctx, "SELECT COUNT(*) FROM knowledge_items WHERE collection_id IS NULL AND deleted_at IS NULL"+m.privacySQL("id"))
 		if err != nil {
 			return mcpToolErr("读取未归合集计数失败：%v", err)
 		}
 		uncategorized = map[string]any{"itemCount": asInt(rows.Values[0][0])}
 	}
 	vis, visArgs := scope.sqlVisible("i.collection_id")
+	vis += m.privacySQL("i.id")
 	rows, err := m.lib.rdb().Query(ctx, `SELECT t.id, t.name, t.color_key, (
 		SELECT COUNT(*) FROM knowledge_item_tags kit JOIN knowledge_items i ON i.id = kit.item_id
 		WHERE kit.tag_id = t.id AND i.deleted_at IS NULL AND `+vis+`
@@ -183,7 +195,7 @@ func toolListTaxonomy(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord, _ 
 	tags := []map[string]any{}
 	for _, r := range rows.Values {
 		n := asInt(r[3])
-		if n == 0 && scope.Mode != "all" {
+		if n == 0 && (scope.Mode != "all" || m.lib.headlessServer) {
 			continue // 只存在于不可见条目上的标签，名字本身也不外露
 		}
 		tags = append(tags, map[string]any{"id": r[0], "name": r[1], "colorKey": r[2], "visibleItemCount": n})
@@ -194,6 +206,9 @@ func toolListTaxonomy(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord, _ 
 // ── search_knowledge ──
 
 type searchArgs struct {
+	TranscriptItemID  string   `json:"transcriptItemId"`
+	PassageOffset     int      `json:"passageOffset"`
+	Mode              string   `json:"mode"`
 	Query             string   `json:"query"`
 	Limit             *float64 `json:"limit"`
 	Platform          string   `json:"platform"`
@@ -212,6 +227,12 @@ func toolSearchKnowledge(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord,
 	var in searchArgs
 	if err := decodeToolArgs(raw, &in); err != nil {
 		return badArgs(err)
+	}
+	if !mcpContains([]string{"", "text", "hybrid", "transcript"}, in.Mode) {
+		return badArgs(fmt.Errorf("mode 必须为 text、hybrid 或 transcript"))
+	}
+	if in.PassageOffset < 0 || (in.PassageOffset != 0 && in.TranscriptItemID == "") || (in.TranscriptItemID != "" && in.Mode != "transcript") {
+		return badArgs(fmt.Errorf("片段翻页需要 transcript 模式、transcriptItemId 和非负 passageOffset"))
 	}
 	limit := 10
 	if in.Limit != nil {
@@ -278,14 +299,41 @@ func toolSearchKnowledge(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord,
 	if err := json.Unmarshal(data, &lq); err != nil {
 		return mcpToolErr("检索失败：%v", err)
 	}
-	res, err := m.lib.knowledgeList(ctx, lq)
-	if err != nil {
-		return mcpToolErr("检索失败：%v", err)
+	lq.excludeLocal = m.lib.headlessServer
+	if in.Mode == "transcript" {
+		if query == "" {
+			return badArgs(fmt.Errorf("检索转写稿需要提供 query"))
+		}
+		lq.transcriptOnly = true
+		if in.TranscriptItemID != "" {
+			lq.onlyIDs = []string{in.TranscriptItemID}
+			lq.passageOffset = in.PassageOffset
+		}
 	}
-	out, _ := res.(map[string]any)
-	entries, _ := out["entries"].([]map[string]any)
-	if query != "" {
-		entries = rerankEntriesByTier(entries)
+	var entries []map[string]any
+	var total int64
+	meta := map[string]any{}
+	if in.Mode == "hybrid" && query != "" && m.lib.aiWorker != nil {
+		result, err := m.lib.aiWorker.preview(ctx, lq, limit, rec)
+		if err != nil {
+			return mcpToolErr("检索失败，请核对 Token 授权后重试")
+		}
+		entries, total = result.Entries, int64(result.Total)
+		meta["mode"], meta["totalScope"] = result.Mode, "deduplicatedCandidates"
+		if result.Notice != "" {
+			meta["notice"] = result.Notice
+		}
+	} else {
+		res, err := m.lib.knowledgeList(ctx, lq)
+		if err != nil {
+			return mcpToolErr("检索失败：%v", err)
+		}
+		out := res.(map[string]any)
+		entries = out["entries"].([]map[string]any)
+		total = asInt(out["total"])
+		if query != "" {
+			entries = rerankEntriesByTier(entries)
+		}
 	}
 	if len(entries) > limit {
 		entries = entries[:limit]
@@ -301,11 +349,31 @@ func toolSearchKnowledge(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord,
 			view["collection"] = name
 		}
 		view["tags"], view["userNote"] = mcpTagNames(e["tags"]), mcpTruncate(note, remoteNoteSnippet)
+		if kind := str(e["matchKind"]); kind != "" {
+			view["matchKind"] = kind
+			if lq.transcriptOnly {
+				passages := e["passages"].([]map[string]any)
+				for _, passage := range passages {
+					passage["snippet"] = mcpCollapseSnippet(str(passage["snippet"]))
+				}
+				view["passageCount"], view["passages"] = e["passageCount"], passages
+			}
+			if e["startMs"] != nil {
+				view["startMs"], view["endMs"] = e["startMs"], e["endMs"]
+				if e["playbackUrl"] != nil {
+					view["playbackUrl"] = e["playbackUrl"]
+				}
+			}
+			if e["partNumber"] != nil {
+				view["partNumber"] = e["partNumber"]
+			}
+		}
 		view["snippet"], view["updatedAt"] = mcpCollapseSnippet(str(e["snippet"])), mcpFormatDate(asInt(e["updatedAt"]))
 		views = append(views, view)
 	}
-	return mcpToolJSON(map[string]any{"total": asInt(out["total"]), "returned": len(views), "entries": views,
-		"hint": "用 read_item 加条目 id 读取完整交接稿；sourceTier 为 T1 的条目是个人真知，应优先采信。"})
+	meta["total"], meta["returned"], meta["entries"] = total, len(views), views
+	meta["hint"] = "用 read_item 加条目 id 读取完整交接稿；sourceTier 为 T1 的条目是个人真知，应优先采信。"
+	return mcpToolJSON(meta)
 }
 
 // rerankEntriesByTier 对已按相关度排好的命中做信源温和加权（T1 略微上浮，见 aiflow.TierBoost）。
@@ -356,6 +424,13 @@ func toolReadItem(ctx context.Context, m *remoteMCP, rec *MCPTokenRecord, raw js
 	id := jsTrim(in.ID)
 	if id == "" {
 		return badArgs(fmt.Errorf("id: 必填"))
+	}
+	ok, err := m.lib.aiItemAllowed(ctx, id)
+	if err != nil {
+		return mcpToolErr("检查来源权限失败")
+	}
+	if !ok {
+		return mcpToolErr("%s", remoteItemNotFound)
 	}
 	got, err := m.lib.knowledgeGet(ctx, id)
 	if err != nil {

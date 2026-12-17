@@ -1,3 +1,6 @@
+import { reportOperationError } from "../../stores/operation-error.store";
+import { AskNoteChanges, type changedNoteSources } from "./AskNoteChanges";
+import { TimedQuote } from "./TimedQuote";
 import { EvidenceExcerpt } from "./EvidenceExcerpt";
 import { useMemo, useState } from "react";
 import {
@@ -30,15 +33,27 @@ function useOpenSource() {
   const selectItem = useKnowledgeStore((state) => state.selectItem);
   const setAppModule = useUIStore((state) => state.setAppModule);
 
-  return async (source: QaSourceRef) => {
+  return async (source: QaSourceRef, end = false) => {
     if (source.kind === "wiki") {
       setAppModule("wiki");
       const { useWikiStore } = await import("../../stores/wiki.store");
       await useWikiStore.getState().selectPage(source.refId);
       return;
     }
+    const position = source.evidence?.position;
+    if (position && useUIStore.getState().libraryViewMode === "list") {
+      useUIStore.getState().setFocusReadingMode(true);
+    }
     setAppModule("library");
-    await selectItem(source.refId);
+    const frame = end ? position?.endMs : position?.startMs;
+    const opened = await selectItem(source.refId, position ? {
+      text: position.matchText, textOffset: position.textOffset,
+      startMs: position.playbackUrl ? undefined : position.noteId && frame ? frame + 1 : frame, updatedAt: position.updatedAt,
+    } : undefined);
+    if (!opened) {
+      const error = useKnowledgeStore.getState().detailError;
+      if (error) reportOperationError("ask.openSource", source.title, error);
+    }
   };
 }
 
@@ -103,11 +118,13 @@ function SourceList({
   sources,
   labels,
   highlighted,
+  onLocate,
   onOpen,
 }: {
   sources: QaSourceRef[];
   labels: CitationLabels;
   highlighted: number | null;
+  onLocate: (source: QaSourceRef, end?: boolean) => void;
   onOpen: (source: QaSourceRef) => void;
 }) {
   const { t } = useTranslation();
@@ -160,6 +177,13 @@ function SourceList({
           </button>
         ))}
       </div>
+      {ordered.map((source) => {
+        const e = source.evidence;
+        return e?.position && !source.cleared && !e.cleared ? (
+          <TimedQuote key={source.ordinal} position={e.position} text={e.text.slice(0, e.quoteLength)}
+            label={labels.get(source.ordinal) ?? source.ordinal} onLocate={end => onLocate(source, end)} />
+        ) : null;
+      })}
     </div>
   );
 }
@@ -215,7 +239,9 @@ function MessageError({ message }: { message: AskMessage }) {
 function MessageActions({
   message,
   copyText,
+  canRetry,
 }: {
+  canRetry: boolean;
   message: AskMessage;
   copyText: string;
 }) {
@@ -246,7 +272,7 @@ function MessageActions({
           {copied ? t("ask.copied", "已复制") : t("ask.copyAnswer", "复制")}
         </button>
       ) : null}
-      <button
+      {canRetry && <button
         type="button"
         onClick={() => void retry(message.id)}
         disabled={isRunning}
@@ -254,7 +280,7 @@ function MessageActions({
       >
         <RotateCcwIcon className="h-3 w-3" aria-hidden="true" />
         {t("ask.retryTurn", "重新回答")}
-      </button>
+      </button>}
       <button
         type="button"
         onClick={() => removeMessage(message.id)}
@@ -271,7 +297,7 @@ function MessageActions({
  * 一轮问答。回答正文里的 `[n]` 是可点的锚点：点击滚到底部对应的来源并高亮，
  * 再点来源本身才跳去原文——中间这一步让「这句话依据哪份资料」看得见。
  */
-export function AskMessageCard({ message }: { message: AskMessage }) {
+export function AskMessageCard({ message, changes = [], notice, comparison }: { message: AskMessage; comparison?: React.ReactNode; notice?: React.ReactNode; changes?: ReturnType<typeof changedNoteSources> }) {
   const { t } = useTranslation();
   const openSource = useOpenSource();
   const [sourceChoice, setSourceChoice] = useState<{ list: 'sources' | 'evidenceSources'; index: number } | null>(null);
@@ -291,7 +317,12 @@ export function AskMessageCard({ message }: { message: AskMessage }) {
   );
 
   const focusCitation = (ordinal: number) => {
-    setSource(message.sources.find(s => s.ordinal === ordinal) ?? null);
+    const target = message.sources.find(s => s.ordinal === ordinal);
+    if (target?.evidence?.position && !target.cleared && !target.evidence.cleared) {
+      void openSource(target);
+      return;
+    }
+    setSource(target ?? null);
     setHighlighted(ordinal);
     window.setTimeout(() => setHighlighted(null), 2000);
   };
@@ -307,6 +338,10 @@ export function AskMessageCard({ message }: { message: AskMessage }) {
       </div>
 
       <div className="rounded-2xl rounded-bl-md border border-border/70 bg-background/60 px-4 py-3">
+        {message.reviewOf && <p className="mb-2 text-xs font-medium text-primary">{t("ask.noteReviewResult")}</p>}
+        {notice}
+        {comparison}
+        {changes.length > 0 && <AskNoteChanges message={message} changes={changes} />}
         <AgentSteps steps={message.steps} running={isRunning} />
         {message.warnings?.map(warning => <p key={warning} role="status" className="mb-2 text-xs text-muted-foreground">{warning}</p>)}
 
@@ -341,6 +376,7 @@ export function AskMessageCard({ message }: { message: AskMessage }) {
             sources={message.sources}
             labels={labels}
             highlighted={highlighted}
+            onLocate={(entry, end) => void openSource(entry, end)}
             onOpen={setSource}
           />
         ) : null}
@@ -370,6 +406,7 @@ export function AskMessageCard({ message }: { message: AskMessage }) {
             ) : null}
             <span className="min-w-0 flex-1" />
             <MessageActions
+              canRetry={!notice && !changes.length && !message.reviewOf && !message.recheckOf}
               message={message}
               copyText={renumberCitations(message.answer, new Set(ordinals), labels)}
             />

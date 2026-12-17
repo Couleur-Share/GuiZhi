@@ -193,6 +193,19 @@ func (m *remoteMCP) dispatch(ctx context.Context, rec *MCPTokenRecord, req mcpRP
 			if t.write && !rec.AllowWrite {
 				return reply(mcpTextResult("拒绝：当前 Token 没有写入权限（allowWrite=false），"+name+" 不可用。请在归知的 MCP 设置里为该 Token 开启写入。", true))
 			}
+			if m.lib.headlessServer && !t.write {
+				// 查询可能跨多个 SQL 调用。期间有来源或权限变化就不再交付旧结果。
+				before, err := m.lib.aiState(ctx)
+				if err != nil {
+					return reply(mcpToolErr("无法核实来源权限"))
+				}
+				result := t.run(ctx, m, rec, rawArgs)
+				after, err := m.lib.aiState(ctx)
+				if err != nil || after.revision != before.revision {
+					return reply(mcpToolErr("来源或权限已变化，请重试"))
+				}
+				return reply(result)
+			}
 			return reply(t.run(ctx, m, rec, rawArgs))
 		}
 		return fail(-32602, "Tool "+name+" not found")

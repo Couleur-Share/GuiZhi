@@ -104,6 +104,16 @@ export function extractUploadedPaths(body: unknown): string[] {
   throw new Error("上传响应缺少文件路径（paths）");
 }
 
+// Web 只传公开的服务商/模型引用。端点、协议及鉴权头最终由服务端校验和组装。
+function webAIArgs(channel: string, args: unknown[]): unknown[] {
+  if (channel !== "ai:httpRequest" && channel !== "ai:httpStream" && channel !== "media:testTranscription") return args;
+  const input = args[0] as { headers?: Record<string, string>; apiKey?: string };
+  const ref = channel === "media:testTranscription" ? input.apiKey :
+    Object.entries(input.headers ?? {}).find(([name]) => /^(authorization|x-api-key|x-goog-api-key)$/i.test(name))?.[1]?.replace(/^Bearer /i, "");
+  if (!ref?.startsWith("guizhi-ref:")) return args;
+  return [{ ...input, headers: undefined, apiKey: undefined, credentialRef: ref }];
+}
+
 export function createWebClient(deps: WebClientDeps) {
   const { fetch: doFetch, events } = deps;
 
@@ -122,14 +132,22 @@ export function createWebClient(deps: WebClientDeps) {
   }
 
   let sseClientId = "";
+  let aiRevision = "";
 
   const postArgs = (kind: "rpc" | "send", channel: string, args: unknown[]) => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (kind === "rpc" && sseClientId) headers["X-Guizhi-Client"] = sseClientId;
+    if (channel === "settings:set" && aiRevision) headers["X-Guizhi-AI-Revision"] = aiRevision;
     return request(`/api/${kind}/${encodeURIComponent(channel)}`, {
       method: "POST",
       headers,
-      body: JSON.stringify(args),
+      body: JSON.stringify(webAIArgs(channel, args)),
+    }).then((res) => {
+      if (channel === "settings:get" || channel === "settings:set") {
+        const revision = res.headers.get("X-Guizhi-AI-Revision");
+        if (revision !== null) aiRevision = revision;
+      }
+      return res;
     });
   };
 
@@ -181,13 +199,14 @@ export function createWebClient(deps: WebClientDeps) {
     es.addEventListener?.("ready", (event) => {
       try {
         const parsed = JSON.parse(event.data) as { clientId?: unknown };
-        if (typeof parsed.clientId === "string") sseClientId = parsed.clientId;
+        if (source === es && typeof parsed.clientId === "string") sseClientId = parsed.clientId;
       } catch {
         /* 忽略畸形 ready 帧 */
       }
     });
     es.onerror = () => {
       // EventSource 自带的重连对 401 / 反代断流不可控：统一关掉，自己退避重连
+      if (source !== es) return;
       sseClientId = "";
       es.close();
       if (source === es) source = null;

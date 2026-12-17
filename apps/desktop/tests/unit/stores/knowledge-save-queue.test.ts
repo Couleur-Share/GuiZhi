@@ -68,6 +68,26 @@ function selectItem(item: KnowledgeItem): void {
   useKnowledgeStore.setState({ selectedId: item.id, selectedItem: item });
 }
 
+describe("knowledge.store 转写片段定位", () => {
+  it("按原文偏移选择目标词，条目已修改时不沿用旧位置和时间码", async () => {
+    const prefix = "🎧 Echo 与 ECHO。\n";
+    const item = { ...makeItem("recording"), transcript: prefix + "echo", updatedAt: 42 };
+    const previous = window.api.knowledge;
+    window.api.knowledge = { ...previous, get: async () => item };
+    const match = { text: "echo", textOffset: prefix.length, updatedAt: 42, startMs: 5250 };
+    const { selectItem } = useKnowledgeStore.getState();
+    try {
+      await selectItem(item.id, match);
+      expect(useKnowledgeStore.getState().transcriptTarget).toMatchObject({ index: 2, startMs: 5250 });
+      await selectItem(item.id, { ...match, updatedAt: 41 });
+      expect(useKnowledgeStore.getState().transcriptTarget).toMatchObject({ index: 0, startMs: undefined });
+    } finally {
+      window.api.knowledge = previous;
+      await selectItem(null);
+    }
+  });
+});
+
 describe("knowledge.store 待保存队列", () => {
   beforeEach(() => {
     __resetPendingSaves();

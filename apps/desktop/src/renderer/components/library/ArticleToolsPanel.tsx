@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { KnowledgeItem } from "@guizhi/shared/types";
@@ -24,8 +24,11 @@ export function ArticleToolsPanel({
 }) {
   const { t } = useTranslation();
   const closeRef = useRef<HTMLButtonElement>(null);
+  // 首次展开才挂载播放器，避免从转写命中进入时在后台重复加载媒体。
+  const [mediaMounted, setMediaMounted] = useState(isOpen);
   useEffect(() => {
     if (!isOpen) return;
+    setMediaMounted(true);
     const previous = document.activeElement;
     closeRef.current?.focus({ preventScroll: true });
     return () => {
@@ -110,7 +113,7 @@ export function ArticleToolsPanel({
           </div>
         </section>
         <div className="empty:hidden">
-          <MediaPreview item={item} />
+          {mediaMounted && <MediaPreview item={item} />}
         </div>
         <section
           className="space-y-3 border-t border-border/60 pt-4"

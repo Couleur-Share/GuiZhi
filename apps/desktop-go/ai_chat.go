@@ -98,6 +98,10 @@ func (l *Library) chatHTTP() *http.Client {
 	}
 	l.aiChatHTTPOnce.Do(func() {
 		l.aiChatHTTPDefault = &http.Client{Transport: newProxiedTransport()}
+		if l.headlessServer {
+			l.aiChatHTTPDefault.CheckRedirect = rejectAIRedirect
+			l.aiChatHTTPDefault.Transport = aiGuardTransport{l, l.aiChatHTTPDefault.Transport}
+		}
 	})
 	return l.aiChatHTTPDefault
 }
@@ -216,7 +220,7 @@ func (l *Library) chatCompletion(ctx context.Context, cfg aiClientConfig, messag
 		// 端点不认识 enable_thinking 时摘掉重发一次；只认「报错文本里点名了这个参数」，
 		// 按状态码判会把限流、余额不足一并卷进来，白重发一次。
 		if _, has := body.get("enable_thinking"); has && strings.Contains(strings.ToLower(errText), "enable_thinking") {
-			fmt.Printf("[ai] 端点拒绝 enable_thinking，摘掉后重发一次：%s\n", utf16Head(errText, 200))
+			fmt.Println("[ai] 端点拒绝 enable_thinking，摘掉后重发一次")
 			body.del("enable_thinking")
 			resp.Body.Close()
 			resp, err = send()
@@ -229,7 +233,7 @@ func (l *Library) chatCompletion(ctx context.Context, cfg aiClientConfig, messag
 			}
 		}
 		if resp.StatusCode < 200 || resp.StatusCode > 299 {
-			return aiChatResult{}, errors.New(describeChatError(resp.StatusCode, errText))
+			return aiChatResult{}, errors.New(scrubServerKeys(describeChatError(resp.StatusCode, errText), []string{cfg.APIKey}))
 		}
 	}
 

@@ -31,12 +31,13 @@ const (
 
 // MCPTokenRecord 是一枚 MCP Token 的服务端记录（只含哈希，不含明文）。
 type MCPTokenRecord struct {
-	ID         string
-	Name       string
-	TokenHash  string
-	Scope      mcpScope
-	AllowWrite bool
-	CreatedAt  int64
+	ID              string
+	Name            string
+	TokenHash       string
+	Scope           mcpScope
+	AllowWrite      bool
+	AllowCloudQuery bool
+	CreatedAt       int64
 }
 
 // clone 深拷贝记录：Scope 里的切片不能与存储或其他请求共享。
@@ -51,7 +52,7 @@ func (r *MCPTokenRecord) publicMap() map[string]any {
 	return map[string]any{
 		"id": r.ID, "name": r.Name, "mode": r.Scope.Mode,
 		"allowedCollectionIds": append([]string{}, r.Scope.AllowedCollections...),
-		"allowUncategorized":   r.Scope.AllowUncategorized, "allowWrite": r.AllowWrite, "createdAt": r.CreatedAt,
+		"allowUncategorized":   r.Scope.AllowUncategorized, "allowWrite": r.AllowWrite, "allowCloudQuery": r.AllowCloudQuery, "createdAt": r.CreatedAt,
 	}
 }
 
@@ -63,6 +64,7 @@ type mcpTokenDisk struct {
 	AllowedCollectionIDs []string `json:"allowedCollectionIds"`
 	AllowUncategorized   bool     `json:"allowUncategorized"`
 	AllowWrite           bool     `json:"allowWrite"`
+	AllowCloudQuery      bool     `json:"allowCloudQuery,omitempty"`
 	CreatedAt            int64    `json:"createdAt"`
 }
 
@@ -123,7 +125,7 @@ func (s *mcpTokenStore) load() ([]*MCPTokenRecord, error) {
 			scope.Mode = "selected"
 			scope.AllowedCollections = uniqueStrings(append([]string{}, d.AllowedCollectionIDs...))
 		}
-		out = append(out, &MCPTokenRecord{ID: d.ID, Name: d.Name, TokenHash: d.TokenHash, Scope: scope, AllowWrite: d.AllowWrite, CreatedAt: d.CreatedAt})
+		out = append(out, &MCPTokenRecord{ID: d.ID, Name: d.Name, TokenHash: d.TokenHash, Scope: scope, AllowWrite: d.AllowWrite, AllowCloudQuery: d.AllowCloudQuery, CreatedAt: d.CreatedAt})
 	}
 	return out, nil
 }
@@ -134,7 +136,7 @@ func (s *mcpTokenStore) save(recs []*MCPTokenRecord) error {
 	for _, r := range recs {
 		f.Tokens = append(f.Tokens, mcpTokenDisk{ID: r.ID, Name: r.Name, TokenHash: r.TokenHash, Mode: r.Scope.Mode,
 			AllowedCollectionIDs: append([]string{}, r.Scope.AllowedCollections...), AllowUncategorized: r.Scope.AllowUncategorized,
-			AllowWrite: r.AllowWrite, CreatedAt: r.CreatedAt})
+			AllowWrite: r.AllowWrite, AllowCloudQuery: r.AllowCloudQuery, CreatedAt: r.CreatedAt})
 	}
 	data, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
@@ -228,7 +230,7 @@ func (s *mcpTokenStore) Revoke(id string) (bool, error) {
 }
 
 // Update 修改 Token 的可见范围与写权限（nil 表示保持不变）；不存在返回 (nil, nil)。
-func (s *mcpTokenStore) Update(id string, scope *mcpScope, allowWrite *bool) (*MCPTokenRecord, error) {
+func (s *mcpTokenStore) Update(id string, scope *mcpScope, allowWrite, allowCloudQuery *bool) (*MCPTokenRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	recs, err := s.load()
@@ -241,6 +243,9 @@ func (s *mcpTokenStore) Update(id string, scope *mcpScope, allowWrite *bool) (*M
 		}
 		if scope != nil {
 			r.Scope = *scope
+		}
+		if allowCloudQuery != nil {
+			r.AllowCloudQuery = *allowCloudQuery
 		}
 		if allowWrite != nil {
 			r.AllowWrite = *allowWrite
@@ -315,6 +320,7 @@ type mcpTokenArgs struct {
 	AllowedCollectionIDs []string `json:"allowedCollectionIds"`
 	AllowUncategorized   *bool    `json:"allowUncategorized"`
 	AllowWrite           *bool    `json:"allowWrite"`
+	AllowCloudQuery      *bool    `json:"allowCloudQuery"`
 }
 
 func mcpTokenFail(err error) (any, error) {
@@ -389,7 +395,7 @@ func (l *Library) registerMcpTokens(b *Bridge) {
 			}
 			scope = &s
 		}
-		rec, err := store().Update(in.ID, scope, in.AllowWrite)
+		rec, err := store().Update(in.ID, scope, in.AllowWrite, in.AllowCloudQuery)
 		if err != nil {
 			return mcpTokenFail(err)
 		}

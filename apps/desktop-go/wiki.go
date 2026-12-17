@@ -16,6 +16,15 @@ import (
 	sqlite "guizhi-mygo-shell/internal/sqldb"
 )
 
+const wikiSearchSQL = `SELECT p.id, p.title, p.kind, p.summary
+       FROM (
+         SELECT page_id, bm25(wiki_fts, 0.0, 10.0, 3.0, 1.0) AS rank
+         FROM wiki_fts WHERE wiki_fts MATCH ?
+       ) f
+       JOIN wiki_pages p ON p.id = f.page_id
+       ORDER BY f.rank ASC
+       LIMIT ?`
+
 const (
 	wikiRevisionKeep   = 10
 	wikiCompilerVer    = "fulltext-v2"
@@ -197,7 +206,7 @@ func (l *Library) publishWikiPages(ctx context.Context, titles []string, model s
 		if len(drafts) > 0 {
 			parts := make([]string, len(drafts))
 			for i, d := range drafts {
-				parts[i] = jsToString(jsGet(d, "body")) + "\n\n> 来源：《" + sourceTitles[i] + "》"
+				parts[i] = jsToString(jsGet(d, "body")) + "\n\n> 来源：《" + sourceTitles[i] + "》" + wikiNoteFooter(str(cRows.Values[i][1]))
 			}
 			dBody = strings.Join(parts, "\n\n---\n\n")
 		} else {
@@ -377,6 +386,13 @@ func (l *Library) wikiGetPage(ctx context.Context, id any) (any, error) {
 		o.set("title", title)
 		sources = append(sources, o)
 	}
+	if l.headlessServer && strings.Contains(str(col["body"]), "#frame-note=") {
+		targets, err := l.wikiNoteTargets(ctx, str(col["normalized_title"]))
+		if err != nil {
+			return nil, err
+		}
+		page["frameNoteTargets"] = targets
+	}
 	srcJSON, _ := jsStringify(sources)
 	return map[string]any{"page": page, "backlinks": backlinks, "sources": json.RawMessage(srcJSON)}, nil
 }
@@ -409,6 +425,27 @@ func (l *Library) wikiUpdatePage(ctx context.Context, input any) (bool, error) {
 
 	l.writeMu.Lock()
 	defer l.writeMu.Unlock()
+	// 复核与普通编辑共用修订历史，在同一个写锁内核对页面及两份来源。
+	if review := jsOptGet(input, "review"); !isNullish(review) {
+		sources, _ := jsOptGet(review, "sources").(jsArr)
+		if len(sources) != 2 || str(jsOptGet(review, "pageId")) != pageID || release {
+			return false, nil
+		}
+		args := []any{pageID, jsToNumber(jsOptGet(review, "updatedAt")), body}
+		for _, source := range sources {
+			args = append(args, str(jsOptGet(source, "id")), jsToNumber(jsOptGet(source, "updatedAt")))
+		}
+		rows, err := l.db.Query(ctx, `SELECT count(DISTINCT i.id) FROM wiki_pages p
+ JOIN wiki_page_sources s ON s.page_id=p.id JOIN knowledge_items i ON i.id=s.item_id
+ WHERE p.id=? AND p.updated_at=? AND instr(?,p.body || char(10,10))=1 AND i.deleted_at IS NULL
+ AND ((i.id=? AND i.updated_at=?) OR (i.id=? AND i.updated_at=?))`, args...)
+		if err != nil {
+			return false, err
+		}
+		if asInt(rows.Values[0][0]) != 2 {
+			return false, nil
+		}
+	}
 	ex, err := l.db.Query(ctx, "SELECT title, summary FROM wiki_pages WHERE id = ?", pageID)
 	if err != nil {
 		return false, err
@@ -513,14 +550,7 @@ func (l *Library) registerWiki(b *Bridge) {
 			return []any{}, nil
 		}
 		bound, _ := wikiBind(math.Max(1, limit))
-		rows, err := l.db.Query(ctx, `SELECT p.id, p.title, p.kind, p.summary
-       FROM (
-         SELECT page_id, bm25(wiki_fts, 0.0, 10.0, 3.0, 1.0) AS rank
-         FROM wiki_fts WHERE wiki_fts MATCH ?
-       ) f
-       JOIN wiki_pages p ON p.id = f.page_id
-       ORDER BY f.rank ASC
-       LIMIT ?`, match, bound)
+		rows, err := l.db.Query(ctx, wikiSearchSQL, match, bound)
 		if err != nil {
 			return nil, err
 		}

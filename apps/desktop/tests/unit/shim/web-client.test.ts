@@ -66,6 +66,39 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
+describe("Web 模型传输", () => {
+  it.each(["Authorization", "x-api-key", "x-goog-api-key"])("将 %s 变为公开引用", async (name) => {
+    const h = setup();
+    h.fetchMock.mockResolvedValue(json({ ok: true }));
+    const credentialRef = "guizhi-ref:m:m1";
+    await h.client.ipcRenderer.invoke("ai:httpRequest", {
+      url: "/v1/models", headers: { [name]: (name === "Authorization" ? "Bearer " : "") + credentialRef },
+    });
+    expect(JSON.parse(h.fetchMock.mock.calls[0][1].body)).toEqual([{ url: "/v1/models", credentialRef }]);
+  });
+
+  it("保存时携带最近成功读取或写入的配置版本", async () => {
+    const h = setup();
+    for (const version of ["0", "1", "2"]) {
+      h.fetchMock.mockResolvedValueOnce(new Response("true", {
+        headers: { "X-Guizhi-AI-Revision": version },
+      }));
+    }
+    await h.client.ipcRenderer.invoke("settings:get");
+    await h.client.ipcRenderer.invoke("settings:set", { aiProviders: [] });
+    await h.client.ipcRenderer.invoke("settings:set", { aiProviders: [] });
+    expect(h.fetchMock.mock.calls[1][1].headers["X-Guizhi-AI-Revision"]).toBe("0");
+    expect(h.fetchMock.mock.calls[2][1].headers["X-Guizhi-AI-Revision"]).toBe("1");
+  });
+
+  it("转写测试只传端点引用", async () => {
+    const h = setup();
+    h.fetchMock.mockResolvedValue(json({ success: true }));
+    await h.client.ipcRenderer.invoke("media:testTranscription", { apiKey: "guizhi-ref:m:m1", model: "audio" });
+    expect(JSON.parse(h.fetchMock.mock.calls[0][1].body)).toEqual([{ model: "audio", credentialRef: "guizhi-ref:m:m1" }]);
+  });
+});
+
 describe("ipcRenderer.invoke → POST /api/rpc/{channel}", () => {
   it("频道名编码进路径，args 作为 JSON 数组，携带 Cookie，返回解析后的结果", async () => {
     const h = setup();

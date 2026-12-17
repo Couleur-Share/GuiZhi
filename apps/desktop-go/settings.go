@@ -56,7 +56,7 @@ func defaultSettings() map[string]any {
 	}
 }
 
-func (l *Library) settingsGet(ctx context.Context) (any, error) {
+func (l *Library) baseSettings(ctx context.Context) (map[string]any, error) {
 	settings := defaultSettings()
 	rows, err := l.db.Query(ctx, "SELECT key, value FROM settings")
 	if err != nil {
@@ -78,6 +78,14 @@ func (l *Library) settingsGet(ctx context.Context) (any, error) {
 		} else {
 			settings[key] = parsed
 		}
+	}
+	return settings, nil
+}
+
+func (l *Library) settingsGet(ctx context.Context) (any, error) {
+	settings, err := l.baseSettings(ctx)
+	if err != nil {
+		return nil, err
 	}
 	l.mergeSharedAIConfig(settings)
 	return settings, nil
@@ -191,13 +199,16 @@ func (l *Library) settingsSet(ctx context.Context, raw json.RawMessage) (any, er
 	if err != nil {
 		return nil, err
 	}
+	var aiPayload *omap
 	for _, e := range entries {
 		if aiSettingsKeys[e.key] {
 			payload, err := parseOrdered(trimmed)
 			if err != nil {
 				return nil, err
 			}
-			if err := l.persistSharedAIConfig(payload.(*omap)); err != nil {
+			if l.headlessServer {
+				aiPayload = payload.(*omap)
+			} else if err := l.persistSharedAIConfig(payload.(*omap)); err != nil {
 				return nil, err
 			}
 			break
@@ -205,6 +216,7 @@ func (l *Library) settingsSet(ctx context.Context, raw json.RawMessage) (any, er
 	}
 
 	type write struct{ key, value string }
+	var serverProxy any
 	var writes []write
 	var rejected []string
 	for _, e := range entries {
@@ -216,6 +228,12 @@ func (l *Library) settingsSet(ctx context.Context, raw json.RawMessage) (any, er
 			continue
 		}
 		value := e.value
+		if l.headlessServer && e.key == "networkProxy" {
+			value, serverProxy, err = l.prepareServerProxy(value, activeNetProxy.Settings())
+			if err != nil {
+				return nil, err
+			}
+		}
 		if e.key == "flareSolverr" {
 			var parsed any
 			_ = json.Unmarshal(e.value, &parsed)
@@ -232,7 +250,12 @@ func (l *Library) settingsSet(ctx context.Context, raw json.RawMessage) (any, er
 		writes = append(writes, write{e.key, compact.String()})
 	}
 	if len(rejected) > 0 {
-		log.Printf("[settings] 拒绝写入非白名单键: %s", strings.Join(rejected, ", "))
+		log.Printf("[settings] 拒绝写入非白名单键: %s", redactError(strings.Join(rejected, ", ")))
+	}
+	if aiPayload != nil {
+		if err := l.persistSharedAIConfig(aiPayload); err != nil {
+			return nil, err
+		}
 	}
 	if len(writes) == 0 {
 		return true, nil
@@ -249,6 +272,10 @@ func (l *Library) settingsSet(ctx context.Context, raw json.RawMessage) (any, er
 	}
 	for _, w := range writes {
 		if w.key == "networkProxy" {
+			if l.headlessServer {
+				activeNetProxy.Apply(serverProxy)
+				continue
+			}
 			var v any
 			_ = json.Unmarshal([]byte(w.value), &v)
 			activeNetProxy.Apply(v) // 对应 applyNetworkProxySettings

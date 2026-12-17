@@ -1,4 +1,5 @@
 import { Button } from "../ui/Button";
+import { TranscriptResults } from "./TranscriptResults";
 import { LibraryBatchResults } from "./LibraryWorkflow";
 import { useLibraryWorkflowStore } from "../../stores/library-workflow.store";
 import { useCallback, useEffect, useState } from "react";
@@ -34,6 +35,7 @@ export function ItemTableView() {
   const loadError = useKnowledgeStore((state) => state.loadError);
   const fetchList = useKnowledgeStore((state) => state.fetchList);
   const scope = useKnowledgeStore((state) => state.scope);
+  const searching = useKnowledgeStore((state) => Boolean(state.searchQuery.trim()));
   const staleUnreviewed = useKnowledgeStore((state) => state.staleUnreviewed);
   const selectedId = useKnowledgeStore((state) => state.selectedId);
   const selectionIds = useKnowledgeStore((state) => state.selectionIds);
@@ -163,6 +165,7 @@ export function ItemTableView() {
       )}
 
       <LibraryBatchResults />
+      <TranscriptResults onOpen={() => setDetailOpen(true)} />
       <div
         data-testid="item-table"
         className="min-h-0 flex-1 overflow-auto px-4 py-3"
@@ -190,7 +193,7 @@ export function ItemTableView() {
           </div>
         ) : entries.length === 0 ? (
           <div className="app-wallpaper-surface flex h-40 items-center justify-center rounded-xl border border-border px-6 text-center text-sm text-muted-foreground">
-            {scope === "trash"
+            {searching ? t("library.noTextMatches") : scope === "trash"
               ? t("library.trashEmpty", "回收站是空的")
               : staleUnreviewed
                 ? t("library.staleUnreviewedEmpty", "没有待消化的剪藏，外部采集的内容都已批注或归类")

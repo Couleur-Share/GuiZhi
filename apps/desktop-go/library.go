@@ -30,15 +30,17 @@ type Library struct {
 	aiConfigMu sync.Mutex
 	// localASRURL 是服务端独立转写 Sidecar 的基址（GUIZHI_LOCAL_ASR_URL 归一化后，如 http://guizhi-asr:8620/v1）；桌面端恒为空。
 	localASRURL string
-	sem           semanticState
-	paths         Paths
-	images        imageState
-	openDialog    openDialogFn // 选择图片的对话框；测试里替换
-	relaunch      func()       // 重启应用；测试里替换
-	jobs          *BackgroundJobRuntime
-	imports       *importQueue
-	crawl         *crawlService // 文档批次调度（crawl_service.go）
-	toolsHTTP     *http.Client  // 托管工具下载/版本查询用的 HTTP 客户端；空则按网络代理设置新建（测试注入）
+	cloudSlot   chan struct{} // 新增计费任务串行执行，避免多个调度器重复放大。
+	sem         semanticState
+	paths       Paths
+	images      imageState
+	openDialog  openDialogFn // 选择图片的对话框；测试里替换
+	relaunch    func()       // 重启应用；测试里替换
+	jobs        *BackgroundJobRuntime
+	aiWorker    *serverAIWorker
+	imports     *importQueue
+	crawl       *crawlService // 文档批次调度（crawl_service.go）
+	toolsHTTP   *http.Client  // 托管工具下载/版本查询用的 HTTP 客户端；空则按网络代理设置新建（测试注入）
 	// 导入管线的可替换环节：url 类抽取（采集一族接入点）、抽取产物的清理、热门评论采集、文件选择、测试用整体替换
 	extractURL        func(ctx context.Context, task map[string]any, onStage func(string)) (*extractedContent, error)
 	disposeExtracted  func(*extractedContent)

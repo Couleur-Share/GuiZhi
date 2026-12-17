@@ -17,6 +17,7 @@ const (
 
 // WikiCatalogEntry 对应 WikiCatalogEntry：目录条目（链接解析与编译提示用的轻量投影）。
 type WikiCatalogEntry struct {
+	NoteScoped      bool         `json:"noteScoped,omitempty"`
 	ID              string       `json:"id"`
 	Title           string       `json:"title"`
 	NormalizedTitle string       `json:"normalizedTitle"`

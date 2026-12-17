@@ -133,6 +133,9 @@ export interface SettingsState {
   scenarioModelDefaults: ScenarioModelDefaults;
   modelRouteDefaults: ModelRouteDefaults;
   networkProxy: NetworkProxySettings;
+  hasProxyPassword?: boolean;
+  webSettingsReady?: boolean;
+  loadError?: string;
   flareSolverr: import("@guizhi/shared/utils/flaresolverr").FlareSolverrSettings;
   setThemeMode: (mode: ThemeMode) => void;
   setThemeColor: (colorId: string) => void;

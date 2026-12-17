@@ -1,4 +1,6 @@
-import type { ArticleSource, ArticleTarget } from "@guizhi/shared/types/article-ask";
+import { transcriptMatchIndex, useKnowledgeStore } from "../../stores/knowledge.store";
+import type { TimedArticleSource } from "./TimedQuote";
+import type { ArticleTarget } from "@guizhi/shared/types/article-ask";
 import { normalizeArticleText } from "@guizhi/shared/utils/article-context";
 
 export function readerTarget(root: HTMLElement, itemId: string): ArticleTarget {
@@ -12,11 +14,27 @@ export function matchArticleFrame(root: HTMLElement, event: MessageEvent): HTMLI
   if (event.origin !== "null" || !event.data?.id) return undefined;
   return [...root.querySelectorAll<HTMLIFrameElement>("iframe[data-article-instance]")].find(frame => frame.getClientRects().length && frame.contentWindow === event.source && frame.dataset.articleInstance === event.data.id);
 }
-export async function locateArticleSource(root: HTMLElement, source: ArticleSource): Promise<boolean> {
+export async function locateArticleSource(root: HTMLElement, source: TimedArticleSource): Promise<boolean> {
   if (!source.target) return false;
   if (source.fingerprint) {
     const result = await window.api.articleAsk.context({ target: { ...source.target, selection: undefined }, question: "" });
     if (!result.success || result.context?.fingerprint !== source.fingerprint) return false;
+  }
+  if (source.position && source.target.view === "transcript") {
+    const item = useKnowledgeStore.getState().selectedItem;
+    const { updatedAt, matchText, textOffset, startMs, playbackUrl } = source.position;
+    if (item?.id !== source.target.itemId || item.updatedAt !== updatedAt) return false;
+    if (source.position.screen) {
+      if (item.itemType !== "video") return false;
+      useKnowledgeStore.setState({ transcriptTarget: { id: item.id, text: "", index: 0, startMs } });
+      return true;
+    }
+    if (!item.transcript?.startsWith(matchText, textOffset)) return false;
+    useKnowledgeStore.setState({ transcriptTarget: {
+      id: item.id, text: matchText, index: transcriptMatchIndex(item.transcript, matchText, textOffset),
+      startMs: playbackUrl ? undefined : startMs,
+    } });
+    return true;
   }
   window.dispatchEvent(new CustomEvent("article-ask-navigate", { detail: source.target }));
   const text = normalizeArticleText(source.target.selection || source.text).slice(0, 180);

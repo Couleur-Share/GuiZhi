@@ -39,8 +39,9 @@ const (
 )
 
 type principal struct {
-	Kind     principalKind
-	DeviceID string
+	Kind        principalKind
+	DeviceID    string
+	sessionHash [32]byte
 }
 
 func (p principal) isAdmin() bool { return p.Kind == principalSession || p.Kind == principalAdmin }

@@ -12,6 +12,38 @@ beforeEach(() => {
     knowledge: { get: vi.fn().mockResolvedValue({ title: "文章", deletedAt: null }) }, log: { appError: vi.fn() },
   } });
 });
+it("Web 重答在末尾追加，不覆盖原记录，也不把之后的对话带进请求", async () => {
+  vi.stubGlobal("__GUIZHI_WEB__", true);
+  try {
+    await useArticleAskStore.getState().open(target);
+    const messages = ["前文", "原问题", "之后的问题"].map(id => ({
+      id, question: id, answer: id + "的回答", status: "done" as const,
+      sources: [], warnings: [], webEnabled: false, webStatus: "off" as const,
+    }));
+    useArticleAskStore.setState({ messages, webEnabled: false });
+    engine.mockImplementation(input => input.patch({ answer: "新回答", status: "done" }));
+    expect(await useArticleAskStore.getState().retry("原问题")).toBe(true);
+    expect(engine.mock.calls[0][0].history).toEqual(messages.slice(0, 1));
+    expect(useArticleAskStore.getState().messages.map(m => m.answer)).toEqual([...messages.map(m => m.answer), "新回答"]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("本文复核只追加当前文章的回答，不继承联网或历史，不改变下次提问的开关", async () => {
+  await useArticleAskStore.getState().open(target);
+  const old = { id: "m", question: "音量", answer: "65%", status: "done" as const,
+    sources: [], warnings: [], webEnabled: true, webStatus: "ready" as const };
+  useArticleAskStore.setState({ messages: [old], webEnabled: true });
+  engine.mockImplementation(input => input.patch({ answer: "75%", status: "done" }));
+  await useArticleAskStore.getState().ask(old.question, target, undefined, false, { recheckOf: old.id });
+  expect(engine.mock.calls[0][0]).toMatchObject({ history: [], includeScreen: false, webEnabled: false, context: undefined });
+  expect(useArticleAskStore.getState().webEnabled).toBe(true);
+  expect(useArticleAskStore.getState().messages.map(m => m.answer)).toEqual(["65%", "75%"]);
+  const saved = vi.mocked(window.api.askSession.save).mock.calls.at(-1)![0];
+  expect(JSON.parse(saved.messagesJson)[1].recheckOf).toBe(old.id);
+});
+
 it("切换文章后迟到的回答不能覆盖新会话", async () => {
   let resolve: () => void, oldPatch: (p: any) => void;
   engine.mockImplementation(input => { oldPatch = input.patch; return new Promise<void>(r => { resolve = r; }); });

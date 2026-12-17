@@ -1,3 +1,5 @@
+import { isWebRuntime } from "../../runtime";
+import { isStoredKey } from "../../stores/settings/web-credentials";
 import { ReadingSearchSettings } from "../themed-reading/ReadingSearchSettings";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 
@@ -22,6 +24,7 @@ import {
 } from "../../services/ai-connection-test";
 import {
   useSettingsStore,
+  waitForAISettingsSave,
   type AIModelConfig,
   type AIModelRoute,
 } from "../../stores/settings.store";
@@ -548,7 +551,7 @@ export function AISettingsPrototype() {
     notifyModelTestOutcome(outcome, modelName, modelForm.apiUrl);
   };
 
-  const handleSaveModel = () => {
+  const handleSaveModel = async () => {
     if (
       !modelForm.provider.trim() ||
       !modelForm.apiKey.trim() ||
@@ -576,17 +579,17 @@ export function AISettingsPrototype() {
 
     if (editingModelId) {
       settings.updateAiModel(editingModelId, payload);
-      showToast(t("settings.modelUpdated"), "success");
     } else {
       settings.addAiModel(payload);
-      showToast(t("settings.modelAdded"), "success");
     }
-
+    const saved = await waitForAISettingsSave();
     setSavingModel(false);
+    if (!saved) return;
+    showToast(t(editingModelId ? "settings.modelUpdated" : "settings.modelAdded"), "success");
     closeModelForm();
   };
 
-  const handleBatchAddModels = (selectedIds: string[]) => {
+  const handleBatchAddModels = async (selectedIds: string[]) => {
     if (
       !modelForm.provider.trim() ||
       !modelForm.apiKey.trim() ||
@@ -617,7 +620,9 @@ export function AISettingsPrototype() {
         },
       });
     }
+    const saved = await waitForAISettingsSave();
     setSavingModel(false);
+    if (!saved) return;
     showToast(t("settings.modelAdded") + ` (${selectedIds.length})`, "success");
     closeModelForm();
     closeModelFetch();
@@ -787,7 +792,9 @@ export function AISettingsPrototype() {
 
     // 只把端点字段落到旗下模型上。整份 spread 会把供应商的 name 一路灌进
     // model.name，模型路由的下拉里每一项都变成供应商名，一个模型都分不出来。
-    for (const model of targetGroup.models) {
+    // Web 的供应商 action 已在一次保存中同步旗下模型，避免重复提交新密钥。
+    const independentModels = isWebRuntime() && targetGroup.providerConfigId ? [] : targetGroup.models;
+    for (const model of independentModels) {
       settings.updateAiModel(model.id, {
         providerId: targetGroup.providerConfigId,
         provider: providerConfig.provider,
@@ -836,7 +843,7 @@ export function AISettingsPrototype() {
     );
   };
 
-  const handleSaveEndpoint = () => {
+  const handleSaveEndpoint = async () => {
     if (!endpointDraft) {
       return;
     }
@@ -858,17 +865,20 @@ export function AISettingsPrototype() {
     );
     if (!targetGroup) {
       settings.addAiProvider(providerConfig);
+      if (!(await waitForAISettingsSave())) return;
       closeEndpointForm();
       showToast(t("settings.aiWorkbenchProviderAdded"), "success");
       return;
     }
 
+    if (!providerConfig.apiKey && isStoredKey(targetGroup.apiKey)) providerConfig.apiKey = targetGroup.apiKey;
     updateEndpointConfig(targetGroup, providerConfig);
+    if (!(await waitForAISettingsSave())) return;
     closeEndpointForm();
     showToast(t("settings.aiWorkbenchEndpointUpdated"), "success");
   };
 
-  const handleUpdateEndpointCredentials = (
+  const handleUpdateEndpointCredentials = async (
     group: EndpointGroup,
     credentials: { apiKey: string; apiUrl: string },
   ) => {
@@ -880,7 +890,9 @@ export function AISettingsPrototype() {
       apiUrl: normalizeApiUrlInput(credentials.apiUrl),
       lastVerifiedAt: undefined,
     });
+    if (!(await waitForAISettingsSave())) return false;
     showToast(t("settings.aiWorkbenchEndpointUpdated"), "success");
+    return true;
   };
 
   const handleTestDefaultModel = async () => {

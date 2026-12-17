@@ -37,6 +37,7 @@ const (
 const semanticCacheIdleTTL = 5 * time.Minute
 
 type semanticCache struct {
+	revision    int64
 	dims        int
 	vectors     []float32
 	itemIDs     []string
@@ -350,9 +351,16 @@ func (l *Library) semanticApply(ctx context.Context, input any) (bool, error) {
 		}
 		parsed = append(parsed, chunk{text, f32})
 	}
+	l.writeMu.Lock()
+	defer l.writeMu.Unlock()
+	if l.headlessServer {
+		if err := l.verifyAIContext(ctx); err != nil {
+			return false, err
+		}
+	}
 	rows, err := l.db.Query(ctx, "SELECT title,content,transcript FROM knowledge_items WHERE id=? AND deleted_at IS NULL", itemID)
 	if err != nil || len(rows.Values) == 0 {
-		return false, nil
+		return false, err
 	}
 	r := rows.Values[0]
 	title, _ := r[0].(string)
@@ -360,7 +368,6 @@ func (l *Library) semanticApply(ctx context.Context, input any) (bool, error) {
 	if computeContentHash(buildSemanticSourceText(title, content, nullableString(r[2]))) != hash {
 		return false, nil
 	}
-	l.writeMu.Lock()
 	stmts := []sqlite.Statement{{SQL: "DELETE FROM knowledge_embeddings WHERE item_id = ?", Args: []any{itemID}}}
 	now := nowMs()
 	for i, c := range parsed {
@@ -372,10 +379,8 @@ func (l *Library) semanticApply(ctx context.Context, input any) (bool, error) {
 		})
 	}
 	_, err = l.db.Transaction(ctx, stmts)
-	l.writeMu.Unlock()
 	if err != nil {
-		// 条目在嵌入期间被彻底删除等（外键失败）：跳过
-		return false, nil
+		return false, err
 	}
 	l.sem.invalidate(model, false)
 	return true, nil
@@ -443,6 +448,18 @@ func utf16Prefix(s string, n int) string {
 func (l *Library) semanticSearch(ctx context.Context, model string, query []float32, limit float64) (any, error) {
 	started := time.Now()
 	cache := l.sem.getCache(model)
+	var revision int64
+	if l.headlessServer {
+		state, err := l.aiState(ctx)
+		if err != nil {
+			return nil, err
+		}
+		revision = state.revision
+		if cache != nil && cache.revision != revision {
+			l.sem.invalidate("", true)
+			cache = nil
+		}
+	}
 	hit := cache != nil
 	if cache == nil {
 		built, err := l.loadSemanticCache(ctx, model)
@@ -450,6 +467,7 @@ func (l *Library) semanticSearch(ctx context.Context, model string, query []floa
 			return nil, err
 		}
 		cache = built
+		cache.revision = revision
 		l.sem.putCache(model, cache)
 	}
 	scanned := len(cache.itemIDs)

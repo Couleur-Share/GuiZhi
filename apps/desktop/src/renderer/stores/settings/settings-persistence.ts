@@ -1,3 +1,4 @@
+import { isWebRuntime } from "../../runtime";
 import type { Settings } from "@guizhi/shared/types";
 import { normalizeNetworkProxySettings } from "@guizhi/shared/utils/network-proxy";
 import { normalizeFlareSolverrSettings } from "@guizhi/shared/utils/flaresolverr";
@@ -39,7 +40,10 @@ const knownSettingsKeys = new Set(Object.keys(createDefaultSettingsValues()));
 
 function pickKnownSettings<T extends object>(state: T): T {
   const result: Record<string, unknown> = {};
+  const web = isWebRuntime();
   for (const [key, value] of Object.entries(state)) {
+    // Web 的模型、端点和代理归服务端所有，旧缓存不得回填或随备份导出。
+    if (web && ["aiProviders", "aiModels", "aiApiKey", "aiApiUrl", "networkProxy"].includes(key)) continue;
     // 保留 actions（函数）：它们不参与序列化，但 merge 后的对象仍需可用
     if (knownSettingsKeys.has(key) || typeof value === "function") {
       result[key] = value;
@@ -113,6 +117,15 @@ export function mergeSettingsState(
   return normalizeMergedState(next);
 }
 
+// 只保留“清理过”这一事实，供 Web 首次启动提示。不要把旧密钥带入状态或发到服务端。
+let removedBrowserCredentials = false;
+
+export function takeCredentialMigrationNotice(): boolean {
+  const pending = removedBrowserCredentials;
+  removedBrowserCredentials = false;
+  return pending;
+}
+
 export function migrateSettingsState(
   state: unknown,
   version: number,
@@ -120,6 +133,18 @@ export function migrateSettingsState(
   if (!state || typeof state !== "object") return state as SettingsState;
   // pickKnownSettings 丢弃已下线字段，normalizeMergedState 对任意历史快照做归一
   const next = pickKnownSettings({ ...(state as SettingsState) });
+  if (isWebRuntime()) {
+    const old = state as Partial<SettingsState>;
+    removedBrowserCredentials = Boolean(
+      old.aiApiKey || old.networkProxy?.password ||
+      (Array.isArray(old.aiProviders) && old.aiProviders.some((row) => row?.apiKey)) ||
+      (Array.isArray(old.aiModels) && old.aiModels.some((row) => row?.apiKey)),
+    );
+    Object.assign(next, {
+      aiModels: [], aiProviders: [], aiApiKey: "", aiApiUrl: "",
+      networkProxy: createDefaultSettingsValues().networkProxy,
+    });
+  }
   // v3 之前「标准」是默认值且无法与主动选择区分；改回跟随系统，避免一律压过系统的减少动态效果
   if (version < 3 && next.motionPreference === "standard") {
     next.motionPreference = "system";
@@ -136,6 +161,7 @@ export function rehydrateSettingsState(
     backgroundImageOpacity: state?.backgroundImageOpacity,
     backgroundImageBlur: state?.backgroundImageBlur,
   });
+  if (isWebRuntime()) return;
   const mainProcessSettings: Partial<Settings> = {
     networkProxy: normalizeNetworkProxySettings(state?.networkProxy),
     enableNotifications: state?.enableNotifications !== false,

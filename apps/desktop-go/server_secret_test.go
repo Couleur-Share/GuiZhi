@@ -46,14 +46,12 @@ func TestServerAIConfigKeyEncryptedAtRest(t *testing.T) {
 		t.Error("不得重复加密")
 	}
 
-	// settings:get 与 AI 配置读取函数都拿到明文
+	// HTTP 只返回引用，进程内配置仍可正常解密。
 	got := f.postJSON("/api/rpc/settings:get", []any{}, 200)
 	provs, _ := got["aiProviders"].([]any)
-	if len(provs) != 1 || provs[0].(map[string]any)["apiKey"] != testAIKeyPlain {
-		t.Fatalf("settings:get 应回明文 apiKey：%v", got["aiProviders"])
-	}
-	if got["aiApiKey"] != testAIKeyPlain {
-		t.Errorf("settings:get 的 aiApiKey 应为明文：%v", got["aiApiKey"])
+	srvMustNotContain(t, "Web 设置", string(srvJSON(t, got)), testAIKeyPlain, "aiApiKey", "\"apiKey\"")
+	if len(provs) != 1 || provs[0].(map[string]any)["credentialRef"] != "guizhi-ref:p:p1" {
+		t.Fatal("缺少供应商引用")
 	}
 	cfg, err := f.rt.Lib.readAIConfig()
 	if err != nil {
@@ -140,10 +138,16 @@ func TestServerMCPTokenChannelsAdminOnly(t *testing.T) {
 		t.Fatalf("设备令牌形态不对：%q", device)
 	}
 	args := map[string][]byte{
-		"mcp:createToken":      srvJSON(t, []any{map[string]any{"name": "Agent", "mode": "all"}}),
-		"mcp:listTokens":       []byte("[]"),
-		"mcp:revokeToken":      srvJSON(t, []any{map[string]any{"id": "nope"}}),
-		"mcp:updateTokenScope": srvJSON(t, []any{map[string]any{"id": "nope", "mode": "all"}}),
+		"settings:get":               []byte("[]"),
+		"settings:set":               []byte("[{}]"),
+		"ai:httpRequest":             []byte("[{}]"),
+		"ai:httpStream":              []byte("[{}]"),
+		"ai:usageClear":              []byte("[]"),
+		"themedReading:searchConfig": []byte("[]"),
+		"mcp:createToken":            srvJSON(t, []any{map[string]any{"name": "Agent", "mode": "all"}}),
+		"mcp:listTokens":             []byte("[]"),
+		"mcp:revokeToken":            srvJSON(t, []any{map[string]any{"id": "nope"}}),
+		"mcp:updateTokenScope":       srvJSON(t, []any{map[string]any{"id": "nope", "mode": "all"}}),
 		// 空配置：管理员得到「转写模型配置不完整」的 200 业务失败，不发任何出站请求
 		"media:testTranscription": srvJSON(t, []any{map[string]any{}}),
 	}
@@ -168,8 +172,12 @@ func TestServerMCPTokenChannelsAdminOnly(t *testing.T) {
 		if s := srvStatus(f.do("POST", "/api/rpc/"+ch, device, bytes.NewReader(body))); s != http.StatusForbidden {
 			t.Errorf("设备令牌调用 %s 应 403，实际 %d", ch, s)
 		}
-		if s := srvStatus(f.do("POST", "/api/rpc/"+ch, testAdminToken, bytes.NewReader(body))); s != http.StatusOK {
-			t.Errorf("管理令牌调用 %s 应 200，实际 %d", ch, s)
+		want := http.StatusOK
+		if ch == chAIHTTPStream {
+			want = http.StatusConflict
+		}
+		if s := srvStatus(f.do("POST", "/api/rpc/"+ch, testAdminToken, bytes.NewReader(body))); s != want {
+			t.Errorf("管理令牌调用 %s 期望 %d，实际 %d", ch, want, s)
 		}
 		req, _ := http.NewRequestWithContext(context.Background(), "POST", f.ts.URL+"/api/rpc/"+ch, bytes.NewReader(body))
 		req.AddCookie(cookie)
@@ -178,8 +186,8 @@ func TestServerMCPTokenChannelsAdminOnly(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if s := srvStatus(resp); s != http.StatusOK {
-			t.Errorf("Web 会话调用 %s 应 200，实际 %d", ch, s)
+		if s := srvStatus(resp); s != want {
+			t.Errorf("Web 会话调用 %s 期望 %d，实际 %d", ch, want, s)
 		}
 	}
 	// 非管理员频道仍对设备令牌开放
