@@ -31,8 +31,8 @@
     {
       "name": "settings ai section",
       "pattern": "assets/AISettingsPrototype-*.js",
-      "maxGzipBytes": 33792,
-      "$baseline": "27.07 KB after 2026-06-06 route-level settings section lazy loading; budget raised 32 KB → 33 KB on 2026-11-07 (actual 32.02 KB after model-service status card / primary-action emphasis changes)."
+      "maxGzipBytes": 36864,
+      "$baseline": "33.36 KB gzip on 2026-12-17 after v2.1.0 server credential / AI privacy & billing settings additions (budget raised 33 KB → 36 KB, ~8% headroom)."
     },
     {
       "name": "renderer css total",
