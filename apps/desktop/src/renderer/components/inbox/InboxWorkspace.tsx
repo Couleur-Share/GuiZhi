@@ -24,6 +24,15 @@ import { LoadErrorState } from "../ui/LoadErrorState";
 import { useToast } from "../ui/Toast";
 import { Checkbox } from "../ui/Checkbox";
 import { ThemedReadingTasks } from "../themed-reading/ThemedReadingTasks";
+import { isWebRuntime } from "../../runtime";
+import { TriageSuggestionsPanel } from "../library/TriageSuggestionsPanel";
+import {
+  ReviewQueuePanel,
+  type ReviewSourceLink,
+} from "../library/ReviewQueuePanel";
+import { SourceComparison } from "../library/SourceComparison";
+import { useWikiStore } from "../../stores/wiki.store";
+import { useAskStore } from "../../stores/ask.store";
 
 function knowledgeItemId(item: InboxItem): string | null {
   return "itemId" in item ? item.itemId : null;
@@ -32,6 +41,8 @@ function knowledgeItemId(item: InboxItem): string | null {
 export function InboxWorkspace() {
   const { t } = useTranslation();
   const [showThemeTasks, setShowThemeTasks] = useState(false);
+  const [webPanel, setWebPanel] = useState<"inbox" | "triage" | "review">("inbox");
+  const [compareIds, setCompareIds] = useState<[string, string] | null>(null);
   const { showToast } = useToast();
   const items = useInboxStore((state) => state.items);
   const filter = useInboxStore((state) => state.filter);
@@ -135,6 +146,20 @@ export function InboxWorkspace() {
     setAppModule("library");
     setScope("all");
     await selectItem(id);
+  };
+
+  const openReviewSource = async (link: ReviewSourceLink) => {
+    if (link.kind === "wiki") {
+      setAppModule("wiki");
+      await useWikiStore.getState().selectPage(link.id);
+      return;
+    }
+    if (link.kind === "ask") {
+      setAppModule("ask");
+      await useAskStore.getState().switchSession(link.id);
+      return;
+    }
+    await openItem(link.sourceItemId || link.id);
   };
 
   const applyOrganization = async () => {
@@ -286,6 +311,37 @@ export function InboxWorkspace() {
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border px-5">
         <h2 className="text-sm font-semibold text-foreground">{t("nav.inbox", "处理中心")}</h2>
         <button type="button" onClick={() => setShowThemeTasks(true)} className="rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-accent">{t("themedReading.tasks", "主题页任务")}</button>
+        {isWebRuntime() ? (
+          <div className="flex items-center gap-1" role="tablist" aria-label={t("inbox.webLocalWorkspaceLabel", "处理中心本地工作区")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={webPanel === "inbox"}
+              onClick={() => setWebPanel("inbox")}
+              className={`rounded-lg border px-2.5 py-1 text-xs ${webPanel === "inbox" ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:bg-accent"}`}
+            >
+              {t("inbox.webTabPending", "待处理列表")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={webPanel === "triage"}
+              onClick={() => setWebPanel("triage")}
+              className={`rounded-lg border px-2.5 py-1 text-xs ${webPanel === "triage" ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:bg-accent"}`}
+            >
+              {t("inbox.webTabTriage", "本地整理建议")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={webPanel === "review"}
+              onClick={() => setWebPanel("review")}
+              className={`rounded-lg border px-2.5 py-1 text-xs ${webPanel === "review" ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:bg-accent"}`}
+            >
+              {t("inbox.webTabReview", "本机回顾队列")}
+            </button>
+          </div>
+        ) : null}
         <span className="text-xs text-muted-foreground">
           {filter === "wiki-pending"
             ? t("inbox.countWikiPending", "{{count}} 条内容待编译", { count: counts[filter] })
@@ -378,6 +434,21 @@ export function InboxWorkspace() {
       ) : null}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        {isWebRuntime() && webPanel === "triage" ? (
+          <TriageSuggestionsPanel
+            onCompare={(ids) => setCompareIds(ids)}
+            onApplied={() => {
+              void refresh();
+              void refreshKnowledge();
+              void fetchCollections();
+            }}
+          />
+        ) : isWebRuntime() && webPanel === "review" ? (
+          <ReviewQueuePanel
+            onOpenSource={(link) => void openReviewSource(link)}
+          />
+        ) : (
+        <>
         {wikiNeedsModel ? <div className="mb-2 rounded-lg border border-border p-3 text-sm">{t("inbox.wikiNeedsModel", "尚未配置文本模型，{{count}} 条内容暂时无法编译为 Wiki。", { count: wikiCandidates?.waiting ?? 0 })} <button className="text-primary hover:underline" onClick={() => requestSettingsSection("ai")}>{t("inbox.wikiConfigureModel", "去配置模型")}</button></div> : wikiCandidates && wikiCandidateParts.length > 0 ? <div className="mb-2 rounded-lg border border-border p-3 text-sm">{t("inbox.wikiCandidates", "Wiki 编译：{{parts}}", { parts: wikiCandidateParts.join(t("inbox.nameSeparator", "、")) })} <button className="text-primary hover:underline" onClick={() => window.dispatchEvent(new Event("wiki-compile-preview"))}>{t("inbox.wikiCandidatesView", "查看范围和任务")}</button></div> : null}
         {Object.entries(sectionErrors).map(([kind, error]) => <div key={kind} role="alert" className="mb-2 rounded-lg border border-border p-3 text-sm">{kind === "wiki" ? t("inbox.wikiStatusFailed", "Wiki状态读取失败：{{error}}", { error }) : t("inbox.semanticStatusFailed", "语义索引状态读取失败：{{error}}", { error })} <button className="text-primary hover:underline" onClick={() => void refresh()}>{t("common.retry", "重试")}</button></div>)}
         {isLoading && items.length === 0 ? (
@@ -530,7 +601,15 @@ export function InboxWorkspace() {
             })}
           </div>
         )}
+        </>
+        )}
       </div>
+      {compareIds ? (
+        <SourceComparison
+          ids={compareIds}
+          onClose={() => setCompareIds(null)}
+        />
+      ) : null}
     </div>
   );
 }

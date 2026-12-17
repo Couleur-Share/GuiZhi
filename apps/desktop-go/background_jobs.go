@@ -75,6 +75,10 @@ type BackgroundJobRuntime struct {
 	running  map[string]bool
 	rendJob  string
 	stopCh   chan struct{}
+	cancel   context.CancelFunc
+	runCtx   context.Context
+	stopped  bool
+	wg       sync.WaitGroup
 }
 
 func newBackgroundJobRuntime(l *Library, send func(job map[string]any)) *BackgroundJobRuntime {
@@ -300,10 +304,19 @@ func (rt *BackgroundJobRuntime) Start() {
 		return
 	}
 	stop := make(chan struct{})
+	runCtx, cancel := context.WithCancel(context.Background())
 	rt.stopCh = stop
+	rt.runCtx = runCtx
+	rt.cancel = cancel
+	rt.stopped = false
+	rt.wg.Add(2)
 	rt.mu.Unlock()
-	go rt.tick()
 	go func() {
+		defer rt.wg.Done()
+		rt.tick()
+	}()
+	go func() {
+		defer rt.wg.Done()
 		t := time.NewTicker(rt.tickIvl)
 		defer t.Stop()
 		for {
@@ -319,11 +332,17 @@ func (rt *BackgroundJobRuntime) Start() {
 
 func (rt *BackgroundJobRuntime) Stop() {
 	rt.mu.Lock()
-	defer rt.mu.Unlock()
+	rt.stopped = true
+	if rt.cancel != nil {
+		rt.cancel()
+		rt.cancel = nil
+	}
 	if rt.stopCh != nil {
 		close(rt.stopCh)
 		rt.stopCh = nil
 	}
+	rt.mu.Unlock()
+	rt.wg.Wait()
 }
 
 func (rt *BackgroundJobRuntime) RegisterHandler(kind string, h jobHandler) error {
@@ -447,9 +466,15 @@ func (rt *BackgroundJobRuntime) SetPaused(ctx context.Context, id string, paused
 
 // tick 领取到期任务：主进程任务各自在 goroutine 里跑，渲染进程任务推给窗口。
 func (rt *BackgroundJobRuntime) tick() {
-	ctx := context.Background()
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
+	if rt.stopped {
+		return
+	}
+	ctx := rt.runCtx
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	for _, kind := range rt.order {
 		handler := rt.handlers[kind]
 		if rt.running[kind] {
@@ -457,14 +482,20 @@ func (rt *BackgroundJobRuntime) tick() {
 		}
 		job, err := rt.dbClaimDue(ctx, []string{kind}, rt.now())
 		if err != nil {
-			log.Printf("[background-jobs] 领取 %s 失败：%v", kind, err)
+			if !errors.Is(err, context.Canceled) {
+				log.Printf("[background-jobs] 领取 %s 失败：%v", kind, err)
+			}
 			continue
 		}
 		if job == nil {
 			continue
 		}
 		rt.running[kind] = true
-		go rt.runMainJob(ctx, job, handler)
+		rt.wg.Add(1)
+		go func(j map[string]any, h jobHandler) {
+			defer rt.wg.Done()
+			rt.runMainJob(ctx, j, h)
+		}(job, handler)
 	}
 	if rt.rendJob != "" {
 		active, _ := rt.dbGet(ctx, rt.rendJob)
@@ -475,7 +506,9 @@ func (rt *BackgroundJobRuntime) tick() {
 	if rt.rendJob == "" {
 		job, err := rt.dbClaimDue(ctx, rendererJobKinds, rt.now())
 		if err != nil {
-			log.Printf("[background-jobs] 领取渲染进程任务失败：%v", err)
+			if !errors.Is(err, context.Canceled) {
+				log.Printf("[background-jobs] 领取渲染进程任务失败：%v", err)
+			}
 		} else if job != nil {
 			rt.rendJob = job["id"].(string)
 			if rt.sendJob != nil {
@@ -488,26 +521,28 @@ func (rt *BackgroundJobRuntime) tick() {
 func (rt *BackgroundJobRuntime) runMainJob(ctx context.Context, job map[string]any, handler jobHandler) {
 	id, kind := job["id"].(string), job["kind"].(string)
 	result, err := safeRunJob(ctx, handler, job)
-	switch {
-	case err != nil:
-		attempt := asInt(job["attempt"])
-		if cur, _ := rt.dbGet(ctx, id); cur != nil {
-			attempt = asInt(cur["attempt"])
+	if ctx.Err() == nil {
+		switch {
+		case err != nil:
+			attempt := asInt(job["attempt"])
+			if cur, _ := rt.dbGet(ctx, id); cur != nil {
+				attempt = asInt(cur["attempt"])
+			}
+			d := jobRetryDelay(attempt)
+			_, _ = rt.dbFail(ctx, id, err.Error(), &d, rt.now())
+		case result != nil && result.Pause:
+			msg := result.Message
+			if msg == "" {
+				msg = "任务已暂停"
+			}
+			_, _ = rt.dbFail(ctx, id, msg, nil, rt.now())
+		default:
+			var next *int64
+			if result != nil {
+				next = result.NextRunAt
+			}
+			_, _ = rt.dbComplete(ctx, id, rt.now(), next)
 		}
-		d := jobRetryDelay(attempt)
-		_, _ = rt.dbFail(ctx, id, err.Error(), &d, rt.now())
-	case result != nil && result.Pause:
-		msg := result.Message
-		if msg == "" {
-			msg = "任务已暂停"
-		}
-		_, _ = rt.dbFail(ctx, id, msg, nil, rt.now())
-	default:
-		var next *int64
-		if result != nil {
-			next = result.NextRunAt
-		}
-		_, _ = rt.dbComplete(ctx, id, rt.now(), next)
 	}
 	rt.mu.Lock()
 	delete(rt.running, kind)

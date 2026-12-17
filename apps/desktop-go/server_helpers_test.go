@@ -10,8 +10,11 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -53,6 +56,15 @@ func newServerFixture(t *testing.T, masterKey, webDist string, mcp http.Handler)
 		hs.Close()
 		ts.Close()
 		rt.Shutdown()
+		// Windows 实时杀毒偶发短时占用刚关闭的 SQLite / clean-shutdown 文件导致 DELETE_PENDING；
+		// 有界重试仅吸收瞬时占用，真正句柄未释放仍会在后续 TempDir RemoveAll 暴露。
+		dataDir := filepath.Join(dir, "data")
+		for range 10 {
+			if os.RemoveAll(dataDir) == nil {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
 	})
 	return &serverFixture{t: t, rt: rt, hs: hs, ts: ts, dir: dir, opts: opts}
 }
