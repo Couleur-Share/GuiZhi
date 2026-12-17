@@ -1,4 +1,6 @@
+import { WikiNoteChanges, type WikiChanges } from "./WikiNoteChanges";
 import { WikiUpdateSuggestion } from "./WikiUpdateSuggestion";
+import { WikiClaimReviewPanel } from "./WikiClaimReviewPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpenIcon,
@@ -23,9 +25,11 @@ import { useToast } from "../ui/Toast";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { Spinner } from "../ui/Spinner";
-import { WikiMarkdown } from "./WikiMarkdown";
+import { WikiMarkdown, type WikiFrameTarget, type WikiFrameTargets } from "./WikiMarkdown";
 import { WikiKindBadge } from "./WikiCatalogList";
 import { formatItemTime } from "../library/type-meta";
+import { isWebRuntime } from "../../runtime";
+import { SourceComparison } from "../library/SourceComparison";
 
 /** 标题少于这个数不值得占一块目录 */
 const TOC_MIN_HEADINGS = 3;
@@ -130,7 +134,7 @@ function PageToc({
  * 反向链接提到正文之前：对靠互链组织的 Wiki 来说，「谁引用了这一页」
  * 是导航信息，沉在正文末尾等于看不见。
  */
-export function WikiPageDetail() {
+export function WikiPageDetail({ changes = {} }: { changes?: WikiChanges }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const detail = useWikiStore((state) => state.pageDetail);
@@ -153,10 +157,14 @@ export function WikiPageDetail() {
     null,
   );
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [reviewIds, setReviewIds] = useState<string[]>([]);
+  const [reviewing, setReviewing] = useState<{ id: string; updatedAt: number; body: string }>();
 
   // 切页时丢弃未提交的草稿，避免把 A 的编辑写进 B
   useEffect(() => {
     setDraft(null);
+    setReviewIds([]);
+    setReviewing(undefined);
     scrollRef.current?.scrollTo({ top: 0 });
   }, [selectedPageId]);
 
@@ -192,9 +200,14 @@ export function WikiPageDetail() {
     });
   };
 
-  const openSourceItem = async (itemId: string) => {
+  const openSourceItem = async (itemId: string, frame?: WikiFrameTarget) => {
+    if (frame && useUIStore.getState().libraryViewMode === "list") {
+      useUIStore.getState().setFocusReadingMode(true);
+    }
     setAppModule("library");
-    await selectItem(itemId);
+    await selectItem(itemId, frame ? {
+      text: "", textOffset: 0, startMs: frame.startMs ? frame.startMs + 1 : 0, updatedAt: frame.updatedAt,
+    } : undefined);
   };
 
   /** 写操作的统一回执：失败原因（若有）折进 toast 的「查看详情」 */
@@ -358,8 +371,11 @@ export function WikiPageDetail() {
 
         {draft === null ? (
           <>
+            {changes[page.id] && <WikiNoteChanges key={page.id} entries={changes[page.id]} />}
             <PageToc body={renderedBody} scrollRef={scrollRef} />
-            <WikiMarkdown body={renderedBody} onNavigate={navigateLink} />
+            <WikiMarkdown body={renderedBody} onNavigate={navigateLink}
+              frameTargets={(page as { frameNoteTargets?: WikiFrameTargets }).frameNoteTargets}
+              onSeek={frame => void openSourceItem(frame.itemId, frame)} />
           </>
         ) : (
           <div className="space-y-2">
@@ -394,10 +410,37 @@ export function WikiPageDetail() {
           </div>
         )}
 
-        <WikiUpdateSuggestion pageId={page.id} promptVersion={page.promptVersion} updatedAt={page.updatedAt} />
+        {!changes[page.id]?.some(change => !change.review) && (
+          <WikiUpdateSuggestion pageId={page.id} promptVersion={page.promptVersion} updatedAt={page.updatedAt} />
+        )}
+        {isWebRuntime() && draft === null && sources.length > 0 && (
+          <WikiClaimReviewPanel
+            pageId={page.id}
+            updatedAt={page.updatedAt}
+            onOpenSource={(itemId) => void openSourceItem(itemId)}
+          />
+        )}
         {sources.some(source => source.reviewStatus === "needs_review") ? <p role="status" className="my-3 text-sm text-muted-foreground">{t("wiki.sourcesNeedReview", "此页包含待复核来源，相关结论可能受内容缺失影响。")}</p> : null}
         {sources.length > 0 ? (
           <div className="mt-6 border-t border-border/60 pt-4">
+            {isWebRuntime() && draft === null && sources.length >= 2 && (
+              <div className="mb-3 flex flex-wrap items-center gap-3 text-xs">
+                <span>{t("library.chooseSources")}</span>
+                {sources.map(source => <label key={source.itemId} className="flex min-w-0 items-center gap-1">
+                  <input type="checkbox" checked={reviewIds.includes(source.itemId)}
+                    disabled={reviewIds.length === 2 && !reviewIds.includes(source.itemId)}
+                    onChange={event => setReviewIds(event.target.checked ? [...reviewIds, source.itemId]
+                      : reviewIds.filter(id => id !== source.itemId))} />
+                  <span className="truncate">{source.title}</span>
+                </label>)}
+                <button type="button" disabled={reviewIds.length !== 2} onClick={() => setReviewing(page)}
+                  className="rounded-md border px-3 py-1 text-primary disabled:opacity-50">{t("library.sourceReview")}</button>
+              </div>
+            )}
+            {reviewing && <SourceComparison ids={reviewIds} onClose={() => setReviewing(undefined)}
+              onReview={(items, addition) => savePageBody(reviewing.body + "\n\n" + addition, false, {
+                pageId: reviewing.id, updatedAt: reviewing.updatedAt, sources: items.map(({ id, updatedAt }) => ({ id, updatedAt })),
+              })} />}
             <RelatedChips
               label={t("wiki.sources", "来源条目")}
               icon={<BookOpenIcon className="h-3.5 w-3.5" aria-hidden="true" />}

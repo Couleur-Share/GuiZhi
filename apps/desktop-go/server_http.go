@@ -11,6 +11,8 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"io"
@@ -22,6 +24,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"guizhi-mygo-shell/aiflow"
@@ -56,8 +59,13 @@ type HTTPServer struct {
 	hub        *eventHub
 	limiter    *loginLimiter
 	askVectors *aiflow.QueryVectors
+	frameSlots chan struct{}
+	settingsMu sync.Mutex
+	aiRevision uint64
 	mux        *http.ServeMux
 	stop       chan struct{}
+
+	frameNoteKey string
 }
 
 // NewHTTPServer 校验配置并装配路由；AdminToken 缺失、主密钥格式错误或依赖为空都会失败（拒绝无鉴权启动）。
@@ -78,7 +86,12 @@ func NewHTTPServer(opts ServerOptions) (*HTTPServer, error) {
 		return nil, err
 	}
 	s := &HTTPServer{opts: opts, paths: paths, auth: auth, box: box, hub: newEventHub(), limiter: newLoginLimiter(), askVectors: &aiflow.QueryVectors{}, stop: make(chan struct{})}
-	opts.Lib.setPush(s.hub.publish) // Library.push → SSE
+	s.frameNoteKey, err = randomToken(32)
+	if err != nil {
+		return nil, err
+	}
+	s.frameSlots = make(chan struct{}, 2) // 限制同时运行的章节抽帧进程。
+	opts.Lib.setPush(s.hub.publish)       // Library.push → SSE
 	opts.Bridge.handlers["app:getRuntimePaths"] = serverRuntimePathsHandler()
 	s.mux = http.NewServeMux()
 	s.routes()
@@ -113,11 +126,43 @@ func (s *HTTPServer) routes() {
 	m.Handle("DELETE /api/auth/tokens/{id}", s.adminOnly(s.handleRevokeToken))
 	m.Handle("POST /api/rpc/{channel}", s.authed(s.handleRPC))
 	m.Handle("POST /api/send/{channel}", s.authed(s.handleSend))
-	m.Handle("GET /api/events", s.authed(func(w http.ResponseWriter, r *http.Request, _ principal) { s.hub.serveSSE(w, r) }))
+	m.Handle("GET /api/events", s.authed(func(w http.ResponseWriter, r *http.Request, p principal) { s.hub.serveSSE(w, r, p) }))
 	m.Handle("GET /api/media/{kind}/{name}", s.authed(s.handleMedia))
 	m.Handle("POST /api/files/upload", s.authed(s.handleUpload))
 	m.Handle("POST /api/capture/client-payload", s.authed(s.handleCapturePayload))
 	m.Handle("GET /api/sync/changes", s.authed(s.handleSyncChanges))
+	m.Handle("POST /api/ai/index", s.adminOnly(s.handleAIIndex))
+	m.Handle("POST /api/search/transcripts", s.adminOnly(s.handleTranscriptSearch))
+	m.Handle("POST /api/transcripts/chapters", s.adminOnly(s.handleTranscriptChapters))
+	m.Handle("POST /api/transcripts/frame", s.adminOnly(s.handleTranscriptFrame))
+	m.Handle("POST /api/transcripts/screen", s.adminOnly(s.handleScreenOCR))
+	m.Handle("POST /api/transcripts/screen/correct", s.adminOnly(s.handleScreenCorrection))
+	m.Handle("POST /api/ai/search", s.adminOnly(s.handleHybridPreview))
+	m.Handle("POST /api/ai/background", s.adminOnly(s.handleAIBackground))
+	m.Handle("POST /api/ai/policy", s.adminOnly(s.handleAIPolicy))
+	m.Handle("POST /api/ask/source-status", s.adminOnly(s.handleAskSourceStatus))
+	m.Handle("POST /api/ask/history", s.adminOnly(s.handleAskHistory))
+	m.Handle("POST /api/ask/note-status", s.adminOnly(s.handleAskNoteStatus))
+	m.Handle("POST /api/ask/wiki", s.adminOnly(s.handleAskWiki))
+	m.Handle("POST /api/ask/transcripts", s.adminOnly(s.handleAskPassages))
+	m.Handle("POST /api/ask/frame/preview", s.adminOnly(s.handleAskFrame))
+	m.Handle("POST /api/ask/frame", s.adminOnly(s.handleAskFrame))
+	m.Handle("POST /api/ask/frame/notes", s.adminOnly(s.handleSaveFrameNote))
+	m.Handle("POST /api/ask/frame/notes/read", s.adminOnly(s.handleReadFrameNote))
+	m.Handle("POST /api/ask/frame/notes/index", s.adminOnly(s.handleFrameIndex))
+	m.Handle("POST /api/ask/frame/notes/correction", s.adminOnly(s.handleFrameNoteCorrection))
+	m.Handle("POST /api/pdf/pages", s.adminOnly(s.handlePDFPages))
+	m.Handle("POST /api/pdf/search", s.adminOnly(s.handlePDFSearch))
+	m.Handle("POST /api/post/images", s.adminOnly(s.handlePostImages))
+	m.Handle("POST /api/post/images/correct", s.adminOnly(s.handlePostImageCorrection))
+	m.Handle("POST /api/post/images/bundle", s.adminOnly(s.handlePostImageBundle))
+	m.Handle("POST /api/triage/suggestions", s.adminOnly(s.handleTriageSuggestions))
+	m.Handle("POST /api/triage/dismiss", s.adminOnly(s.handleTriageDismiss))
+	m.Handle("POST /api/triage/apply", s.adminOnly(s.handleTriageApply))
+	m.Handle("POST /api/review/queue", s.adminOnly(s.handleReviewQueue))
+	m.Handle("POST /api/review/handle", s.adminOnly(s.handleReviewHandle))
+	m.Handle("GET /api/wiki/note-changes", s.adminOnly(s.handleWikiNoteChanges))
+	m.Handle("POST /api/wiki/conflict-brief", s.adminOnly(s.handleWikiConflictBrief))
 	m.Handle("POST /api/ask", s.authed(s.handleAsk))
 	m.HandleFunc("/mcp", s.handleMCP)
 	m.HandleFunc("/mcp/", s.handleMCP)
@@ -206,7 +251,7 @@ func (s *HTTPServer) authenticate(r *http.Request) (principal, int) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && !sameOrigin(r) {
 			return principal{}, http.StatusForbidden
 		}
-		return principal{Kind: principalSession}, 0
+		return principal{Kind: principalSession, sessionHash: sha256.Sum256([]byte(c.Value))}, 0
 	}
 	return principal{}, http.StatusUnauthorized
 }
@@ -363,7 +408,7 @@ func (s *HTTPServer) handleRPC(w http.ResponseWriter, r *http.Request, p princip
 		respondError(w, http.StatusForbidden, "该频道在服务端不可用")
 		return
 	}
-	if serverAdminOnlyChannels[ch] && !p.isAdmin() { // 设备令牌不得管理 MCP 令牌（防越权自助发令牌 / 放宽范围）
+	if serverAdminOnlyChannels[ch] && !p.isAdmin() {
 		respondError(w, http.StatusForbidden, "需要管理员身份（Web 会话或管理令牌）")
 		return
 	}
@@ -375,9 +420,92 @@ func (s *HTTPServer) handleRPC(w http.ResponseWriter, r *http.Request, p princip
 	if !ok {
 		return
 	}
+	if ch == chWikiCompiler && !p.isAdmin() {
+		input := jsArg(args, 0)
+		if jsGet(input, "frameNotesOnly") == true || strings.HasPrefix(str(jsGet(input, "id")), wikiNotesPrefix) ||
+			strings.HasPrefix(str(jsOptGet(jsGet(input, "work"), "jobId")), wikiNotesPrefix) {
+			respondError(w, 403, "编译视频问答笔记仅限管理员")
+			return
+		}
+	}
+	if ch == chArticleAskContext && !p.isAdmin() && jsGet(jsArg(args, 0), "includeScreen") == true {
+		respondError(w, 403, "画面问答仅限管理员")
+		return
+	}
+	if (ch == "backgroundJob:pause" || ch == "backgroundJob:resume") && len(args) > 0 {
+		var id string
+		if json.Unmarshal(args[0], &id) != nil || isAIJob(strings.TrimSpace(id)) {
+			respondError(w, 403, "请通过后台 AI 设置管理任务")
+			return
+		}
+	}
 	if err := guardSecretWrite(ch, args, s.box != nil); err != nil {
 		respondError(w, http.StatusConflict, err.Error())
 		return
+	}
+	// 旧标签页不能整包覆盖新版凭据。只对全量 AI 配置做版本检查，不阻塞普通偏好同步。
+	aiWrite := ch == "settings:set" && writesModelSettings(args)
+	if ch == "settings:get" || aiWrite {
+		s.settingsMu.Lock()
+		defer s.settingsMu.Unlock()
+		revision := strconv.FormatUint(s.aiRevision, 10)
+		if aiWrite && p.Kind == principalSession && r.Header.Get("X-Guizhi-AI-Revision") != revision {
+			respondError(w, http.StatusConflict, "模型设置已更新，请刷新后再保存")
+			return
+		}
+		w.Header().Set("X-Guizhi-AI-Revision", revision)
+	}
+	if ch == "settings:get" {
+		settings, err := s.opts.Lib.webSettings(r.Context())
+		if err != nil {
+			respondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		respondJSON(w, http.StatusOK, settings)
+		return
+	}
+	ctx := r.Context()
+	switch ch {
+	case chAIHTTPStream, chAIHTTPRequest, chMediaTestTranscription, "articleAsk:search", "themedReading:generate", "themedReading:regenerateAsset", "themedReading:resume", "themedReading:continueOffline", "semantic:applyEmbeddings":
+		var err error
+		// 目录请求没有用户正文，地址和标头仍由 bindWebCredential 重建。
+		catalog := false
+		if ch == chAIHTTPRequest && len(args) > 0 {
+			var input struct {
+				Ref string `json:"credentialRef"`
+			}
+			req := decodeAIRequest(args)
+			catalog = json.Unmarshal(args[0], &input) == nil && input.Ref != "" && req.Method == http.MethodGet && req.Body == nil
+		}
+		ctx, err = s.opts.Lib.aiContext(ctx, "", catalog)
+		if err != nil {
+			respondError(w, http.StatusForbidden, err.Error())
+			return
+		}
+	}
+	var key string
+	var flushStream func()
+	if ch == chAIHTTPStream || ch == chAIHTTPRequest || ch == chMediaTestTranscription {
+		var err error
+		key, err = s.opts.Lib.bindWebCredential(ch, args)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	if ch == chAIHTTPStream {
+		sub := s.hub.streamTarget(r.Header.Get("X-Guizhi-Client"), p)
+		if sub == nil {
+			respondError(w, http.StatusConflict, "AI 流连接已失效，请重连后重试")
+			return
+		}
+		streamCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		stop := context.AfterFunc(sub.ctx, cancel)
+		defer stop()
+		sink, flush := s.hub.publishStream(sub.id, key)
+		flushStream = flush
+		ctx = withAIStreamSink(streamCtx, sink)
 	}
 	if ch == "import:enqueue" {
 		var err error
@@ -390,13 +518,37 @@ func (s *HTTPServer) handleRPC(w http.ResponseWriter, r *http.Request, p princip
 	if args == nil {
 		argJSON = []byte("[]")
 	}
-	// 流式块定向给发起请求的 SSE 连接（X-Guizhi-Client 头），没有则广播。
-	ctx := withAIStreamSink(r.Context(), s.hub.publishStream(r.Header.Get("X-Guizhi-Client")))
 	out, err := s.opts.Bridge.Invoke(ctx, ch, string(argJSON))
+	if flushStream != nil && err == nil {
+		flushStream()
+	}
 	if err != nil {
-		log.Printf("[rpc] %s 失败：%s", ch, redactError(err.Error()))
-		respondError(w, http.StatusInternalServerError, err.Error())
+		msg := redactError(err.Error())
+		if key != "" {
+			msg = strings.ReplaceAll(msg, key, "[已隐藏]")
+		}
+		log.Printf("[rpc] %s 失败：%s", ch, msg)
+		respondError(w, http.StatusInternalServerError, msg)
 		return
+	}
+	if aiWrite {
+		s.aiRevision++
+		if _, err := s.opts.Lib.db.Execute(ctx, "UPDATE server_ai_state SET revision=revision+1"); err != nil {
+			respondError(w, 500, "模型已保存，授权版本更新失败")
+			return
+		}
+		if err := s.opts.Lib.aiWorker.sync(ctx); err != nil {
+			respondError(w, 500, "模型已保存，后台任务同步失败")
+			return
+		}
+		w.Header().Set("X-Guizhi-AI-Revision", strconv.FormatUint(s.aiRevision, 10))
+	}
+	if len(key) >= 6 {
+		escaped, _ := json.Marshal(key)
+		if strings.Contains(out, string(escaped[1:len(escaped)-1])) {
+			respondError(w, http.StatusBadGateway, "上游响应含鉴权信息，已阻止回传")
+			return
+		}
 	}
 	if out == "" {
 		out = "null"
@@ -406,9 +558,9 @@ func (s *HTTPServer) handleRPC(w http.ResponseWriter, r *http.Request, p princip
 	_, _ = io.WriteString(w, out)
 }
 
-func (s *HTTPServer) handleSend(w http.ResponseWriter, r *http.Request, _ principal) {
+func (s *HTTPServer) handleSend(w http.ResponseWriter, r *http.Request, p principal) {
 	ch := r.PathValue("channel")
-	if !channelNameRe.MatchString(ch) || !serverSendAllow[ch] {
+	if !channelNameRe.MatchString(ch) || !serverSendAllow[ch] || ch == chAIHTTPCancel && !p.isAdmin() {
 		respondError(w, http.StatusForbidden, "该频道在服务端不可用")
 		return
 	}
@@ -467,4 +619,3 @@ func serveStaticFile(w http.ResponseWriter, r *http.Request, full string, mod ti
 	}
 	http.ServeContent(w, r, filepath.Base(full), mod, f)
 }
-

@@ -33,7 +33,7 @@ func bootServerLibrary(ctx context.Context, dataDir string, box *secretBox) (*se
 		return nil, errors.New("未指定数据目录")
 	}
 	paths := Paths{UserData: dataDir}
-	for _, d := range []string{paths.DataDir(), paths.ConfigDir(), paths.ImagesDir(), paths.VideosDir(), paths.LogsDir()} {
+	for _, d := range []string{paths.DataDir(), paths.ConfigDir(), paths.ImagesDir(), paths.VideosDir(), paths.AttachmentsDir(), paths.LogsDir()} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			return nil, fmt.Errorf("无法创建数据目录 %s：%w", d, err)
 		}
@@ -75,14 +75,50 @@ func bootServerLibrary(ctx context.Context, dataDir string, box *secretBox) (*se
 	// 无头服务端没有 WebView2：不创建 platformCap（否则会把服务端二进制当浏览器子进程拉起，重复 serve 撞端口退出）。
 	// 平台采集改走客户端载荷（/api/capture/client-payload）。
 	lib.headlessServer = true
-	raw, found := lib.readRawSetting(ctx, "networkProxy")
-	applyStoredNetworkProxy(raw, found)
+	lib.cloudSlot = make(chan struct{}, 1)
+	if err := lib.initAIPolicy(ctx); err != nil {
+		shutdownDB()
+		return nil, fmt.Errorf("初始化 AI 隐私规则失败：%w", err)
+	}
+	if err := lib.initTranscriptIndex(ctx); err != nil {
+		shutdownDB()
+		return nil, fmt.Errorf("初始化转写检索失败：%w", err)
+	}
+	if err := lib.initPDFIndex(ctx); err != nil {
+		shutdownDB()
+		return nil, fmt.Errorf("初始化 PDF 索引失败：%w", err)
+	}
+	if err := lib.initPostImages(ctx); err != nil {
+		shutdownDB()
+		return nil, fmt.Errorf("初始化多图笔记失败：%w", err)
+	}
+	if err := lib.initTriage(ctx); err != nil {
+		shutdownDB()
+		return nil, fmt.Errorf("初始化整理建议失败：%w", err)
+	}
+	if err := lib.initReviewQueue(ctx); err != nil {
+		shutdownDB()
+		return nil, fmt.Errorf("初始化回顾队列失败：%w", err)
+	}
+	raw, _ := lib.readRawSetting(ctx, "networkProxy")
+	proxy, err := lib.openServerProxy(raw)
+	if err != nil {
+		shutdownDB()
+		return nil, err
+	}
+	activeNetProxy.Apply(proxy)
 	lib.backfillMissingFts(ctx)
-	lib.cleanupLegacyShareBoilerplateNotes(ctx) // 存量分享口令批注一次性清洗（见 db_backfill.go）
-	lib.initServerLocalASR() // 独立转写 Sidecar（GUIZHI_LOCAL_ASR_URL）：登记内置转写模型；失败只打日志
+	lib.cleanupLegacyShareBoilerplateNotes(ctx)        // 存量分享口令批注一次性清洗（见 db_backfill.go）
+	lib.initServerLocalASR()                           // 独立转写 Sidecar（GUIZHI_LOCAL_ASR_URL）：登记内置转写模型；失败只打日志
 	lib.extractOverride = lib.extractWithClientPayload // 先于 registerImport：队列创建时读取
-	lib.jobs = newBackgroundJobRuntime(lib, func(job map[string]any) { lib.pushMain(chBackgroundJobAvail, job) })
+	lib.jobs = newBackgroundJobRuntime(lib, nil)
 	registerServerHandlers(lib, b)
+	lib.aiWorker = newServerAIWorker(lib, b)
+	if err := lib.aiWorker.sync(ctx); err != nil {
+		lib.aiWorker.client.Close()
+		shutdownDB()
+		return nil, fmt.Errorf("初始化后台 AI 任务失败：%w", err)
+	}
 	if err := lib.imports.Recover(ctx); err != nil {
 		log.Printf("[import] 恢复遗留任务失败：%v", err)
 	}
@@ -90,7 +126,11 @@ func bootServerLibrary(ctx context.Context, dataDir string, box *secretBox) (*se
 
 	var once sync.Once
 	return &serverRuntime{Lib: lib, Bridge: b, Paths: paths, Shutdown: func() {
-		once.Do(func() { shutdownLibrary(lib, shutdownDB) })
+		once.Do(func() {
+			lib.jobs.Stop()
+			lib.aiWorker.client.Close()
+			shutdownLibrary(lib, shutdownDB)
+		})
 	}}, nil
 }
 
@@ -115,7 +155,7 @@ func registerServerHandlers(lib *Library, b *Bridge) {
 	lib.registerCrawl(b)
 	lib.registerWebSnapshot(b)
 	lib.registerMedia(b)
-	lib.registerServerFunasrStatus(b) // 服务端只读 funasr:status；安装 / 更新 / 卸载频道不登记
+	lib.registerServerFunasrStatus(b)     // 服务端只读 funasr:status；安装 / 更新 / 卸载频道不登记
 	lib.registerServerToolsAndPlatform(b) // 服务端只读 ytdlp/ffmpeg/platformCapture 状态；安装、登录类频道不登记
 	lib.registerArticleAsk(b)
 	lib.registerThemedReading(b)
@@ -127,5 +167,8 @@ func registerServerHandlers(lib *Library, b *Bridge) {
 	renderer := &rendererBackupSettings{}
 	lib.registerBackup(b, renderer)
 	b.registerSimpleBoot(renderer)
-	newAIProxy(lib.configuredAIHosts).register(b)
+	proxy := newAIProxy(lib.configuredAIHosts)
+	proxy.client.CheckRedirect = rejectAIRedirect
+	proxy.client.Transport = aiGuardTransport{lib, proxy.client.Transport}
+	proxy.register(b)
 }
