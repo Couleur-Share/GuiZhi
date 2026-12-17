@@ -10,7 +10,7 @@ function read(relativePath: string): string {
 }
 
 describe("README 平台展示", () => {
-  it("首屏展示品牌图、本地数据边界和 Windows 下载入口", () => {
+  it("首屏展示品牌图、数据与联网边界及 2.x 部署入口", () => {
     const readme = read("README.md");
     const header = readme.split("## 你可以用归知做什么", 1)[0];
 
@@ -18,9 +18,10 @@ describe("README 平台展示", () => {
     expect(header).not.toContain("<h1");
     expect(header).not.toContain("style=for-the-badge");
     expect(header).not.toContain("Electron_33");
-    expect(header).toContain("知识库与备份保存在本机");
-    expect(header).toContain("采集在线内容和调用 AI 模型时需要联网");
-    expect(readme).toContain("官方仅支持 **Windows 11+ x64**");
+    expect(header).toContain("自托管纯 Go 服务端（`guizhi-server`）");
+    expect(header).toContain("数据与媒体保存在你自己的服务器或本机");
+    expect(readme).toContain("ghcr.io/couleur-share/guizhi-server:latest");
+    expect(readme).toContain("Windows 11+ x64");
     expect(readme).toContain("./docs/capture-platforms.md");
     expect(readme).not.toContain("只有你主动配置的模型调用会走网络");
   });
