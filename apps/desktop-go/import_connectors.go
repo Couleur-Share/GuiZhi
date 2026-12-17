@@ -32,6 +32,8 @@ type extractedContent struct {
 	UserNote string
 	// BackfillItemID 非空表示这次抽取是对已有视频条目的「补文字稿」重采：入库阶段原地更新该条目，不新建（server_capture.go）。
 	BackfillItemID string
+
+	captionTimeline *captionTimeline
 }
 
 const textFileMaxBytes = 5 * 1024 * 1024
@@ -60,12 +62,18 @@ func mediaProtocolURL(kind, fileName string) string {
 	if kind == "image" {
 		return "local-image://" + fileName
 	}
+	if kind == "pdf" {
+		return "local-pdf://" + fileName
+	}
 	return "local-video://" + fileName
 }
 
 func (p Paths) mediaAssetDir(kind string) string {
 	if kind == "image" {
 		return p.ImagesDir()
+	}
+	if kind == "pdf" {
+		return p.AttachmentsDir()
 	}
 	return p.VideosDir()
 }
@@ -158,6 +166,9 @@ func (l *Library) extractFile(filePath string) (*extractedContent, error) {
 	}
 	if kind := classifyMediaFile(ext); kind != "" {
 		return l.extractMediaFile(resolved, kind, st.Size())
+	}
+	if ext == ".pdf" {
+		return l.extractPDFFile(resolved, st.Size())
 	}
 	if ext != ".txt" && ext != ".md" && ext != ".markdown" {
 		shown := ext

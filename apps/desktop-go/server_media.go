@@ -33,6 +33,8 @@ func (s *HTTPServer) mediaDirFor(kind string) (string, bool) {
 		return s.paths.ImagesDir(), true
 	case "videos":
 		return s.paths.VideosDir(), true
+	case "documents":
+		return s.paths.AttachmentsDir(), true
 	}
 	return "", false
 }
@@ -82,8 +84,14 @@ func (s *HTTPServer) handleMedia(w http.ResponseWriter, r *http.Request, _ princ
 	// 弱 ETag：大小 + 修改时间；If-None-Match / Range / If-Range 由 ServeContent 处理。
 	h.Set("ETag", `W/"`+strconv.FormatInt(st.Size(), 16)+"-"+strconv.FormatInt(st.ModTime().UnixNano(), 16)+`"`)
 	h.Set("Cache-Control", "private, max-age=86400")
-	// SVG 等可执行内容被直接打开时不得运行脚本。
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	// SVG 等可执行内容被直接打开时不得运行脚本；PDF 仅允许同源内联打开以便 #page=N 定位。
+	if strings.EqualFold(filepath.Ext(full), ".pdf") {
+		h.Set("Content-Type", "application/pdf")
+		h.Set("Content-Disposition", "inline")
+		h.Set("Content-Security-Policy", "default-src 'none'; object-src 'self'; frame-ancestors 'self'")
+	} else {
+		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	}
 	http.ServeContent(w, r, filepath.Base(full), st.ModTime(), f)
 }
 
@@ -117,6 +125,9 @@ func sanitizeUploadName(orig string) (base, ext string) {
 func uploadLimit(ext string) (kind string, limit int64) {
 	if uploadTextExts[ext] {
 		return "text", textFileMaxBytes
+	}
+	if ext == ".pdf" {
+		return "pdf", pdfMaxFileBytes
 	}
 	if k := classifyMediaFile(ext); k != "" {
 		return k, mediaSizeLimits[k]
