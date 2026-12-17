@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/viva/kit"
@@ -368,6 +367,8 @@ func TestAIUsageShowsTotalsAndGroups(t *testing.T) {
 		ByModel:    []services.AIUsageRow{{Model: "gpt-4o", Calls: 12, PromptTokens: 1500, CompletionTokens: 700}},
 	})
 	r := e.open(t)
+	waitButton(r, mainProviderBtn)
+	r.scrollToEnd()
 	waitText(r, locales.SettingsAiUsageTitle(30))
 	if !r.hasText(locales.SettingsAiUsageTotal(12, "2.2k")) {
 		t.Error("应显示合计（调用数与简写的 token 数）")
@@ -395,6 +396,7 @@ func TestAIUsageLoadFailureToasts(t *testing.T) {
 	if toast.Message != locales.SettingsAiUsageLoadFailed() || !strings.Contains(toast.Detail, "database is locked") {
 		t.Errorf("提示 = %+v", toast)
 	}
+	r.scrollToEnd()
 	if !r.hasText(locales.SettingsAiUsageEmpty(30)) {
 		t.Error("读不出用量时，面板退回说明行，页面其余部分照常")
 	}
@@ -563,7 +565,7 @@ func TestAISwitchingSectionClosesModalsAndBackgroundWork(t *testing.T) {
 	e := newAIEnv()
 	e.ai.TestGate = make(chan struct{})
 	cap := newCaptureEnv()
-	r := openPage(t, func(look *kit.Look) func(c ui.C) {
+	r := openPage(t, func(look *kit.Look) func() {
 		sh := &sscreen.Shell{
 			Look: look, Store: cap.store, Guard: e.guard(), Wake: func() {}, Active: sscreen.SectionAI, AI: e.ai, Platform: "win32",
 		}

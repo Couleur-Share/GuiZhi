@@ -166,10 +166,11 @@ type proseShot struct {
 func proseOpen(t *testing.T, width, lead float32, blocks []MdBlock) *proseShot {
 	t.Helper()
 	s := &proseShot{}
-	s.h = openPage(t, still(), 400, 900, func(l *Look, c ui.C) {
-		s.canvas = c.Canvas()
-		ui.Column(c).Width(width).Children(func() {
-			l.Prose(c.Key("prose"), blocks, lead)
+	s.h = openPage(t, still(), 400, 900, func(l *Look) {
+		s.canvas = ui.Canvas()
+		ui.Column().Width(width).Children(func() {
+			ui.Key("prose")
+			l.Prose(blocks, lead)
 		})
 	})
 	s.snap = s.h.session.Snapshot()
@@ -350,10 +351,12 @@ func TestProseCollapsesMarginsBetweenSiblings(t *testing.T) {
 		t.Errorf("lead 6 大于首块上外边距 0：应下移 6，实际 %v", y6-y0)
 	}
 	// 最后一块的下外边距落在盒内：盒子后面的内容（这里是另一个盒子）要隔开 12。
-	h := openPage(t, still(), 400, 900, func(l *Look, c ui.C) {
-		ui.Column(c).Width(300).Children(func() {
-			l.Prose(c.Key("a"), ParseMarkdown("甲"), 0)
-			l.Prose(c.Key("b"), ParseMarkdown("乙"), 0)
+	h := openPage(t, still(), 400, 900, func(l *Look) {
+		ui.Column().Width(300).Children(func() {
+			ui.Key("a")
+			l.Prose(ParseMarkdown("甲"), 0)
+			ui.Key("b")
+			l.Prose(ParseMarkdown("乙"), 0)
 		})
 	})
 	tx := h.session.Snapshot().Texts
@@ -795,11 +798,11 @@ func TestProseHeightFollowsTheWidth(t *testing.T) {
 func TestProseMeasuresItsIntrinsicWidth(t *testing.T) {
 	var layout *proseText
 	var canvas *gfx.Canvas
-	openPage(t, still(), 400, 300, func(l *Look, c ui.C) {
-		canvas = c.Canvas()
+	openPage(t, still(), 400, 300, func(l *Look) {
+		canvas = ui.Canvas()
 		runs := []proseRun{{text: "aa bb cc", size: 16, weight: WeightNormal}, {brk: true}, {text: "dd", size: 16, weight: WeightNormal}}
-		layout = newProseText(l, c.Canvas(), runs, 16, proseLine16, WeightNormal)
-		ui.Column(c).Children(func() {})
+		layout = newProseText(l, ui.Canvas(), runs, 16, proseLine16, WeightNormal)
+		ui.Column().Children(func() {})
 	})
 	want := canvas.TextWidthWeight("aa bb cc", 16, WeightNormal)
 	if got := layout.MeasureWidth(nil); !approx(got, want) {

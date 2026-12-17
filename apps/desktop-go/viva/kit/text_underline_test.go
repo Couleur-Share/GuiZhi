@@ -30,14 +30,15 @@ func TestTextUnderlineMatchesChromium(t *testing.T) {
 	const cellW, cellH, left, firstTop = 200, 56, 10, 10
 	white := gfx.RGBA(255, 255, 255, 1)
 	black := tokens.RGBA(0, 0, 0, 1)
-	h := openPage(t, still(), 800, 600, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Background(white).Children(func() {
+	h := openPage(t, still(), 800, 600, func(l *Look) {
+		ui.Column().Fill().Background(white).Children(func() {
 			for i, uc := range underlineCases {
 				for j, frac := range fracs {
-					cc := c.Key(fmt.Sprintf("u-%d-%d", i, j))
+					ui.Key(fmt.Sprintf("u-%d-%d", i, j))
 					top := float32(firstTop+i*cellH) + frac
-					ui.Column(cc).Absolute().Left(float32(left + j*cellW)).Top(top).Children(func() {
-						l.TextPx(cc.Key("t"), underlineSample, uc.size, uc.line, WeightNormal, black, Underline(true))
+					ui.Column().Absolute().Left(float32(left + j*cellW)).Top(top).Children(func() {
+						ui.Key("t")
+						l.TextPx(underlineSample, uc.size, uc.line, WeightNormal, black, Underline(true))
 					})
 				}
 			}
@@ -66,13 +67,17 @@ func TestTextUnderlineMatchesChromium(t *testing.T) {
 func TestTextWithoutUnderlineDrawsNoLine(t *testing.T) {
 	white := gfx.RGBA(255, 255, 255, 1)
 	black := tokens.RGBA(0, 0, 0, 1)
-	h := openPage(t, still(), 400, 120, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Background(white).Children(func() {
-			ui.Column(c.Key("a")).Absolute().Left(10).Top(10).Children(func() {
-				l.TextPx(c.Key("a-t"), underlineSample, 14, 20, WeightNormal, black)
+	h := openPage(t, still(), 400, 120, func(l *Look) {
+		ui.Column().Fill().Background(white).Children(func() {
+			ui.Key("a")
+			ui.Column().Absolute().Left(10).Top(10).Children(func() {
+				ui.Key("a-t")
+				l.TextPx(underlineSample, 14, 20, WeightNormal, black)
 			})
-			ui.Column(c.Key("b")).Absolute().Left(10).Top(50).Children(func() {
-				l.TextPx(c.Key("b-t"), underlineSample, 14, 20, WeightNormal, black, Underline(false))
+			ui.Key("b")
+			ui.Column().Absolute().Left(10).Top(50).Children(func() {
+				ui.Key("b-t")
+				l.TextPx(underlineSample, 14, 20, WeightNormal, black, Underline(false))
 			})
 		})
 	})
@@ -107,11 +112,13 @@ func TestTextUnderlineExtent(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			h := openPage(t, still(), 400, 80, func(l *Look, c ui.C) {
-				ui.Column(c).Fill().Background(white).Children(func() {
-					ui.Column(c.Key("box")).Absolute().Left(10).Top(10).Width(tc.avail).Children(func() {
+			h := openPage(t, still(), 400, 80, func(l *Look) {
+				ui.Column().Fill().Background(white).Children(func() {
+					ui.Key("box")
+					ui.Column().Absolute().Left(10).Top(10).Width(tc.avail).Children(func() {
 						opts := append([]TextOpt{Underline(true)}, tc.opts...)
-						l.TextPx(c.Key("t"), underlineSample, size, line, WeightNormal, black, opts...).FillWidth()
+						ui.Key("t")
+						l.TextPx(underlineSample, size, line, WeightNormal, black, opts...).FillWidth()
 					})
 				})
 			})

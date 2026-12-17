@@ -93,18 +93,18 @@ func newRig(t *testing.T, mutate ...func(*rig)) *rig {
 
 	bg := r.look.Col(r.look.T.Background)
 	pg := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
-			ui.Column(c).Fill().Draw(func(d *ui.DrawContext) {
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
+			ui.Column().Fill().Draw(func(d *ui.DrawContext) {
 				r.look.PaintSurface(d, kit.Surface{Bg: r.look.T.Background})
 			})
-			r.dialog.View(c)
-			r.look.Toasts(c, r.notifier)
+			r.dialog.View()
+			r.look.Toasts(r.notifier)
 		},
 		Theme: &r.look.Theme, Background: &bg,
 	})
 	var canvas gfx.Canvas
-	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := kit.ConfigurePage(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnFileDrop = r.dialog.FileDrop // 与 Root 的接线一致：系统文件拖放交给对话框
 	session, err := headless.Open(config, &canvas, headless.Options{Scale: 1})
 	if err != nil {

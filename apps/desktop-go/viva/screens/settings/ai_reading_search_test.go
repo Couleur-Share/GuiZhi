@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -29,18 +28,18 @@ func indexOfText(texts []string, sub string) int {
 }
 
 // openWithSearch 打开 AI 设置页，search 为注入的搜索块（nil 表示没接）。
-func (e *aiEnv) openWithSearch(t *testing.T, search func(look *kit.Look) func(c ui.C), after func(c ui.C)) *rig {
+func (e *aiEnv) openWithSearch(t *testing.T, search func(look *kit.Look) func(), after func()) *rig {
 	t.Helper()
-	return openPageAt(t, 1280, func(look *kit.Look) func(c ui.C) {
+	return openPageAt(t, 1280, func(look *kit.Look) func() {
 		a := &sscreen.AI{Look: look, Guard: e.guard(), Service: e.ai, Wake: func() {}}
 		if search != nil {
 			a.Search = search(look)
 		}
 		t.Cleanup(a.Close)
-		return func(c ui.C) {
-			a.Page(c)
+		return func() {
+			a.Page()
 			if after != nil {
-				after(c)
+				after()
 			}
 		}
 	})
@@ -62,8 +61,8 @@ func TestAISearchBlockIsAbsentUnlessInjected(t *testing.T) {
 
 func TestAISearchBlockSitsBetweenScenarioDefaultsAndUsage(t *testing.T) {
 	e := newAIEnv()
-	hook := func(look *kit.Look) func(c ui.C) {
-		return func(c ui.C) { look.Text(c, searchMarker, kit.TextSM, kit.WeightNormal, look.T.Foreground) }
+	hook := func(look *kit.Look) func() {
+		return func() { look.Text(searchMarker, kit.TextSM, kit.WeightNormal, look.T.Foreground) }
 	}
 	r := e.openWithSearch(t, hook, nil)
 	waitButton(r, mainProviderBtn)
@@ -83,12 +82,12 @@ func TestAISearchBlockWorksInsideTheAIPage(t *testing.T) {
 	svc := &servicestest.ThemedFake{}
 	svc.SetSearch(services.ThemedSearchStatus{Provider: themedscreen.ProviderTavily, Persistent: true})
 	var th *themedscreen.Screen
-	r := e.openWithSearch(t, func(look *kit.Look) func(c ui.C) {
+	r := e.openWithSearch(t, func(look *kit.Look) func() {
 		th = themedscreen.New(svc, e.guard(), nil)
 		th.Look = look
 		th.SetSpawn(func(fn func()) { fn() })
 		return th.SearchPanel
-	}, func(ui.C) { th.EndFrame() })
+	}, func() { th.EndFrame() })
 	waitButton(r, mainProviderBtn)
 	r.scrollToEnd()
 	waitUntil(r, "搜索块读到配置", func() bool { return r.hasText(locales.SettingsReadingSearchDefault()) })

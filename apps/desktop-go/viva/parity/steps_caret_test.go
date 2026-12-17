@@ -21,16 +21,17 @@ func caretSession(t *testing.T) (*headless.Session, func() int) {
 	look := kit.NewLook(kit.DefaultSpec())
 	var field ui.Field
 	white := gfx.RGBA(255, 255, 255, 1)
-	page := ui.NewPage(ui.PageConfig{Background: &white, View: func(c ui.C) {
+	page := ui.NewPage(ui.PageConfig{Background: &white, View: func() {
 		look.BeginPaint()
-		ui.Column(c).Width(300).Height(60).Pad(10).Children(func() {
-			look.Input(c.Key("in"), &field, "x", "", kit.InputSpec{
+		ui.Column().Width(300).Height(60).Pad(10).Children(func() {
+			ui.Key("in")
+			look.Input(&field, "x", "", kit.InputSpec{
 				Size: 11, Weight: kit.WeightNormal, Color: tokens.RGBA(0, 0, 0, 1), Height: 17,
 			}).Width(200).AutoFocus()
 		})
 	}})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 300, Height: 60}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(kit.ConfigurePage(page, app.Config{Title: t.Name(), Width: 300, Height: 60}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

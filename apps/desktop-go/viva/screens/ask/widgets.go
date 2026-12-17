@@ -45,9 +45,9 @@ type textBtn struct {
 }
 
 // textButton 声明一枚行内文字按钮，返回这一帧是否被点了。c 由调用方带键，键决定命中身份。
-func (s *Screen) textButton(c ui.C, label string, b textBtn) bool {
+func (s *Screen) textButton(label string, b textBtn) bool {
 	l := s.Look
-	id := ui.ID(c)
+	id := ui.ID()
 	if b.Groups != nil && b.Group != "" {
 		b.Groups.Add(b.Group, id)
 	}
@@ -61,12 +61,12 @@ func (s *Screen) textButton(c ui.C, label string, b textBtn) bool {
 	if b.Disabled {
 		opts.Cursor = gfx.PointerCursorDefault
 	}
-	box := ui.Row(c).Shrink(0).HitWith(id, label, opts)
+	box := ui.Row().Shrink(0).HitWith(id, label, opts)
 	l.TabStop(box)
 	hovered := box.State().Hovered && !b.Disabled
 	fg := b.Fg
 	if b.FgHover != (tokens.Color{}) {
-		p := l.HoverProgress(c, id, 0, hovered, kit.DurationDefault)
+		p := l.HoverProgress(id, 0, hovered, kit.DurationDefault)
 		fg = kit.MixToken(b.Fg, b.FgHover, p)
 	}
 	if b.Hidden {
@@ -92,32 +92,36 @@ func (s *Screen) textButton(c ui.C, label string, b textBtn) bool {
 			if size == 0 {
 				size = l.Rem(0.75)
 			}
-			l.Icon(c.Key("icon"), b.Icon, size, fg)
+			ui.Key("icon")
+			l.Icon(b.Icon, size, fg)
 		}
 		if len(b.Runs) > 0 {
-			l.TextRuns(c.Key("text"), b.Style, b.Weight, fg, b.Runs...)
+			ui.Key("text")
+			l.TextRuns(b.Style, b.Weight, fg, b.Runs...)
 			return
 		}
 		under := kit.Underline(b.Underline || (b.UnderlineHover && hovered))
 		if b.Px > 0 {
-			l.TextPx(c.Key("text"), label, b.Px, b.Line, b.Weight, fg, under)
+			ui.Key("text")
+			l.TextPx(label, b.Px, b.Line, b.Weight, fg, under)
 			return
 		}
-		l.Text(c.Key("text"), label, b.Style, b.Weight, fg, under)
+		ui.Key("text")
+		l.Text(label, b.Style, b.Weight, fg, under)
 	})
 	return box.Clicked() && !b.Disabled
 }
 
 // disclosureSummary 声明一行 <summary>：行首是渲染层 disclosure 标记（实心三角，不是 SVG 图标），后面是文字，整行可点；
 // 返回是否被点击。文字起点让出标记的宽度（kit.ChromeDisclosureMarker 的实测几何）。group 非空时命中区登记进该轮的悬停分组。
-func (s *Screen) disclosureSummary(c ui.C, label string, open bool, size kit.TextStyle, fg tokens.Color, group string) bool {
+func (s *Screen) disclosureSummary(label string, open bool, size kit.TextStyle, fg tokens.Color, group string) bool {
 	l := s.Look
 	marker := kit.ChromeDisclosureMarker(l.Rem(size.Size), l.Rem(size.Line), l.Scale)
-	id := ui.ID(c)
+	id := ui.ID()
 	if group != "" {
 		s.turns.Add(group, id)
 	}
-	row := ui.Row(c).FillWidth().Items(ui.Center).PadSides(0, 0, 0, marker.Advance).
+	row := ui.Row().FillWidth().Items(ui.Center).PadSides(0, 0, 0, marker.Advance).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand, Expandable: true, Expanded: open}).
 		Draw(func(d *ui.DrawContext) {
 			if d.State.FocusVisible {
@@ -127,7 +131,8 @@ func (s *Screen) disclosureSummary(c ui.C, label string, open bool, size kit.Tex
 		})
 	l.TabStop(row)
 	row.Children(func() {
-		l.Text(c.Key("text"), label, size, kit.WeightNormal, fg)
+		ui.Key("text")
+		l.Text(label, size, kit.WeightNormal, fg)
 	})
 	return row.Clicked()
 }
@@ -183,17 +188,18 @@ func markStatus(d *ui.DrawContext) {
 // 返回输入框这一帧是否有焦点。height 是整框高度（含边框）；pad 是左右内边距（不含边框）；
 // lift 是把文字基线上抬的量（逻辑像素）：渲染层 12px 文字在 34px 高的 <input> 里落点恰在取整的临界处，InputPad 的取整会差 1 个设备像素，
 // 给 InputPad 的框高减去 lift 让它落到同一行；文字区仍铺满整框。
-func (s *Screen) boxedInput(c ui.C, f *ui.Field, name, placeholder string, size, height, pad, radius, lift float32) (focused bool) {
+func (s *Screen) boxedInput(f *ui.Field, name, placeholder string, size, height, pad, radius, lift float32) (focused bool) {
 	l := s.Look
 	t := l.T
 	var ring float32
-	ui.Column(c).FillWidth().Height(height).
+	ui.Column().FillWidth().Height(height).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Background, Border: t.Border, BorderW: 1, Radius: radius})
 			l.PaintInputRing(d, ring, radius)
 		}).
 		Children(func() {
-			box := l.Input(c.Key("input"), f, name, placeholder, kit.InputSpec{
+			ui.Key("input")
+			box := l.Input(f, name, placeholder, kit.InputSpec{
 				Size: size, Weight: kit.WeightNormal, Color: t.Foreground, Placeholder: tokens.Tailwind("gray-400"),
 				Height: height - lift, Left: pad + 1, Right: pad + 1,
 			}).Absolute().Inset(0)

@@ -57,8 +57,9 @@ type runRig struct {
 	flex     FlexColumn
 	windowed bool
 	na, nb   int
-	extra    float32 // 非零时第一个标题之前多一个这么高的块（让各段的上缘整体下移）
-	calls    int     // 最近一帧 Row 被调用的次数（只在窗口化的页面里累计）
+	extra    float32         // 非零时第一个标题之前多一个这么高的块（让各段的上缘整体下移）
+	calls    int             // 最近一帧 Row 被调用的次数（只在窗口化的页面里累计）
+	declared map[string]bool // 最近一帧实际声明过的行文字
 	view     ScrollView
 	overscan int       // 窗口化时的余量；0 取默认
 	estimate float32   // 窗口化时的行高估计；0 取默认
@@ -74,24 +75,30 @@ func (r *runRig) rowItem() FlexItem {
 	return FlexItem{Shrink: true, MinHeight: 32}
 }
 
-func (r *runRig) row(c ui.C, prefix string, i int) {
-	ui.Column(c.Key(fmt.Sprintf("%s%d", prefix, i))).FillWidth().Height(runRowH).Children(func() {
-		ui.Text(c, fmt.Sprintf("%s-%d", prefix, i))
+func (r *runRig) row(prefix string, i int) {
+	label := fmt.Sprintf("%s-%d", prefix, i)
+	if r.declared != nil {
+		r.declared[label] = true
+	}
+	ui.Key(fmt.Sprintf("%s%d", prefix, i))
+	ui.Column().FillWidth().Height(runRowH).Children(func() {
+		ui.Text(label)
 	})
 }
 
 // heading 对应侧栏的分区标题：上下有外边距，不收缩。
-func (r *runRig) heading(c ui.C, key string) {
+func (r *runRig) heading(key string) {
 	r.flex.Item(FlexItem{MarginTop: 16, MarginBottom: 4})
-	ui.Column(c.Key(key)).FillWidth().Height(20).Children(func() { ui.Text(c, key) })
+	ui.Key(key)
+	ui.Column().FillWidth().Height(20).Children(func() { ui.Text(key) })
 }
 
-func (r *runRig) segment(c ui.C, prefix string, n int) {
+func (r *runRig) segment(prefix string, n int) {
 	item := r.rowItem()
 	if !r.windowed {
 		for i := 0; i < n; i++ {
 			r.flex.Item(item)
-			r.row(c, prefix, i)
+			r.row(prefix, i)
 		}
 		return
 	}
@@ -102,9 +109,9 @@ func (r *runRig) segment(c ui.C, prefix string, n int) {
 	if r.blind {
 		view.Viewport = 0
 	}
-	r.flex.Run(c, FlexRun{Key: prefix, N: n, Item: item, View: view, Overscan: r.overscan, Estimate: r.estimate, Row: func(i int) {
+	r.flex.Run(FlexRun{Key: prefix, N: n, Item: item, View: view, Overscan: r.overscan, Estimate: r.estimate, Row: func(i int) {
 		r.calls++
-		r.row(c, prefix, i)
+		r.row(prefix, i)
 	}})
 }
 
@@ -120,23 +127,29 @@ func openRunWith(t *testing.T, windowed bool, na, nb int, setup func(*runRig)) *
 	if setup != nil {
 		setup(r)
 	}
-	r.harness = openPage(t, still(), testViewW, testViewH, func(l *Look, c ui.C) {
+	r.harness = openPage(t, still(), testViewW, testViewH, func(l *Look) {
 		r.calls = 0
-		ui.Column(c.Key("page")).Fill().Children(func() {
-			l.ScrollAreaView(c.Key("list"), testPad, func(view ScrollView) {
+		r.declared = map[string]bool{}
+		ui.Key("page")
+		ui.Column().Fill().Children(func() {
+			ui.Key("list")
+			l.ScrollAreaView(testPad, func(view ScrollView) {
 				r.view = view
 				r.flex.Begin(view.Viewport)
-				r.flex.Box(c.Key("body")).Children(func() {
+				ui.Key("body")
+				r.flex.Box().Children(func() {
 					if r.extra > 0 {
 						r.flex.Item(FlexItem{})
-						ui.Column(c.Key("extra")).FillWidth().Height(r.extra).Children(func() { ui.Text(c, "EXTRA") })
+						ui.Key("extra")
+						ui.Column().FillWidth().Height(r.extra).Children(func() { ui.Text("EXTRA") })
 					}
-					r.heading(c, "ha")
-					r.segment(c, "a", r.na)
-					r.heading(c, "hb")
-					r.segment(c, "b", r.nb)
+					r.heading("ha")
+					r.segment("a", r.na)
+					r.heading("hb")
+					r.segment("b", r.nb)
 					r.flex.Item(FlexItem{Shrink: true, MinAuto: true, MarginTopAuto: true})
-					ui.Column(c.Key("foot")).FillWidth().Height(40).Children(func() { ui.Text(c, "FOOT") })
+					ui.Key("foot")
+					ui.Column().FillWidth().Height(40).Children(func() { ui.Text("FOOT") })
 				})
 			}).FillWidth().Grow(1).MinHeight(0)
 		})
@@ -275,18 +288,15 @@ func TestRunDeclaresOnlyTheWindowAtTenThousandRows(t *testing.T) {
 	}
 	check("顶部")
 	// 顶部的窗口是精确的：看得见 a-0…a-17（视口含内边距共 600 高，第一行上缘 40，每行 32），上下余量各 3 行，
-	// 所以 a-20 已经声明（画在视口之外、被裁掉），a-21 还没有；段 b 在视口之外，只留第一行加余量（b-0…b-3）。
-	painted := map[string]bool{}
-	for _, text := range r.session.Texts() {
-		painted[text] = true
-	}
+	// 所以 a-20 已经声明（在视口加 32px 绘制裁剪余量之外，Viva v0.7.0 跳过绘制），a-21 还没有；
+	// 段 b 在视口之外，只留第一行加余量（b-0…b-3）。
 	for _, want := range []string{"a-0", "a-17", "a-20", "b-0", "b-3"} {
-		if !painted[want] {
+		if !r.declared[want] {
 			t.Errorf("顶部：%q 应已声明", want)
 		}
 	}
 	for _, not := range []string{"a-21", "b-4"} {
-		if painted[not] {
+		if r.declared[not] {
 			t.Errorf("顶部：%q 不该声明（超出视口加余量）", not)
 		}
 	}
@@ -380,20 +390,23 @@ func (h *harness) step() {
 func TestRunFirstFrameDeclaresTopRowsThenSettles(t *testing.T) {
 	r := &runRig{windowed: true, na: 5000, nb: 5000}
 	first := -1
-	r.harness = openPage(t, still(), testViewW, testViewH, func(l *Look, c ui.C) {
+	r.harness = openPage(t, still(), testViewW, testViewH, func(l *Look) {
 		if first < 0 && r.calls > 0 { // 第一帧的声明量：在重置之前取
 			first = r.calls
 		}
 		r.calls = 0
-		ui.Column(c.Key("page")).Fill().Children(func() {
-			l.ScrollAreaView(c.Key("list"), testPad, func(view ScrollView) {
+		ui.Key("page")
+		ui.Column().Fill().Children(func() {
+			ui.Key("list")
+			l.ScrollAreaView(testPad, func(view ScrollView) {
 				r.view = view
 				r.flex.Begin(view.Viewport)
-				r.flex.Box(c.Key("body")).Children(func() {
-					r.heading(c, "ha")
-					r.segment(c, "a", r.na)
-					r.heading(c, "hb")
-					r.segment(c, "b", r.nb)
+				ui.Key("body")
+				r.flex.Box().Children(func() {
+					r.heading("ha")
+					r.segment("a", r.na)
+					r.heading("hb")
+					r.segment("b", r.nb)
 				})
 			}).FillWidth().Grow(1).MinHeight(0)
 		})

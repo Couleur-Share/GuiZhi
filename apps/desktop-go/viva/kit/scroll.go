@@ -17,8 +17,8 @@ const scrollbarPx float32 = 8
 // 外壳在窗口里每次交互都会重绘；无头测试用 Settle 补帧。
 //
 // pad 是内容四边的内边距（上、右、下、左），它在滚动条槽之内。
-func (l *Look) ScrollArea(c ui.C, pad [4]float32, body func()) ui.Box {
-	return l.ScrollAreaView(c, pad, func(ScrollView) { body() })
+func (l *Look) ScrollArea(pad [4]float32, body func()) ui.Box {
+	return l.ScrollAreaView(pad, func(ScrollView) { body() })
 }
 
 // ScrollView 是滚动区在上一帧布局之后的几何：窗口化的行列（RowWindow）据此决定这一帧声明哪些行。
@@ -54,25 +54,26 @@ func (v ScrollView) Span() (lo, hi float32) {
 }
 
 // ScrollAreaView 是 ScrollArea，另把滚动区上一帧的几何交给 body。
-func (l *Look) ScrollAreaView(c ui.C, pad [4]float32, body func(ScrollView)) ui.Box {
-	return l.scrollArea(c, pad, false, body)
+func (l *Look) ScrollAreaView(pad [4]float32, body func(ScrollView)) ui.Box {
+	return l.scrollArea(pad, false, body)
 }
 
 // ScrollAreaFlush 是 ScrollArea，但溢出恰好 0.5px 也算溢出（槽与拇指都出）：Chromium 按 1/64 像素判定溢出，
 // 而 ScrollArea 的 0.5px 容差把「恰好 0.5」放成了没有滚动条。处理中心在小字号档下列表溢出恰好 0.5px，渲染层出了滚动条槽（M3-1，`inbox.all` 的 T2）。
 // 容差没有统一改小：已通过对照的家族没有逐个核对过，改动留给下一次全量回归（见交付报告）。
-func (l *Look) ScrollAreaFlush(c ui.C, pad [4]float32, body func()) ui.Box {
-	return l.scrollArea(c, pad, true, func(ScrollView) { body() })
+func (l *Look) ScrollAreaFlush(pad [4]float32, body func()) ui.Box {
+	return l.scrollArea(pad, true, func(ScrollView) { body() })
 }
 
 // ScrollAreaFlushView 是 ScrollAreaFlush，另把滚动区上一帧的几何交给 body（窗口化的行列据此声明视口附近的行，同 ScrollAreaView）。
-func (l *Look) ScrollAreaFlushView(c ui.C, pad [4]float32, body func(ScrollView)) ui.Box {
-	return l.scrollArea(c, pad, true, body)
+func (l *Look) ScrollAreaFlushView(pad [4]float32, body func(ScrollView)) ui.Box {
+	return l.scrollArea(pad, true, body)
 }
 
 // scrollArea 是 ScrollAreaView 的实现：溢出超过 0.5px 算溢出，inclusive 为真时恰好 0.5px 也算。
-func (l *Look) scrollArea(c ui.C, pad [4]float32, inclusive bool, body func(ScrollView)) ui.Box {
-	box := ui.Scroll(c)
+func (l *Look) scrollArea(pad [4]float32, inclusive bool, body func(ScrollView)) ui.Box {
+	l.WatchLayout()
+	box := ui.Scroll()
 	state := box.ScrollState()
 	// 区里声明的可聚焦控件登记到这个区域名下（Tab 可达与聚焦跟随滚动，见 reach.go）；快照在画完时取。
 	area := l.reach.enter(state)

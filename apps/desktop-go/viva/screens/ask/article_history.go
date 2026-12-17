@@ -62,7 +62,7 @@ func (s *Screen) syncArticleSearch(store *HistoryStore, itemID string) {
 
 // articleHistory 是列表：max-h-56 shrink-0 overflow-auto border-b border-border p-2。
 // onOpen 在点了某个会话的标题时调用（界面线程）。
-func (s *Screen) articleHistory(c ui.C, itemID string, onOpen func(id string)) {
+func (s *Screen) articleHistory(itemID string, onOpen func(id string)) {
 	l := s.Look
 	t := l.T
 	h := &s.art.hist
@@ -78,30 +78,34 @@ func (s *Screen) articleHistory(c ui.C, itemID string, onOpen func(id string)) {
 	h.rows.Begin()
 	view := store.View()
 
-	ui.Column(c.Key("history")).FillWidth().Shrink(0).PadSides(0, 0, 1, 0).
+	ui.Key("history")
+	ui.Column().FillWidth().Shrink(0).PadSides(0, 0, 1, 0).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border) }).
 		Children(func() {
 			pad := l.Space(2)
-			l.ScrollArea(c.Key("scroll"), [4]float32{pad, pad, pad, pad}, func() {
+			ui.Key("scroll")
+			l.ScrollArea([4]float32{pad, pad, pad, pad}, func() {
 				// mb-2 w-full rounded border border-border bg-background px-2 py-1 text-xs
-				ui.Column(c.Key("search-wrap")).FillWidth().MarginBottom(l.Space(2)).Children(func() {
-					s.boxedInput(c.Key("search"), &h.search, locales.ArticleAskHistorySearch(), locales.ArticleAskHistorySearchPlaceholder(),
+				ui.Key("search-wrap")
+				ui.Column().FillWidth().MarginBottom(l.Space(2)).Children(func() {
+					ui.Key("search")
+					s.boxedInput(&h.search, locales.ArticleAskHistorySearch(), locales.ArticleAskHistorySearchPlaceholder(),
 						l.Rem(0.75), l.Rem(1)+l.Space(2)+2, l.Space(2), l.Rem(0.25), 0)
 				})
 				for _, e := range view.Entries {
-					s.articleHistoryRow(c, e, view.Loading, onOpen)
+					s.articleHistoryRow(e, view.Loading, onOpen)
 				}
-				s.articleHistoryFooter(c, store, view)
+				s.articleHistoryFooter(store, view)
 			}).FillWidth().MaxHeight(l.Rem(14))
 		})
 
-	s.renameDialog(c, "article-rename", &h.rename, store)
-	s.articleHistoryDelete(c, store)
+	s.renameDialog("article-rename", &h.rename, store)
+	s.articleHistoryDelete(store)
 }
 
 // articleHistoryRow 是一行会话：group flex items-center gap-0.5。标题钮（ghost sm、左对齐、占满）在 busy 时禁用；
 // 重命名与删除两枚 24px 的图标钮在行内悬停或聚焦时才显现。
-func (s *Screen) articleHistoryRow(c ui.C, e services.AskSessionMeta, busy bool, onOpen func(id string)) {
+func (s *Screen) articleHistoryRow(e services.AskSessionMeta, busy bool, onOpen func(id string)) {
 	l := s.Look
 	t := l.T
 	h := &s.art.hist
@@ -110,10 +114,11 @@ func (s *Screen) articleHistoryRow(c ui.C, e services.AskSessionMeta, busy bool,
 	if title == "" {
 		title = locales.AskUntitledSession()
 	}
-	c = c.Key("session-" + e.ID)
-	hot := h.rows.Active(c.Canvas(), group)
-	ui.Row(c).FillWidth().Items(ui.Center).Gap(l.Space(0.5)).Children(func() {
-		b := l.Button(c.Key("open"), kit.ButtonSpec{Label: title, Disabled: busy, Groups: &h.rows, Group: group}, l.UIGhostButton(kit.UIButtonSM)).
+	ui.Key("session-" + e.ID)
+	hot := h.rows.Active(ui.Canvas(), group)
+	ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(0.5)).Children(func() {
+		ui.Key("open")
+		b := l.Button(kit.ButtonSpec{Label: title, Disabled: busy, Groups: &h.rows, Group: group}, l.UIGhostButton(kit.UIButtonSM)).
 			Grow(1).Shrink(1).MinWidth(0)
 		if b.Clicked() {
 			onOpen(e.ID)
@@ -126,7 +131,8 @@ func (s *Screen) articleHistoryRow(c ui.C, e services.AskSessionMeta, busy bool,
 		icon := func(key string, name string, ic kit.ButtonSpec, st kit.ButtonStyle) bool {
 			ic.Name, ic.Hint, ic.Center, ic.Groups, ic.Group = name, name, true, &h.rows, group
 			ic.IconSize = l.Rem(0.875)
-			box := l.Button(c.Key(key), ic, st).Shrink(0)
+			ui.Key(key)
+			box := l.Button(ic, st).Shrink(0)
 			if !hot {
 				box = box.Opacity(0)
 			}
@@ -147,38 +153,45 @@ func (s *Screen) articleHistoryRow(c ui.C, e services.AskSessionMeta, busy bool,
 }
 
 // articleHistoryFooter 是列表底部：没有匹配（无错误、不在加载时）的说明、读取失败的提示（带重试）、「加载更多」与加载中的指示。
-func (s *Screen) articleHistoryFooter(c ui.C, store *HistoryStore, view HistoryView) {
+func (s *Screen) articleHistoryFooter(store *HistoryStore, view HistoryView) {
 	l := s.Look
 	t := l.T
 	if !view.Loading && len(view.Entries) == 0 && view.Error == "" {
-		l.Text(c.Key("empty"), locales.ArticleAskHistoryNoMatch(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+		ui.Key("empty")
+		l.Text(locales.ArticleAskHistoryNoMatch(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 	}
 	if view.Error != "" {
-		ui.Flow(c.Key("error")).FillWidth().Items(ui.Center).Gap(l.Space(1)).LineGap(0).
+		ui.Key("error")
+		ui.Flow().FillWidth().Items(ui.Center).Gap(l.Space(1)).LineGap(0).
 			Draw(func(d *ui.DrawContext) { markAlert(d) }).
 			Children(func() {
-				l.Text(c.Key("text"), view.Error, kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped()).Shrink(1).MinWidth(0)
-				b := l.Button(c.Key("retry"), kit.ButtonSpec{Label: locales.CommonRetry()}, l.UIGhostButton(kit.UIButtonSM))
+				ui.Key("text")
+				l.Text(view.Error, kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped()).Shrink(1).MinWidth(0)
+				ui.Key("retry")
+				b := l.Button(kit.ButtonSpec{Label: locales.CommonRetry()}, l.UIGhostButton(kit.UIButtonSM))
 				if b.Clicked() {
 					s.spawn(func() { store.Load(false) })
 				}
 			})
 	}
 	if view.HasMore {
-		b := l.Button(c.Key("more"), kit.ButtonSpec{Label: locales.ImportsLoadMore(), Disabled: view.Loading}, l.UISecondaryButton(kit.UIButtonSM))
+		ui.Key("more")
+		b := l.Button(kit.ButtonSpec{Label: locales.ImportsLoadMore(), Disabled: view.Loading}, l.UISecondaryButton(kit.UIButtonSM))
 		if b.Clicked() {
 			s.spawn(func() { store.Load(true) })
 		}
 	}
 	if view.Loading {
-		ui.Column(c.Key("loading")).FillWidth().Draw(func(d *ui.DrawContext) { markStatus(d) }).Children(func() {
-			l.Text(c.Key("text"), locales.CommonLoading(), kit.TextXS, kit.WeightNormal, t.Foreground)
+		ui.Key("loading")
+		ui.Column().FillWidth().Draw(func(d *ui.DrawContext) { markStatus(d) }).Children(func() {
+			ui.Key("text")
+			l.Text(locales.CommonLoading(), kit.TextXS, kit.WeightNormal, t.Foreground)
 		})
 	}
 }
 
 // articleHistoryDelete 是删除确认；确认后删除并重读本文历史（渲染层 deleteSession(...).then(重读)）。
-func (s *Screen) articleHistoryDelete(c ui.C, store *HistoryStore) {
+func (s *Screen) articleHistoryDelete(store *HistoryStore) {
 	l := s.Look
 	h := &s.art.hist
 	spec := kit.ConfirmSpec{
@@ -189,7 +202,8 @@ func (s *Screen) articleHistoryDelete(c ui.C, store *HistoryStore) {
 		spec.Open = true
 		spec.Message = locales.AskDeleteSessionConfirm(h.deleting.Title)
 	}
-	switch l.ConfirmDialog(c.Key("article-delete"), &h.confirm, spec) {
+	ui.Key("article-delete")
+	switch l.ConfirmDialog(&h.confirm, spec) {
 	case kit.ConfirmAccepted:
 		if target := h.deleting; target != nil {
 			id := target.ID

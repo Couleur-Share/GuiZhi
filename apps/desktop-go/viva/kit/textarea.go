@@ -30,14 +30,14 @@ type TextAreaSpec struct {
 // 给了 spec.Placeholder 时返回的盒子用了 DrawOver：调用方不要再对它调 DrawOver（会顶掉占位符的绘制）。
 //
 // 已知差异：渲染层 text-sm 的行高是 20px，Viva 多行框的行高是字号加 7（14px 字号时 21px），所以同样的框高里可见的行数略少于渲染层。
-func (l *Look) TextArea(c ui.C, f *ui.Field, label, placeholder string, spec TextAreaSpec) ui.Box {
+func (l *Look) TextArea(f *ui.Field, label, placeholder string, spec TextAreaSpec) ui.Box {
 	clear := tokens.RGBA(0, 0, 0, 0)
 	own := spec.Placeholder != (tokens.Color{}) && placeholder != ""
 	shown := placeholder
 	if own {
 		shown = ""
 	}
-	box := ui.TextArea(c, f, label, shown).
+	box := ui.TextArea(f, label, shown).
 		Height(spec.Height).
 		PadSides(spec.PadY, spec.PadX, spec.PadY, spec.PadX).
 		Background(l.Col(clear)).

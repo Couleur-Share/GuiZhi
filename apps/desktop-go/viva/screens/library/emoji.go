@@ -28,14 +28,15 @@ const emojiOverflow float32 = 4
 // 而 Viva 的彩色字形不理会文字色的 alpha、总以满不透明绘制：着色器在这种纹理上直接取像素颜色，不乘文字色 alpha
 // （`internal/platform/windows/shaders/scene.hlsl` 的 textFragment，textMode 0）。这条差异登记在 A-023；
 // 这里仍把文字色取成不透明、alpha 交给外层盒的整体不透明度——单色字形（文字字体里的符号）得到同样的结果。
-func (s *Screen) emojiGlyph(c ui.C, emoji string, size, slot float32, fg tokens.Color) {
+func (s *Screen) emojiGlyph(emoji string, size, slot float32, fg tokens.Color) {
 	l := s.Look
 	advance := size * emojiAdvanceEm
-	box := ui.Row(c).Width(advance).Shrink(0).Opacity(fg.A).MarginTop(-emojiOverflow).MarginBottom(-emojiOverflow)
+	box := ui.Row().Width(advance).Shrink(0).Opacity(fg.A).MarginTop(-emojiOverflow).MarginBottom(-emojiOverflow)
 	if over := advance - slot; slot > 0 && over > 0 {
 		box = box.MarginLeft(-over / 2).MarginRight(-over / 2)
 	}
 	box.Children(func() {
-		l.TextPx(c.Key("emoji"), emoji, size, size+2*emojiOverflow, kit.WeightNormal, fg.WithAlpha(1))
+		ui.Key("emoji")
+		l.TextPx(emoji, size, size+2*emojiOverflow, kit.WeightNormal, fg.WithAlpha(1))
 	})
 }

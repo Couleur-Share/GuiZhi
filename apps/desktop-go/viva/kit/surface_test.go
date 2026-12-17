@@ -36,15 +36,15 @@ func TestSnapRect(t *testing.T) {
 func TestPaintSurfaceSnapsLikeChromium(t *testing.T) {
 	look := NewLook(DefaultSpec())
 	surface := Surface{Bg: tokens.RGBA(10, 20, 30, 1), Radius: 8}
-	page := ui.NewPage(ui.PageConfig{View: func(c ui.C) {
-		ui.Column(c).PadTop(356.75).PadLeft(21).Children(func() {
-			ui.Column(c).Width(100).Height(111.5).Draw(func(d *ui.DrawContext) {
+	page := ui.NewPage(ui.PageConfig{View: func() {
+		ui.Column().PadTop(356.75).PadLeft(21).Children(func() {
+			ui.Column().Width(100).Height(111.5).Draw(func(d *ui.DrawContext) {
 				look.PaintSurface(d, surface)
 			})
 		})
 	}})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: "surface", Width: 200, Height: 600}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ConfigurePage(page, app.Config{Title: "surface", Width: 200, Height: 600}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

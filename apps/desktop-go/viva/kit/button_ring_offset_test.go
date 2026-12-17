@@ -13,11 +13,13 @@ import (
 // offsetRingPage 打开一页：一枚底色透明的按钮，按给定样式 Tab 键盘聚焦，返回截图取点函数、按钮外框与页面底色。
 func offsetRingPage(t *testing.T, mutate func(st *ButtonStyle)) (func(x, y int) color.RGBA, gfx.Rect, color.RGBA) {
 	t.Helper()
-	h := openPage(t, still(), 200, 100, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 200, 100, func(l *Look) {
 		style := ButtonStyle{Height: 28, PadX: 12, Radius: 4, Text: TextXS, Fg: l.T.Foreground, Ring: tokens.RGBA(255, 0, 0, 1), FocusRing: true}
 		mutate(&style)
-		ui.Row(c.Key("row")).PadSides(30, 30, 30, 30).Children(func() {
-			l.Button(c.Key("b"), ButtonSpec{Label: "目录"}, style)
+		ui.Key("row")
+		ui.Row().PadSides(30, 30, 30, 30).Children(func() {
+			ui.Key("b")
+			l.Button(ButtonSpec{Label: "目录"}, style)
 		})
 	})
 	h.keys("Tab")
@@ -119,10 +121,12 @@ func TestUIGhostButtonRingOffsetFollowsTheRenderer(t *testing.T) {
 // 真实的 ghost 样式聚焦：按钮外 2 px 是白色留白，再外 2 px 是 border 令牌色的环。
 func TestUIGhostButtonFocusedShowsWhiteGapThenBorderRing(t *testing.T) {
 	var border tokens.Color
-	h := openPage(t, still(), 200, 100, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 200, 100, func(l *Look) {
 		border = l.T.Border
-		ui.Row(c.Key("row")).PadSides(30, 30, 30, 30).Children(func() {
-			l.Button(c.Key("b"), ButtonSpec{Label: "目录"}, l.UIGhostButton(UIButtonSM))
+		ui.Key("row")
+		ui.Row().PadSides(30, 30, 30, 30).Children(func() {
+			ui.Key("b")
+			l.Button(ButtonSpec{Label: "目录"}, l.UIGhostButton(UIButtonSM))
 		})
 	})
 	h.keys("Tab")

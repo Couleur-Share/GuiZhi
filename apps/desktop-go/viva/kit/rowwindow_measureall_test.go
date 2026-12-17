@@ -396,12 +396,14 @@ type reachWindowRig struct {
 func openReachWindow(t *testing.T, n, overscan int) *reachWindowRig {
 	t.Helper()
 	r := &reachWindowRig{w: &RowWindow{Seed: reachRowH, Overscan: overscan}, n: n}
-	r.harness = openPage(t, still(), 200, reachViewH, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Fill().Children(func() {
-			l.ScrollAreaView(c.Key("area"), [4]float32{}, func(view ScrollView) {
-				r.w.Rows(c, RowsSpec{
+	r.harness = openPage(t, still(), 200, reachViewH, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Fill().Children(func() {
+			ui.Key("area")
+			l.ScrollAreaView([4]float32{}, func(view ScrollView) {
+				r.w.Rows(RowsSpec{
 					N: r.n, View: view, Key: testKey, Fixed: reachRowH,
-					Row: func(i int) ui.Box { return reachButton(l, c, fmt.Sprintf("b%d", i), reachName(i)) },
+					Row: func(i int) ui.Box { return reachButton(l, fmt.Sprintf("b%d", i), reachName(i)) },
 				})
 			}).FillWidth().Grow(1).MinHeight(0)
 		})

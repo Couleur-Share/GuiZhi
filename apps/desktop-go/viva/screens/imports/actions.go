@@ -111,28 +111,28 @@ func (s *Screen) rowActions(task services.ImportTask) []rowAction {
 // pointer-events-none absolute right-2 top-1.5 flex items-center gap-0.5 rounded-lg border border-border bg-popover
 // px-1 py-0.5 opacity-0 shadow-sm transition-opacity duration-quick，group-hover / group-focus-within 时 opacity-100。
 // 条里的按钮一直在可访问树里（渲染层只是透明），所以始终声明，只用不透明度表现显隐。
-func (s *Screen) actionBar(c ui.C, task services.ImportTask, active bool) {
+func (s *Screen) actionBar(task services.ImportTask, active bool) {
 	l := s.Look
 	t := l.T
-	c = c.Key("actions")
-	id := ui.ID(c)
-	p := l.HoverProgress(c, id, 0, active, kit.DurationQuick)
+	ui.Key("actions")
+	id := ui.ID()
+	p := l.HoverProgress(id, 0, active, kit.DurationQuick)
 	pad := func(n float32) float32 { return l.Space(n) + 1 }
 	// CSS 的绝对定位相对祖先的内边距盒（行 1px 边框的内侧），Viva 的 Absolute 相对外框：top / right 各补一条边框的宽度。
-	ui.Row(c).Absolute().Top(l.Space(1.5)+1).Right(l.Space(2)+1).Items(ui.Center).Gap(l.Space(0.5)).
+	ui.Row().Absolute().Top(l.Space(1.5)+1).Right(l.Space(2)+1).Items(ui.Center).Gap(l.Space(0.5)).
 		PadSides(pad(0.5), pad(1), pad(0.5), pad(1)).Opacity(p).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Popover, Border: t.Border, BorderW: 1, Radius: l.Rem(0.75), Shadows: kit.ShadowSM})
 		}).
 		Children(func() {
 			for _, a := range s.rowActions(task) {
-				s.rowActionButton(c, task, a)
+				s.rowActionButton(task, a)
 			}
 		})
 }
 
 // rowActionButton 是一枚动作：inline-flex h-6 w-6 rounded-md，muted 图标，悬停 bg-accent/60 text-foreground（删除是 bg-destructive/10 text-destructive）。
-func (s *Screen) rowActionButton(c ui.C, task services.ImportTask, a rowAction) {
+func (s *Screen) rowActionButton(task services.ImportTask, a rowAction) {
 	l := s.Look
 	t := l.T
 	size := l.Rem(1.5)
@@ -143,7 +143,8 @@ func (s *Screen) rowActionButton(c ui.C, task services.ImportTask, a rowAction) 
 	if a.destructive {
 		st.FgHover, st.BgHover = t.Destructive, t.Destructive.WithAlpha(0.1)
 	}
-	b := l.Button(c.Key(a.key), kit.ButtonSpec{
+	ui.Key(a.key)
+	b := l.Button(kit.ButtonSpec{
 		Name: a.label, Icon: a.icon, IconSize: l.Rem(0.875), Center: true, Groups: &s.rowHover, Group: task.ID, Hint: a.label,
 	}, st)
 	if b.Clicked() {

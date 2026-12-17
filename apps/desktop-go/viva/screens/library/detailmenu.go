@@ -17,17 +17,18 @@ import (
 
 // detailMore 是头部的「更多」钮与它的菜单：aria-haspopup="menu"、aria-expanded。菜单靠右对齐按钮右缘（渲染层 rect.right - 160），
 // 开在按钮下方 4px；菜单开着时再点按钮是收起。
-func (s *Screen) detailMore(c ui.C, v View, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) detailMore(v View, item services.LibraryItem, caps ItemCaps) {
 	l := s.Look
 	d := &s.detail
-	mc := c.Key("more")
+	ui.Key("more")
 	style := s.actionButtonStyle()
-	box := s.inlineButton(mc, inlineSpec{
+	box := s.inlineButton(inlineSpec{
 		Name: locales.LibraryMoreActions(), Popup: true, Open: d.more.open,
 		Fg: style.Fg, FgHover: style.FgHover, BgHover: style.BgHover,
 		Radius: style.Radius, Height: style.Height, Width: style.Width, Ring: style.Ring, Rect: &d.moreRect,
 	}, func(fg tokens.Color) {
-		l.Icon(mc.Key("icon"), icons.Ellipsis, l.Rem(1), fg)
+		ui.Key("icon")
+		l.Icon(icons.Ellipsis, l.Rem(1), fg)
 	})
 	if box.Clicked() {
 		if d.more.open {
@@ -37,18 +38,19 @@ func (s *Screen) detailMore(c ui.C, v View, item services.LibraryItem, caps Item
 			d.more.show(gfx.Point{X: r.X + r.Width - moreMenuWidth, Y: r.Y + r.Height + 4})
 		}
 	}
-	s.moreMenuView(c, v, item, caps)
+	s.moreMenuView(v, item, caps)
 }
 
 // moreMenuView 声明「更多」菜单。每一帧都要经过 ContextMenu：关着的那一帧它负责复位。
-func (s *Screen) moreMenuView(c ui.C, v View, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) moreMenuView(v View, item services.LibraryItem, caps ItemCaps) {
 	d := &s.detail
 	var items []kit.MenuItem
 	if d.more.open {
 		items = s.moreMenuItems(item, caps, v.Detail.Tools)
 	}
 	keep := d.moreRect
-	if s.Look.ContextMenu(c.Key("more-menu"), &d.more.st, kit.MenuSpec{
+	ui.Key("more-menu")
+	if s.Look.ContextMenu(&d.more.st, kit.MenuSpec{
 		Open: d.more.open, X: d.more.at.X, Y: d.more.at.Y, Items: items, Keep: &keep,
 	}) {
 		d.more.close()

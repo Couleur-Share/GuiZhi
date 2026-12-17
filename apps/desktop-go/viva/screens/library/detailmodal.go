@@ -65,18 +65,20 @@ func (s *Screen) settleDetailModal() {
 func (s *Screen) DetailModalOpen() bool { return s.detail.modal.open }
 
 // detailModalView 声明详情浮层。isReady：没有选中的条目就不开（渲染层 Boolean(selectedId)），避免闪一下上一条的内容。
-func (s *Screen) detailModalView(c ui.C, v View) {
+func (s *Screen) detailModalView(v View) {
 	l := s.Look
 	m := &s.detail.modal
 	s.settleDetailModal()
 	open := m.open && v.List.SelectedID != ""
-	closed := l.Modal(c.Key("detail-modal"), &m.state, kit.ModalSpec{
+	ui.Key("detail-modal")
+	closed := l.Modal(&m.state, kit.ModalSpec{
 		Open: open, Size: kit.ModalFullscreen, DialogLabel: locales.CommonDialog(), CloseLabel: locales.CommonClose(), RawBody: true,
-		Body: func(c ui.C) {
-			s.reviewBar(c, v)
+		Body: func() {
+			s.reviewBar(v)
 			// min-h-0 flex-1：浮层的内容区是 flex-col，详情填满剩下的高度。
-			ui.Column(c.Key("detail")).FillWidth().Grow(1).MinHeight(0).Children(func() {
-				s.itemDetail(c, v, s.closeDetail)
+			ui.Key("detail")
+			ui.Column().FillWidth().Grow(1).MinHeight(0).Children(func() {
+				s.itemDetail(v, s.closeDetail)
 			})
 		},
 	})
@@ -87,7 +89,7 @@ func (s *Screen) detailModalView(c ui.C, v View) {
 
 // reviewBar 是整理导航条（渲染层 ReviewNavigation）：flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2，
 // 左边是「第几条 / 共几条」，右边是上一条、下一条与「保存并下一条」；没有在整理（顺序为空）时整条不存在。
-func (s *Screen) reviewBar(c ui.C, v View) {
+func (s *Screen) reviewBar(v View) {
 	l := s.Look
 	t := l.T
 	r := v.Review
@@ -103,12 +105,14 @@ func (s *Screen) reviewBar(c ui.C, v View) {
 		parts = append(parts, " · "+locales.LibraryWorkflowSkipped(len(r.Skipped)))
 	}
 	atFirst, atLast := index <= 0, index >= len(r.IDs)-1
-	ui.Flow(c.Key("review-bar")).FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(2)).
+	ui.Key("review-bar")
+	ui.Flow().FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(2)).
 		PadSides(l.Space(2), l.Space(4), l.Space(2)+1, l.Space(4)).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border) }).
 		Children(func() {
 			// mr-auto：自动外边距吃掉这一行的剩余宽度，把按钮推到行尾；这里让文字行增长，效果相同。
-			l.TextRuns(c.Key("count"), kit.TextXS, kit.WeightNormal, t.MutedForeground, parts...).Grow(1)
+			ui.Key("count")
+			l.TextRuns(kit.TextXS, kit.WeightNormal, t.MutedForeground, parts...).Grow(1)
 			nav := func(key, name string, disabled bool, style kit.ButtonStyle, dir int) {
 				spec := kit.ButtonSpec{Label: name, Disabled: disabled}
 				if dir != 0 && key != "save-next" {
@@ -118,7 +122,8 @@ func (s *Screen) reviewBar(c ui.C, v View) {
 					}
 					spec.Description = spec.Hint // title 与按钮文字不同：可访问描述
 				}
-				if l.Button(c.Key(key), spec, style).Clicked() {
+				ui.Key(key)
+				if l.Button(spec, style).Clicked() {
 					d := dir
 					s.Store.Spawn(func() { s.Store.ReviewNavigate(s.Ctx, d) })
 				}

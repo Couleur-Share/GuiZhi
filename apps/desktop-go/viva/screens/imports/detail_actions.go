@@ -25,14 +25,14 @@ func (s *Screen) inlineFlexExtra(icon float32) float32 {
 
 // detailActions 是动作区：flex items-center gap-2 border-t border-border pt-4。
 // 顺序：打开条目 / 打开已有条目、打开原条目、验证类或普通重试、登录态重试。
-func (s *Screen) detailActions(c ui.C, task services.ImportTask, openable string, pair refreshPair, hasPair bool) {
+func (s *Screen) detailActions(task services.ImportTask, openable string, pair refreshPair, hasPair bool) {
 	l := s.Look
 	t := l.T
 	canRetry := task.Status == services.ImportStatusFailed || task.Status == services.ImportStatusCanceled
 	authPlatform := AuthenticatedRetryPlatform(task)
 	snap := s.detailSnapshot()
 
-	ui.Row(c).FillWidth().Items(ui.Center).Gap(l.Space(2)).PadSides(l.Space(4)+1, 0, 0, 0).
+	ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).PadSides(l.Space(4)+1, 0, 0, 0).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border) }).
 		Children(func() {
 			if openable != "" {
@@ -40,14 +40,16 @@ func (s *Screen) detailActions(c ui.C, task services.ImportTask, openable string
 				if task.Status == services.ImportStatusDuplicate {
 					label = locales.ImportsOpenExisting()
 				}
-				b := l.Button(c.Key("open"), kit.ButtonSpec{Label: label, Icon: icons.ExternalLink, IconSize: l.Rem(0.875)},
+				ui.Key("open")
+				b := l.Button(kit.ButtonSpec{Label: label, Icon: icons.ExternalLink, IconSize: l.Rem(0.875)},
 					s.actionStyle(actionPrimary))
 				if b.Clicked() {
 					s.openItemAndClose(openable)
 				}
 			}
 			if hasPair {
-				b := l.Button(c.Key("open-original"), kit.ButtonSpec{Label: locales.ImportsOpenOriginal()}, s.actionStyle(actionOutline))
+				ui.Key("open-original")
+				b := l.Button(kit.ButtonSpec{Label: locales.ImportsOpenOriginal()}, s.actionStyle(actionOutline))
 				if b.Clicked() {
 					s.openItemAndClose(pair.original.ID)
 				}
@@ -58,13 +60,15 @@ func (s *Screen) detailActions(c ui.C, task services.ImportTask, openable string
 				if s.webSolverEnabled() {
 					label = locales.ImportsWebSolverRetry()
 				}
-				b := l.Button(c.Key("verify"), kit.ButtonSpec{Label: label, Icon: icons.ShieldCheck, IconSize: l.Rem(0.875), Disabled: snap.webBusy},
+				ui.Key("verify")
+				b := l.Button(kit.ButtonSpec{Label: label, Icon: icons.ShieldCheck, IconSize: l.Rem(0.875), Disabled: snap.webBusy},
 					s.verifyStyle())
 				if b.Clicked() {
 					s.verifyWebRetry(task)
 				}
 			case canRetry:
-				b := l.Button(c.Key("retry"), kit.ButtonSpec{Label: locales.ImportsRetry(), Icon: icons.RotateCcw, IconSize: l.Rem(0.875)},
+				ui.Key("retry")
+				b := l.Button(kit.ButtonSpec{Label: locales.ImportsRetry(), Icon: icons.RotateCcw, IconSize: l.Rem(0.875)},
 					s.actionStyle(actionOutline))
 				if b.Clicked() {
 					s.retryAndClose(task)
@@ -72,9 +76,10 @@ func (s *Screen) detailActions(c ui.C, task services.ImportTask, openable string
 			}
 			switch {
 			case authPlatform == "nodeseek":
-				s.nodeseekButtons(c, task, snap.nodePending)
+				s.nodeseekButtons(task, snap.nodePending)
 			case authPlatform != "":
-				b := l.Button(c.Key("auth-retry"), kit.ButtonSpec{Label: locales.ImportsAuthenticatedRetry(), Icon: icons.LogIn, IconSize: l.Rem(0.875)},
+				ui.Key("auth-retry")
+				b := l.Button(kit.ButtonSpec{Label: locales.ImportsAuthenticatedRetry(), Icon: icons.LogIn, IconSize: l.Rem(0.875)},
 					s.actionStyle(actionPrimary))
 				if b.Clicked() {
 					s.retryAuthenticated(task, authPlatform, true)
@@ -126,14 +131,15 @@ func (s *Screen) retryAuthenticated(task services.ImportTask, platform string, f
 
 // nodeseekButtons 是 NodeSeek 的验证重试：「验证并自动采集」，进行中变成转圈的「等待网页验证…」并多出「取消」。
 // 两颗按钮在渲染层里包在 flex items-center gap-2 里，间距与动作区相同，这里直接并入动作区。
-func (s *Screen) nodeseekButtons(c ui.C, task services.ImportTask, pending bool) {
+func (s *Screen) nodeseekButtons(task services.ImportTask, pending bool) {
 	l := s.Look
 	t := l.T
 	spec := kit.ButtonSpec{Label: locales.ImportsNodeseekVerifyRetry(), Icon: icons.ShieldCheck, IconSize: l.Rem(0.875), Disabled: pending}
 	if pending {
 		spec = kit.ButtonSpec{Label: locales.ImportsNodeseekVerifying(), Busy: true, BusySize: l.Rem(0.875), Disabled: true}
 	}
-	if b := l.Button(c.Key("nodeseek"), spec, s.verifyStyle()); b.Clicked() {
+	ui.Key("nodeseek")
+	if b := l.Button(spec, s.verifyStyle()); b.Clicked() {
 		s.nodeseekVerify(task)
 	}
 	if !pending {
@@ -142,7 +148,8 @@ func (s *Screen) nodeseekButtons(c ui.C, task services.ImportTask, pending bool)
 	// h-8 rounded-lg border border-border px-3 text-xs hover:bg-accent：文字沿用正文色，没有 transition。
 	cancel := s.actionStyle(actionOutline)
 	cancel.Fg, cancel.FgHover, cancel.Transition = t.Foreground, t.Foreground, kit.DurationNone
-	if b := l.Button(c.Key("nodeseek-cancel"), kit.ButtonSpec{Label: locales.CommonCancel()}, cancel); b.Clicked() {
+	ui.Key("nodeseek-cancel")
+	if b := l.Button(kit.ButtonSpec{Label: locales.CommonCancel()}, cancel); b.Clicked() {
 		s.cancelNodeseek(false)
 	}
 }

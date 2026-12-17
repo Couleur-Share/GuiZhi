@@ -70,9 +70,15 @@ type TooltipState struct {
 	wasActive  bool   // 上一次探测时窗口在前台
 	waitActive bool   // 失焦收起之后在等窗口回到前台（回来时键盘焦点的控件像 focusin 那样重新排期）
 
-	tabScroll      bool          // 刚有 Tab 为了把下一个停靠点滚进视野而滚动（TabKey 经 noteTabScroll 置位）：窗口内到达的新焦点不出气泡
-	tabScrollBegun bool          // 有效期是否已经起算（传感器在滚动之后的第一次运行里起算）
-	tabScrollUntil time.Duration // 有效期的终点
+	tabScroll      bool           // 刚有 Tab 为了把下一个停靠点滚进视野而滚动（TabKey 经 noteTabScroll 置位）：窗口内到达的新焦点不出气泡
+	tabScrollBegun bool           // 有效期是否已经起算（传感器在滚动之后的第一次运行里起算）
+	tabScrollUntil time.Duration  // 有效期的终点
+	redeclare      ui.Var[uint64] // 宿主或显示态变化时递增，通知 Viva v0.7.0 下一帧重跑声明
+}
+
+func (st *TooltipState) requestRedeclare(canvas *gfx.Canvas) {
+	st.redeclare.Update(func(n *uint64) { *n++ })
+	canvas.RequestFrame()
 }
 
 // noteTabScroll 记下「这个 Tab 先滚动、后聚焦」（B-032）：渲染层里聚焦的 focusin 紧接着被滚动的 scroll 事件收起，
@@ -108,7 +114,7 @@ func (st *TooltipState) armPoll(canvas *gfx.Canvas) {
 // hide 收起气泡并忘掉当前宿主。
 func (st *TooltipState) hide(canvas *gfx.Canvas) {
 	if st.shown || st.host != (tooltipHost{}) { // 宿主还在计时也算：它的描述要装回去（HintDescription）
-		canvas.RequestFrame()
+		st.requestRedeclare(canvas)
 	}
 	st.host, st.shown = tooltipHost{}, false
 }
@@ -266,7 +272,7 @@ func (st *TooltipState) update(canvas *gfx.Canvas, scrolled bool) {
 	// 换了宿主，或宿主被滚走（外框变了）：从头计时。指针在同一个宿主里的子元素之间移动不算换宿主。
 	if host != st.host {
 		// 宿主一换，描述也跟着变（HintDescription）：无论气泡显没显示，都要有一帧把新的描述声明出去。
-		canvas.RequestFrame()
+		st.requestRedeclare(canvas)
 		st.host, st.since, st.shown = host, now, false
 		if st.Active != nil {
 			st.wasActive = st.Active() // 窗口此刻不在前台时，气泡照常出（渲染层不看窗口焦点），之后才有「失焦」可言
@@ -280,7 +286,7 @@ func (st *TooltipState) update(canvas *gfx.Canvas, scrolled bool) {
 	}
 	if !st.shown {
 		st.shown = true
-		canvas.RequestFrame() // 下一帧声明气泡
+		st.requestRedeclare(canvas) // 下一帧声明气泡
 	}
 }
 
@@ -343,25 +349,31 @@ func tooltipLines(text string, width float32, measure func(string) float32) []st
 
 // Tooltips 声明提示层：放在窗口根上、所有页面与浮层之后。传感器是一块不吸收指针的整窗浮层，
 // 气泡是它之上的一块面板（pointer-events-none：不挡任何点击）。
-func (l *Look) Tooltips(c ui.C, st *TooltipState) {
+func (l *Look) Tooltips(st *TooltipState) {
+	_ = st.redeclare.Get()
+	if st.Active != nil && (st.shown || st.host != (tooltipHost{}) || st.waitActive) {
+		_ = ui.Canvas().Now() // 有失焦轮询在场时保持时间易变，使轮询帧也走声明；空闲时不读时钟，零帧零定时器
+	}
 	l.tips = st
-	bounds := c.Bounds()
-	ui.Overlay(c.Key("tooltip-sensor"), ui.OverlaySpec{Band: bandTooltip, Bounds: bounds}).
+	bounds := ui.PageBounds()
+	ui.Key("tooltip-sensor")
+	ui.Overlay(ui.OverlaySpec{Band: bandTooltip, Bounds: bounds}).
 		Draw(func(d *ui.DrawContext) { st.update(d.Canvas, l.takeScrolled()) })
 	if st.shown {
-		l.tooltipBubble(c.Key("tooltip-bubble"), st, bounds)
+		ui.Key("tooltip-bubble")
+		l.tooltipBubble(st, bounds)
 	}
 }
 
 // tooltipBubble 声明气泡：rounded-md border border-border bg-popover px-2 py-1 text-xs leading-relaxed text-popover-foreground
 // shadow-lg，w-max max-w-xs，淡入 duration-quick。
-func (l *Look) tooltipBubble(c ui.C, st *TooltipState, viewport gfx.Rect) {
+func (l *Look) tooltipBubble(st *TooltipState, viewport gfx.Rect) {
 	t := l.T
 	size := l.Rem(0.75)
 	line := size * 1.625 // leading-relaxed
 	padX, padY := l.Space(2), l.Space(1)
 	maxWidth := l.Rem(20) // max-w-xs（border-box）
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	measure := func(s string) float32 { return canvas.TextWidthWeight(s, size, WeightNormal) }
 
 	lines := tooltipLines(st.text, maxWidth-2-2*padX, measure)
@@ -370,10 +382,10 @@ func (l *Look) tooltipBubble(c ui.C, st *TooltipState, viewport gfx.Rect) {
 	rect := tooltipRect(st.anchor, width, height, viewport.Width, viewport.Height)
 
 	surface := Surface{Bg: t.Popover, Border: t.Border, BorderW: 1, Radius: l.Rem(0.75) - 2, Shadows: ShadowLG}
-	id := ui.ID(c)
+	id := ui.ID()
 	motion := l.Motion(DurationQuick, EaseDefault)
 	text := st.text
-	l.floatingPanel(c, bandTooltip, rect).
+	l.floatingPanel(bandTooltip, rect).
 		PadSides(1+padY, 1+padX, 1+padY, 1+padX).
 		Draw(func(d *ui.DrawContext) {
 			enterPresence(d.Canvas, id, 0, motion, 1, center(d.Rect))
@@ -383,7 +395,8 @@ func (l *Look) tooltipBubble(c ui.C, st *TooltipState, viewport gfx.Rect) {
 		DrawOver(func(d *ui.DrawContext) { d.Canvas.EndPresence() }).
 		Children(func() {
 			for i, ln := range lines {
-				l.TextPx(c.Key("line"+strconv.Itoa(i)), ln, size, line, WeightNormal, t.PopoverForeground)
+				ui.Key("line" + strconv.Itoa(i))
+				l.TextPx(ln, size, line, WeightNormal, t.PopoverForeground)
 			}
 		})
 }

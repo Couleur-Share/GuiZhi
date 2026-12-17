@@ -35,8 +35,9 @@ type reachRig struct {
 
 func reachName(i int) string { return fmt.Sprintf("按钮 %d", i) }
 
-func reachButton(l *Look, c ui.C, key, label string) ui.Box {
-	return l.Button(c.Key(key), ButtonSpec{Label: label}, ButtonStyle{Height: reachRowH, PadX: 8})
+func reachButton(l *Look, key, label string) ui.Box {
+	ui.Key(key)
+	return l.Button(ButtonSpec{Label: label}, ButtonStyle{Height: reachRowH, PadX: 8})
 }
 
 // openReach 打开测试页面。outside 为真时区前、区后各有一枚区外按钮。
@@ -48,18 +49,20 @@ func openReach(t *testing.T, outside bool) *reachRig {
 		height += 2 * reachRowH
 		r.areaTop = reachRowH
 	}
-	r.harness = openPage(t, still(), 200, height, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Fill().Children(func() {
+	r.harness = openPage(t, still(), 200, height, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Fill().Children(func() {
 			if outside {
-				reachButton(l, c, "before", "区前")
+				reachButton(l, "before", "区前")
 			}
-			l.ScrollArea(c.Key("area"), [4]float32{}, func() {
+			ui.Key("area")
+			l.ScrollArea([4]float32{}, func() {
 				for i := range reachStops {
-					r.ring[i] = reachButton(l, c, fmt.Sprintf("b%d", i), reachName(i)).State().FocusVisible
+					r.ring[i] = reachButton(l, fmt.Sprintf("b%d", i), reachName(i)).State().FocusVisible
 				}
 			}).FillWidth().Grow(1).MinHeight(0)
 			if outside {
-				reachButton(l, c, "after", "区后")
+				reachButton(l, "after", "区后")
 			}
 		})
 	})
@@ -221,11 +224,11 @@ func TestTabContinuesFromAFocusScrolledAway(t *testing.T) {
 		t.Fatalf("滚动失败：%v", err)
 	}
 	r.frames(4)
-	if r.has(gfx.RoleButton, reachName(0)) {
-		t.Fatalf("测试前提不成立：滚到底之后按钮 0 应当在视野之外")
+	if n, ok := r.session.AccessByRole(gfx.RoleButton, reachName(0)); !ok || n.Bounds.Width != 0 || n.Bounds.Height != 0 {
+		t.Fatalf("测试前提不成立：滚到底之后按钮 0 应当已滚出视野（0×0 离屏停靠点），实际 ok=%v bounds=%+v", ok, n.Bounds)
 	}
-	if got := r.focusedName(); got != "" {
-		t.Fatalf("焦点所在的控件被滚走后路由器应当把焦点清掉，实际仍在 %q", got)
+	if got := r.focusedName(); got != reachName(0) {
+		t.Fatalf("Viva v0.7.0 与浏览器一致，焦点所在的控件被滚走后仍保持聚焦在 %q，实际 %q", reachName(0), got)
 	}
 	// 浏览器里焦点留在原处：Tab 从按钮 0 接着走到按钮 1（现在在视野之外，居中会是负偏移，夹在 0 → 32）。
 	r.keys("tab")
@@ -245,14 +248,17 @@ func TestTabAcrossAGapLongerThanTheViewport(t *testing.T) {
 	// 走「滚动，下一帧请求焦点」的那条路。按键时原来有焦点，键盘环照常可见。
 	const gap = 300
 	var ring [3]bool
-	h := openPage(t, still(), 200, reachViewH, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Fill().Children(func() {
-			l.ScrollArea(c.Key("area"), [4]float32{}, func() {
+	h := openPage(t, still(), 200, reachViewH, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Fill().Children(func() {
+			ui.Key("area")
+			l.ScrollArea([4]float32{}, func() {
 				for i := range 3 {
 					if i > 0 {
-						ui.Column(c.Key(fmt.Sprintf("gap%d", i))).FillWidth().Height(gap)
+						ui.Key(fmt.Sprintf("gap%d", i))
+						ui.Column().FillWidth().Height(gap)
 					}
-					ring[i] = reachButton(l, c, fmt.Sprintf("b%d", i), reachName(i)).State().FocusVisible
+					ring[i] = reachButton(l, fmt.Sprintf("b%d", i), reachName(i)).State().FocusVisible
 				}
 			}).FillWidth().Grow(1).MinHeight(0)
 		})
@@ -281,8 +287,9 @@ func TestTabAcrossAGapLongerThanTheViewport(t *testing.T) {
 }
 
 func TestWindowedAreaIsLeftToTheRouter(t *testing.T) {
-	// 窗口化的行列只声明视窗里的行，停靠点登记不完整：这样的区不插手，Tab 的行为同补充之前（B-029）。
-	// 20 行、每行一枚 32px 的按钮，视窗 110px 看得见 0..3（3 露出一半）；第 4 行声明了（Overscan）但在视野之外，没有命中区。
+	// 窗口化的行列只声明视窗里的行，停靠点登记不完整：这样的区 kit 不插手（marked windowed），交给 Viva 原生路由器处理（B-029）。
+	// 20 行、每行一枚 32px 的按钮，视窗 110px 看得见 0..3（3 露出一半）；第 4 行在 32px 绘制裁剪余量内作为 Offscreen 停靠点，
+	// Viva v0.7.0 原生路由器会继续走进第 4 行并按就近靠边（revealFocus：下沿对齐 110-32=78，而非 kit 的 CenterIfNeeded 39）滚进视野。
 	// 变高与定高两种模式都是窗口化的，各跑一遍。
 	for _, mode := range []struct {
 		name  string
@@ -290,33 +297,38 @@ func TestWindowedAreaIsLeftToTheRouter(t *testing.T) {
 	}{{"变高", 0}, {"定高", 32}} {
 		t.Run(mode.name, func(t *testing.T) {
 			var win RowWindow
-			h := openPage(t, still(), 200, reachViewH, func(l *Look, c ui.C) {
-				ui.Column(c.Key("page")).Fill().Children(func() {
-					l.ScrollAreaView(c.Key("area"), [4]float32{}, func(view ScrollView) {
+			h := openPage(t, still(), 200, reachViewH, func(l *Look) {
+				ui.Key("page")
+				ui.Column().Fill().Children(func() {
+					ui.Key("area")
+					l.ScrollAreaView([4]float32{}, func(view ScrollView) {
 						spec := RowsSpec{
 							N: 20, View: view, Fixed: mode.fixed,
-							Row: func(i int) ui.Box { return reachButton(l, c, fmt.Sprintf("w%d", i), reachName(i)) },
+							Row: func(i int) ui.Box { return reachButton(l, fmt.Sprintf("w%d", i), reachName(i)) },
 						}
 						if mode.fixed == 0 {
 							spec.Key = func(i int) string { return reachName(i) }
 						}
-						win.Rows(c, spec)
+						win.Rows(spec)
 					}).FillWidth().Grow(1).MinHeight(0)
 				})
 			})
+			if !anyWindowed(h.look) {
+				t.Fatal("裁掉行的窗口化滚动区应标为 windowed，由原生路由器接管")
+			}
 			var names []string
 			for range 5 {
 				h.keys("tab")
 				names = append(names, h.focusedName())
 			}
-			want := []string{reachName(0), reachName(1), reachName(2), reachName(3), reachName(0)}
+			want := []string{reachName(0), reachName(1), reachName(2), reachName(3), reachName(4)}
 			for i := range want {
 				if names[i] != want[i] {
-					t.Fatalf("窗口化的区里 Tab 应当只走看得见的行，第五次绕回开头：期望 %v，实际 %v", want, names)
+					t.Fatalf("窗口化的区里原生路由器依次走进相邻 Overscan 行：期望 %v，实际 %v", want, names)
 				}
 			}
-			if n, _ := h.focused(); !sameY(n.Bounds.Y, 0) {
-				t.Errorf("窗口化的区不应当被滚动：按钮 0 离上沿 %.1f", n.Bounds.Y)
+			if n, _ := h.focused(); !sameY(n.Bounds.Y, reachViewH-reachRowH) {
+				t.Errorf("窗口化的区应走原生路由器的就近靠边（%.1f）而非 kit 的居中（39）：按钮 4 离上沿 %.1f", float32(reachViewH-reachRowH), n.Bounds.Y)
 			}
 		})
 	}

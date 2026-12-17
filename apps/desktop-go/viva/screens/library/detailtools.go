@@ -99,7 +99,7 @@ func toolsPanelWidth(l *kit.Look, area gfx.Rect) float32 {
 }
 
 // toolsPanel 声明工具侧栏（文章栏最后一个子项，叠在头部与内容面板之上）。回收站里的条目没有面板；面板关着时什么也不画。
-func (s *Screen) toolsPanel(c ui.C, v View, item services.LibraryItem, caps ItemCaps, lifted bool) {
+func (s *Screen) toolsPanel(v View, item services.LibraryItem, caps ItemCaps, lifted bool) {
 	t := &s.detail.tools
 	if caps.Trashed || !s.toolsOpenFor(item.ID) {
 		return
@@ -108,12 +108,13 @@ func (s *Screen) toolsPanel(c ui.C, v View, item services.LibraryItem, caps Item
 	width := toolsPanelWidth(l, t.area)
 	body := func(panel ui.Box) {
 		panel.Children(func() {
-			s.toolsHeader(c, item)
-			s.toolsBody(c, v, item, caps)
+			s.toolsHeader(item)
+			s.toolsBody(v, item, caps)
 		})
 	}
 	if !lifted {
-		panel := s.toolsShell(ui.Column(c.Key("tools")).Absolute().Top(l.Space(4)).Right(l.Space(4)).Bottom(l.Space(4)).Width(width), c)
+		ui.Key("tools")
+		panel := s.toolsShell(ui.Column().Absolute().Top(l.Space(4)).Right(l.Space(4)).Bottom(l.Space(4)).Width(width))
 		body(panel)
 		return
 	}
@@ -121,7 +122,7 @@ func (s *Screen) toolsPanel(c ui.C, v View, item services.LibraryItem, caps Item
 	// 取上一帧量到的文章栏外框，首帧没有就下一帧再画）；详情在表格视图的详情浮层里时，原生视图在浮层的层上，要再高一层。
 	r := t.area
 	if r.Width <= 0 || r.Height <= 0 {
-		c.Canvas().RequestFrame()
+		ui.Canvas().RequestFrame()
 		return
 	}
 	band := kit.BandOverIsland
@@ -129,22 +130,25 @@ func (s *Screen) toolsPanel(c ui.C, v View, item services.LibraryItem, caps Item
 		band = kit.BandOverIslandInModal
 	}
 	bounds := gfx.Rect{X: r.X + r.Width - l.Space(4) - width, Y: r.Y + l.Space(4), Width: width, Height: max(r.Height-l.Space(8), 0)}
-	layer := ui.Overlay(c.Key("tools-lift"), ui.OverlaySpec{Band: band, Bounds: bounds})
+	ui.Key("tools-lift")
+	layer := ui.Overlay(ui.OverlaySpec{Band: band, Bounds: bounds})
 	if s.detail.modal.open {
 		layer = l.WithinModal(&s.detail.modal.state, layer)
 	}
 	layer.Children(func() {
-		body(s.toolsShell(ui.Column(c.Key("tools")).FillWidth().FillHeight(), c))
+		ui.Key("tools")
+		body(s.toolsShell(ui.Column().FillWidth().FillHeight()))
 	})
 }
 
 // toolsShell 给面板的列加上外观：flex-col overflow-hidden rounded-xl border border-border bg-background shadow-xl。
 // 面板是不透明的（按在面板空白处不能落到下面的内容），可访问树里是一个带名字的区域；焦点作用域在这里开、在 DrawOver 里关。
-func (s *Screen) toolsShell(panel ui.Box, c ui.C) ui.Box {
+func (s *Screen) toolsShell(panel ui.Box) ui.Box {
 	l := s.Look
 	t := l.T
 	tools := &s.detail.tools
-	tools.scope = ui.ID(c.Key("tools-scope"))
+	ui.Key("tools-scope")
+	tools.scope = ui.ID()
 	scope := tools.scope
 	return panel.Pad(1).
 		Draw(func(d *ui.DrawContext) {
@@ -160,18 +164,23 @@ func (s *Screen) toolsShell(panel ui.Box, c ui.C) ui.Box {
 
 // toolsHeader 是面板头部：flex shrink-0 items-start gap-3 border-b border-border/60 p-4。
 // 左边是标题与条目标题（单行截断），右边是 32px 的收起钮；面板一打开焦点就落在收起钮上。
-func (s *Screen) toolsHeader(c ui.C, item services.LibraryItem) {
+func (s *Screen) toolsHeader(item services.LibraryItem) {
 	l := s.Look
 	t := l.T
-	ui.Row(c.Key("head")).FillWidth().Shrink(0).Items(ui.Start).Gap(l.Space(3)).PadSides(l.Space(4), l.Space(4), l.Space(4)+1, l.Space(4)).
+	ui.Key("head")
+	ui.Row().FillWidth().Shrink(0).Items(ui.Start).Gap(l.Space(3)).PadSides(l.Space(4), l.Space(4), l.Space(4)+1, l.Space(4)).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border.WithAlpha(0.6)) }).
 		Children(func() {
-			ui.Column(c.Key("titles")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() {
-				l.Heading(c.Key("title"), 2, locales.ArticleReaderTools(), kit.TextSM, kit.WeightSemibold, t.Foreground)
-				l.Text(c.Key("item"), item.Title, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).MarginTop(l.Space(1))
+			ui.Key("titles")
+			ui.Column().Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() {
+				ui.Key("title")
+				l.Heading(2, locales.ArticleReaderTools(), kit.TextSM, kit.WeightSemibold, t.Foreground)
+				ui.Key("item")
+				l.Text(item.Title, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).MarginTop(l.Space(1))
 			})
 			closeName := locales.ArticleReaderCloseTools()
-			box := l.Button(c.Key("close"), kit.ButtonSpec{Icon: icons.X, IconSize: l.Rem(1), Center: true, Name: closeName, Autofocus: true}, kit.ButtonStyle{
+			ui.Key("close")
+			box := l.Button(kit.ButtonSpec{Icon: icons.X, IconSize: l.Rem(1), Center: true, Name: closeName, Autofocus: true}, kit.ButtonStyle{
 				Height: l.Rem(2), Width: l.Rem(2), Radius: l.Rem(0.75),
 				Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent, Transition: kit.DurationDefault,
 			})
@@ -182,40 +191,47 @@ func (s *Screen) toolsHeader(c ui.C, item services.LibraryItem) {
 }
 
 // toolsBody 是面板的滚动区：min-h-0 flex-1 space-y-6 overflow-y-auto p-4。三块：文章信息与标签、内容处理、（网页条目的）来源版本。
-func (s *Screen) toolsBody(c ui.C, v View, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) toolsBody(v View, item services.LibraryItem, caps ItemCaps) {
 	l := s.Look
 	pad := l.Space(4)
-	l.ScrollAreaView(c.Key("scroll"), [4]float32{pad, pad, pad, pad}, func(kit.ScrollView) {
-		ui.Column(c.Key("sections")).FillWidth().Gap(l.Space(6)).Children(func() {
-			s.toolsInfo(c, v, item)
+	ui.Key("scroll")
+	l.ScrollAreaView([4]float32{pad, pad, pad, pad}, func(kit.ScrollView) {
+		ui.Key("sections")
+		ui.Column().FillWidth().Gap(l.Space(6)).Children(func() {
+			s.toolsInfo(v, item)
 			// 媒体预览（渲染层 MediaPreview，空时整块隐藏）暂留空，待裁决，台账 C-016。
-			s.toolsProcessing(c, v, item, caps)
+			s.toolsProcessing(v, item, caps)
 			if item.ItemType == services.LibraryTypeWebpage {
-				s.toolsVersions(c, v, item)
+				s.toolsVersions(v, item)
 			}
 		})
 	}).Grow(1).FillWidth().MinHeight(0)
 }
 
 // toolsSection 是带上边线的一块：border-t border-border/60 pt-4（上边线一像素，之后留 1rem）。
-func (s *Screen) toolsSection(c ui.C) ui.Box {
+func (s *Screen) toolsSection() ui.Box {
 	l := s.Look
 	t := l.T
-	return ui.Column(c).FillWidth().PadSides(l.Space(4)+1, 0, 0, 0).
+	return ui.Column().FillWidth().PadSides(l.Space(4)+1, 0, 0, 0).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border.WithAlpha(0.6)) })
 }
 
 // toolsInfo 是「文章信息」一块：三列的 dl（内容类型、正文长度、最近更新），下面 mt-5 一条上边线，标签标题与标签行。
-func (s *Screen) toolsInfo(c ui.C, v View, item services.LibraryItem) {
+func (s *Screen) toolsInfo(v View, item services.LibraryItem) {
 	l := s.Look
 	t := l.T
-	ui.Column(c.Key("info")).FillWidth().Children(func() {
+	ui.Key("info")
+	ui.Column().FillWidth().Children(func() {
 		// grid grid-cols-3 gap-4 text-sm：三个等宽的轨道。
-		ui.Row(c.Key("dl")).FillWidth().Gap(l.Space(4)).Children(func() {
+		ui.Key("dl")
+		ui.Row().FillWidth().Gap(l.Space(4)).Children(func() {
 			cell := func(key, label, value string) {
-				ui.Column(c.Key(key)).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() {
-					l.Text(c.Key("dt"), label, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginBottom(l.Space(1))
-					l.Text(c.Key("dd"), value, kit.TextSM, kit.WeightNormal, t.Foreground, kit.Wrapped())
+				ui.Key(key)
+				ui.Column().Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() {
+					ui.Key("dt")
+					l.Text(label, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginBottom(l.Space(1))
+					ui.Key("dd")
+					l.Text(value, kit.TextSM, kit.WeightNormal, t.Foreground, kit.Wrapped())
 				})
 			}
 			cell("type", locales.ArticleReaderType(), kit.GetItemTypeMeta(item.ItemType).Label)
@@ -223,29 +239,39 @@ func (s *Screen) toolsInfo(c ui.C, v View, item services.LibraryItem) {
 			cell("updated", locales.ArticleReaderUpdated(), kit.FormatItemTime(item.UpdatedAt, s.nowTime(), s.loc(), s.Locale))
 		})
 		// mt-5 border-t border-border/60 pt-4
-		s.toolsSection(c.Key("tags")).MarginTop(l.Space(5)).Children(func() {
-			l.Heading(c.Key("title"), 3, locales.ArticleReaderTags(), kit.TextSM, kit.WeightMedium, t.Foreground)
-			s.tagEditor(c, v, item)
+		ui.Key("tags")
+		s.toolsSection().MarginTop(l.Space(5)).Children(func() {
+			ui.Key("title")
+			l.Heading(3, locales.ArticleReaderTags(), kit.TextSM, kit.WeightMedium, t.Foreground)
+			s.tagEditor(v, item)
 		})
 	})
 }
 
 // toolsProcessing 是「内容处理」一块：space-y-3 border-t border-border/60 pt-4。标题行右边是「复制给 AI」，
 // 下面一排 flex-wrap gap-2：图中文字卡片（图片条目，M2-6c）、AI 摘要入口（非音视频）、来源评论卡片。
-func (s *Screen) toolsProcessing(c ui.C, v View, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) toolsProcessing(v View, item services.LibraryItem, caps ItemCaps) {
 	l := s.Look
 	t := l.T
-	s.toolsSection(c.Key("processing")).Gap(l.Space(3)).Children(func() {
-		ui.Row(c.Key("head")).FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(3)).Children(func() {
-			l.Heading(c.Key("title"), 3, locales.ArticleReaderProcessing(), kit.TextSM, kit.WeightMedium, t.Foreground)
-			s.handoffButton(c.Key("handoff"), v, item)
+	ui.Key("processing")
+	s.toolsSection().Gap(l.Space(3)).Children(func() {
+		ui.Key("head")
+		ui.Row().FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(3)).Children(func() {
+			ui.Key("title")
+			l.Heading(3, locales.ArticleReaderProcessing(), kit.TextSM, kit.WeightMedium, t.Foreground)
+			ui.Key("handoff")
+			s.handoffButton(v, item)
 		})
-		ui.Flow(c.Key("cards")).FillWidth().Items(ui.Center).Gap(l.Space(2)).LineGap(l.Space(2)).Children(func() {
-			s.ocrCard(c.Key("ocr"), v, item)
+		ui.Key("cards")
+		ui.Flow().FillWidth().Items(ui.Center).Gap(l.Space(2)).LineGap(l.Space(2)).Children(func() {
+			ui.Key("ocr")
+			s.ocrCard(v, item)
 			if !caps.IsMediaItem {
-				s.summaryCard(c.Key("summary"), v, item)
+				ui.Key("summary")
+				s.summaryCard(v, item)
 			}
-			s.commentsCard(c.Key("comments"), v, item)
+			ui.Key("comments")
+			s.commentsCard(v, item)
 		})
 	})
 }

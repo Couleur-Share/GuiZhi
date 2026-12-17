@@ -23,7 +23,7 @@ type SelectOption struct {
 	// Leading 非空时在面板里这一行的文字左侧画前导图标（与文字之间 gap-2；渲染层的选项标签是「图标加名字」的 flex 容器）；
 	// 图标不进可访问树，行的可访问名仍是 Label。nil 时行的布局与像素与没有这个字段时完全相同。
 	// 触发按钮上的前导图标另由 SelectSpec.Leading 画（它跟随当前值，不随选项）。
-	Leading func(c ui.C)
+	Leading func()
 }
 
 // SelectState 是一个下拉的界面状态：由持有它的屏幕保存。
@@ -37,7 +37,7 @@ type SelectState struct {
 type SelectSpec struct {
 	// Leading 非空时在触发按钮的文字前画一枚前导标记（图标，不进可访问树）；只用于默认触发样式。
 	// 面板里的选项行各自的前导图标用 SelectOption.Leading。
-	Leading func(c ui.C)
+	Leading func()
 	Label   string // 可访问名（aria-label）
 	Value   string // 当前值
 	Options []SelectOption
@@ -57,7 +57,7 @@ type SelectSpec struct {
 //
 // 面板是浮层：点触发器展开/收起，点面板外或按 Esc 关闭，选中后关闭并把值交给调用方；
 // 点面板外的这一下继续交给下面的控件（与网页的 mousedown 外部点击一致），点触发器则只收起。
-func (l *Look) Select(c ui.C, st *SelectState, spec SelectSpec) (picked string, changed bool) {
+func (l *Look) Select(st *SelectState, spec SelectSpec) (picked string, changed bool) {
 	display, muted := "", false
 	for _, o := range spec.Options {
 		if o.Value == spec.Value {
@@ -70,9 +70,9 @@ func (l *Look) Select(c ui.C, st *SelectState, spec SelectSpec) (picked string, 
 	}
 	var trigger ui.Box
 	if spec.Trigger != nil {
-		trigger = l.selectTriggerCompact(c, spec.Label, display, muted, *spec.Trigger, st.Open)
+		trigger = l.selectTriggerCompact(spec.Label, display, muted, *spec.Trigger, st.Open)
 	} else {
-		trigger = l.selectTrigger(c, spec.Label, display, muted, spec.Width, st.Open, spec.Leading)
+		trigger = l.selectTrigger(spec.Label, display, muted, spec.Width, st.Open, spec.Leading)
 	}
 	trigger = trigger.DrawOver(func(d *ui.DrawContext) { st.anchor = d.Rect })
 	if trigger.Clicked() {
@@ -81,7 +81,7 @@ func (l *Look) Select(c ui.C, st *SelectState, spec SelectSpec) (picked string, 
 	if !st.Open {
 		return "", false
 	}
-	picked, changed = l.selectPanel(c, st, spec)
+	picked, changed = l.selectPanel(st, spec)
 	if changed {
 		st.Open = false
 	}
@@ -118,9 +118,9 @@ func selectPanelRect(anchor gfx.Rect, vw, vh, contentH, minWidth float32, alignE
 }
 
 // selectPanel 声明整窗背景层与选项面板；返回选中的值。
-func (l *Look) selectPanel(c ui.C, st *SelectState, spec SelectSpec) (picked string, changed bool) {
+func (l *Look) selectPanel(st *SelectState, spec SelectSpec) (picked string, changed bool) {
 	t := l.T
-	bounds := c.Bounds()
+	bounds := ui.PageBounds()
 	rowH := l.Rem(2.25) // py-2 + text-sm 的 1.25rem 行高
 	padY := l.Space(1)  // 列表容器 py-1
 	contentH := 2 + 2*padY + float32(len(spec.Options))*rowH
@@ -130,7 +130,7 @@ func (l *Look) selectPanel(c ui.C, st *SelectState, spec SelectSpec) (picked str
 	}
 	rect := selectPanelRect(st.anchor, bounds.Width, bounds.Height, contentH, minWidth, spec.AlignEnd)
 
-	if l.dismissLayer(c, dismissSpec{Band: bandSelectDismiss, PassPress: true, Keep: &st.anchor, InModal: true}) {
+	if l.dismissLayer(dismissSpec{Band: bandSelectDismiss, PassPress: true, Keep: &st.anchor, InModal: true}) {
 		st.Open = false
 		return "", false
 	}
@@ -138,10 +138,10 @@ func (l *Look) selectPanel(c ui.C, st *SelectState, spec SelectSpec) (picked str
 	radius := l.Rem(0.75) // rounded-lg
 	inner := gfx.Rect{X: rect.X + 1, Y: rect.Y + 1, Width: rect.Width - 2, Height: rect.Height - 2}
 	surface := Surface{Bg: t.Popover, Border: t.Border, BorderW: 1, Radius: radius, Shadows: ShadowLG}
-	id := ui.ID(c)
+	id := ui.ID()
 	motion := l.Motion(DurationQuick, EaseEnter)
 	var popScope func()
-	panel := l.floatingPanel(c, bandSelectPanel, rect).
+	panel := l.floatingPanel(bandSelectPanel, rect).
 		Pad(1).
 		Draw(func(d *ui.DrawContext) {
 			popScope = l.pushModalScope(d.Canvas) // 开在 Modal 里时借用它的焦点作用域，否则面板点不到
@@ -156,10 +156,11 @@ func (l *Look) selectPanel(c ui.C, st *SelectState, spec SelectSpec) (picked str
 			popScope()
 		})
 	panel.Children(func() {
-		l.ScrollArea(c, [4]float32{padY, 0, padY, 0}, func() {
-			ui.Column(c).FillWidth().Children(func() {
+		l.ScrollArea([4]float32{padY, 0, padY, 0}, func() {
+			ui.Column().FillWidth().Children(func() {
 				for _, opt := range spec.Options {
-					if l.selectOption(c.Key(opt.Value), opt, opt.Value == spec.Value, inner, radius-1) {
+					ui.Key(opt.Value)
+					if l.selectOption(opt, opt.Value == spec.Value, inner, radius-1) {
 						picked, changed = opt.Value, true
 					}
 				}
@@ -174,14 +175,14 @@ func (l *Look) selectPanel(c ui.C, st *SelectState, spec SelectSpec) (picked str
 //
 // 面板 overflow-hidden 会把行的背景裁到圆角内：这里把行背景画成「面板内圆角矩形」与「本行矩形」的交集，
 // 首尾两行的外侧角因此跟随面板的圆角（内半径 = 外半径 − 边框）。
-func (l *Look) selectOption(c ui.C, opt SelectOption, selected bool, inner gfx.Rect, innerRadius float32) bool {
+func (l *Look) selectOption(opt SelectOption, selected bool, inner gfx.Rect, innerRadius float32) bool {
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	color, weight := t.Foreground, WeightNormal
 	if selected {
 		color, weight = t.Primary, WeightMedium
 	}
-	row := ui.Row(c).FillWidth().
+	row := ui.Row().FillWidth().
 		Items(ui.Center).
 		Gap(l.Rem(0.5)).
 		PadX(l.Rem(0.75)).
@@ -210,11 +211,12 @@ func (l *Look) selectOption(c ui.C, opt SelectOption, selected bool, inner gfx.R
 		})
 	row.Children(func() {
 		if opt.Leading != nil {
-			opt.Leading(c.Key("lead"))
+			ui.Key("lead")
+			opt.Leading()
 		}
-		l.Text(c, opt.Label, TextSM, weight, color, Ellipsis()).Grow(1).Shrink(1)
+		l.Text(opt.Label, TextSM, weight, color, Ellipsis()).Grow(1).Shrink(1)
 		if selected {
-			l.Icon(c, icons.Check, l.Rem(1), color).Shrink(0)
+			l.Icon(icons.Check, l.Rem(1), color).Shrink(0)
 		}
 	})
 	return row.Clicked()

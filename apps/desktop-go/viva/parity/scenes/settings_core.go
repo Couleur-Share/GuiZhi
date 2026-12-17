@@ -8,7 +8,6 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -130,7 +129,7 @@ func fillField(s *headless.Session, name, text string) error {
 func networkScene(id string, steps func(s *headless.Session) error, waivers ...parity.Waiver) parity.Scene {
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			n := &settingsscreen.Network{Look: look, Store: settingsscreen.NewMemStore(settings.Default())}
 			return n.Page
 		},
@@ -282,7 +281,7 @@ func settingsDotWaivers() []parity.Waiver {
 
 // shortcutsScene 是「快捷键」页的内容区场景：组合键取夹具（读取是后台的，场景等它到齐再对照）。
 func shortcutsScene(id string, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix := settingsCoreFixture()
 		svc := newCoreServices(fix)
 		k := &settingsscreen.Shortcuts{Look: look, Service: svc.shortcuts}
@@ -294,7 +293,7 @@ func shortcutsScene(id string, waivers ...parity.Waiver) parity.Scene {
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},
@@ -331,7 +330,7 @@ func settleData(s *headless.Session) error {
 
 // dataScene 是「数据与备份」页的内容区场景。
 func dataScene(id string, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix := settingsCoreFixture()
 		svc := newCoreServices(fix)
 		d := &settingsscreen.Data{
@@ -347,7 +346,7 @@ func dataScene(id string, waivers ...parity.Waiver) parity.Scene {
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},
@@ -359,7 +358,7 @@ func dataScene(id string, waivers ...parity.Waiver) parity.Scene {
 // exportDialogScene 是整窗（顶栏 + rail + 数据与备份页）上弹着「导出配置」对话框的场景：先把内容滚到底（配置迁移在最下面），
 // 再点「导出到文件」。打开之前的页面（模糊背景的预测，台账 A-007）走 Build——同样滚到底之前的数据页，由 BackdropSpec 的步骤补齐。
 func exportDialogScene(id string) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix := settingsCoreFixture()
 		svc := newCoreServices(fix)
 		w := &shellscreen.Window{
@@ -399,7 +398,7 @@ func exportDialogScene(id string) parity.Scene {
 	}
 	return withBackdrop(parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},
@@ -412,7 +411,7 @@ func exportDialogScene(id string) parity.Scene {
 func aboutScene(id string, waivers ...parity.Waiver) parity.Scene {
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			a := &settingsscreen.About{
 				Look: look, Store: settingsscreen.NewMemStore(settings.Default()), Version: settingsCoreFixture().Version,
 				Updater: &servicestest.Updater{}, OpenExternal: func(string) error { return nil }, OpenSetupGuide: func() {},

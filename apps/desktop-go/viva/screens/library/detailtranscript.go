@@ -97,9 +97,9 @@ func formatProgressText(progress *services.LibraryTranscriptFormatProgress) stri
 }
 
 // transcriptPane 是文字稿标签页的阅读区（渲染层 TranscriptPane）。
-func (s *Screen) transcriptPane(c ui.C, v View, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) transcriptPane(v View, item services.LibraryItem, caps ItemCaps) {
 	if caps.Transcript == "" {
-		s.transcriptEmpty(c, v, caps)
+		s.transcriptEmpty(v, caps)
 		return
 	}
 	l := s.Look
@@ -108,36 +108,43 @@ func (s *Screen) transcriptPane(c ui.C, v View, item services.LibraryItem, caps 
 	tx := &p.tx
 	media := v.Detail.Media
 	// 外层盒子（h-full）：它的矩形就是滚动区的视口，文字块绘制时据此裁行、定位。
-	ui.Column(c.Key("transcript")).FillWidth().Grow(1).MinHeight(0).
+	ui.Key("transcript")
+	ui.Column().FillWidth().Grow(1).MinHeight(0).
 		Draw(func(d *ui.DrawContext) { tx.vp = d.Rect }).
 		Children(func() {
 			// h-full overflow-y-auto px-6 py-4
-			l.ScrollAreaView(c.Key("scroll"), [4]float32{l.Space(4), l.Space(6), l.Space(4), l.Space(6)}, func(view kit.ScrollView) {
-				s.restoreTranscriptScroll(c, view)
+			ui.Key("scroll")
+			l.ScrollAreaView([4]float32{l.Space(4), l.Space(6), l.Space(4), l.Space(6)}, func(view kit.ScrollView) {
+				s.restoreTranscriptScroll(view)
 				s.noteTranscriptScroll(view.Offset)
 				if media.RunningAction != "" || media.Formatting {
 					// 两条胶囊都是 inline-flex 的 <p>，中间没有空白：并排落在同一个行盒里，放不下才折行。
-					ui.Flow(c.Key("pills")).FillWidth().Items(ui.Center).Children(func() {
+					ui.Key("pills")
+					ui.Flow().FillWidth().Items(ui.Center).Children(func() {
 						if media.RunningAction != "" {
-							s.progressPill(c.Key("running"), transcribeStatusText(media.TranscribeProgress))
+							ui.Key("running")
+							s.progressPill(transcribeStatusText(media.TranscribeProgress))
 						}
 						if media.Formatting {
-							s.progressPill(c.Key("formatting"), formatProgressText(media.FormatProgress))
+							ui.Key("formatting")
+							s.progressPill(formatProgressText(media.FormatProgress))
 						}
 					})
 				}
 				// mx-auto max-w-[48rem] whitespace-pre-wrap text-base leading-8 text-foreground/90
-				ui.Column(c.Key("body")).FillWidth().MaxWidth(l.Rem(48)).Self(ui.Center).Children(func() {
+				ui.Key("body")
+				ui.Column().FillWidth().MaxWidth(l.Rem(48)).Self(ui.Center).Children(func() {
 					pre := kit.PreWrapView{
 						Window: func() (float32, float32) { return tx.vp.Y, tx.vp.Y + tx.vp.Height },
 						Layout: func(rect gfx.Rect, matches int, matchCenter func(i int) float32) {
-							s.transcriptLayout(c, view, item.ID, caps.Transcript, matches, matchCenter)
+							s.transcriptLayout(view, item.ID, caps.Transcript, matches, matchCenter)
 						},
 					}
 					if s.FullTranscript {
 						pre.Window = nil // 对照场景：整份都画（见 Screen.FullTranscript）
 					}
-					l.TextPreWrap(c.Key("text"), caps.Transcript, p.findQuery, l.Rem(1), l.Rem(2), kit.WeightNormal, t.Foreground.WithAlpha(0.9), pre)
+					ui.Key("text")
+					l.TextPreWrap(caps.Transcript, p.findQuery, l.Rem(1), l.Rem(2), kit.WeightNormal, t.Foreground.WithAlpha(0.9), pre)
 				})
 			}).Grow(1).FillWidth().MinHeight(0)
 		})
@@ -146,29 +153,33 @@ func (s *Screen) transcriptPane(c ui.C, v View, item services.LibraryItem, caps 
 
 // progressPill 是转写与排版的进度胶囊：mb-3 inline-flex items-center gap-1.5 rounded-md bg-accent/50 px-2.5 py-1 text-xs text-muted-foreground，
 // 里面一枚 0.75rem 的转圈。
-func (s *Screen) progressPill(c ui.C, text string) {
+func (s *Screen) progressPill(text string) {
 	l := s.Look
 	t := l.T
-	ui.Row(c).Items(ui.Center).Gap(l.Space(1.5)).PadSides(l.Space(1), l.Space(2.5), l.Space(1), l.Space(2.5)).MarginBottom(l.Space(3)).
+	ui.Row().Items(ui.Center).Gap(l.Space(1.5)).PadSides(l.Space(1), l.Space(2.5), l.Space(1), l.Space(2.5)).MarginBottom(l.Space(3)).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Accent.WithAlpha(0.5), Radius: l.Rem(0.75) - 2})
 		}).
 		Children(func() {
-			l.Spinner(c.Key("spinner"), l.Rem(0.75), t.MutedForeground)
-			l.Text(c.Key("text"), text, kit.TextXS, kit.WeightNormal, t.MutedForeground)
+			ui.Key("spinner")
+			l.Spinner(l.Rem(0.75), t.MutedForeground)
+			ui.Key("text")
+			l.Text(text, kit.TextXS, kit.WeightNormal, t.MutedForeground)
 		})
 }
 
 // transcriptEmpty 是还没有文字稿的空态：flex h-full flex-col items-center justify-center gap-3 px-6 text-center。
-func (s *Screen) transcriptEmpty(c ui.C, v View, caps ItemCaps) {
+func (s *Screen) transcriptEmpty(v View, caps ItemCaps) {
 	l := s.Look
 	t := l.T
 	media := v.Detail.Media
 	running := media.RunningAction != ""
-	ui.Column(c.Key("transcript-empty")).FillWidth().Grow(1).MinHeight(0).Items(ui.Center).Justify(ui.Center).
+	ui.Key("transcript-empty")
+	ui.Column().FillWidth().Grow(1).MinHeight(0).Items(ui.Center).Justify(ui.Center).
 		Gap(l.Space(3)).PadSides(0, l.Space(6), 0, l.Space(6)).
 		Children(func() {
-			l.Text(c.Key("hint"), locales.LibraryTranscriptEmpty(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped())
+			ui.Key("hint")
+			l.Text(locales.LibraryTranscriptEmpty(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped())
 			label := locales.LibraryTranscribeGenerate()
 			switch {
 			case running:
@@ -181,7 +192,8 @@ func (s *Screen) transcriptEmpty(c ui.C, v View, caps ItemCaps) {
 				spec.Icon, spec.IconSize = icons.AudioLines, l.Rem(0.875)
 			}
 			// inline-flex h-8 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60
-			box := l.Button(c.Key("generate"), spec, kit.ButtonStyle{
+			ui.Key("generate")
+			box := l.Button(spec, kit.ButtonStyle{
 				Height: l.Rem(2), PadX: l.Space(3), Radius: l.Rem(0.75), Gap: l.Space(1.5), Text: kit.TextSM, Weight: kit.WeightMedium,
 				Fg: t.PrimaryForeground, Bg: t.Primary, BgHover: t.Primary.WithAlpha(0.9),
 				Transition: kit.DurationDefault, DisabledOpacity: 0.6, Surface: t.UiPanelBg,
@@ -194,19 +206,19 @@ func (s *Screen) transcriptEmpty(c ui.C, v View, caps ItemCaps) {
 
 // transcriptLayout 是文字块每次绘制时的回报：命中数交给查找条（p.findCount，变了就再出一帧让条上的数字跟上），
 // 当前命中在需要时滚到视口正中。
-func (s *Screen) transcriptLayout(c ui.C, view kit.ScrollView, itemID, text string, matches int, matchCenter func(i int) float32) {
+func (s *Screen) transcriptLayout(view kit.ScrollView, itemID, text string, matches int, matchCenter func(i int) float32) {
 	p := &s.detail.panel
 	tx := &p.tx
 	if matches != p.findCount {
 		p.findCount = matches
-		c.Canvas().RequestFrame()
+		ui.Canvas().RequestFrame()
 	}
 	key := transcriptReveal{itemID: itemID, query: jsTrim(p.findQuery), index: p.findActive, length: len(text), set: true}
 	if tx.revealed == key {
 		return
 	}
 	if matches > 0 && tx.vp.Height <= 0 {
-		c.Canvas().RequestFrame() // 滚动区还没量到：下一帧再滚，这一份不算滚过
+		ui.Canvas().RequestFrame() // 滚动区还没量到：下一帧再滚，这一份不算滚过
 		return
 	}
 	tx.revealed = key
@@ -222,19 +234,19 @@ func (s *Screen) transcriptLayout(c ui.C, view kit.ScrollView, itemID, text stri
 	view.State.ScrollTo(target)
 	tx.top = max(target, 0) // 这是程序滚的，也算阅读位置，随后照常防抖写入
 	s.markTranscriptDirty()
-	c.Canvas().RequestFrame()
+	ui.Canvas().RequestFrame()
 }
 
 // restoreTranscriptScroll 按阅读记忆恢复位置（渲染层「恢复滚动位置」的 requestAnimationFrame）：等滚动区量过一次、有了视口与内容高度之后开始，
 // 重复几帧到位置收敛，然后放下待恢复的位置（只在刚打开时恢复，换标签即作废，见 changeTab）。
-func (s *Screen) restoreTranscriptScroll(c ui.C, view kit.ScrollView) {
+func (s *Screen) restoreTranscriptScroll(view kit.ScrollView) {
 	p := &s.detail.panel
 	tx := &p.tx
 	if p.restoreTop == nil || p.restoreTab != TabTranscript {
 		return
 	}
 	if view.Viewport <= 0 || view.Content <= 0 {
-		c.Canvas().RequestFrame() // 首帧还没量到
+		ui.Canvas().RequestFrame() // 首帧还没量到
 		return
 	}
 	top := float32(*p.restoreTop)
@@ -245,7 +257,7 @@ func (s *Screen) restoreTranscriptScroll(c ui.C, view kit.ScrollView) {
 		p.restoreTop = nil
 		return
 	}
-	c.Canvas().RequestFrame()
+	ui.Canvas().RequestFrame()
 }
 
 // noteTranscriptScroll 记下滚动量；变了就开始（重新计时）一次防抖。

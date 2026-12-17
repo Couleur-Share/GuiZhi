@@ -23,22 +23,25 @@ type tagEditorUI struct {
 }
 
 // tagEditor 声明标签行：mt-2 flex flex-wrap items-center gap-1.5，条目的标签（带移除钮）依次排开，最后是「+」。
-func (s *Screen) tagEditor(c ui.C, v View, item services.LibraryItem) {
+func (s *Screen) tagEditor(v View, item services.LibraryItem) {
 	l := s.Look
 	ed := &s.detail.tools.tags
-	ui.Flow(c.Key("tag-row")).FillWidth().MarginTop(l.Space(2)).Items(ui.Center).Gap(l.Space(1.5)).LineGap(l.Space(1.5)).Children(func() {
+	ui.Key("tag-row")
+	ui.Flow().FillWidth().MarginTop(l.Space(2)).Items(ui.Center).Gap(l.Space(1.5)).LineGap(l.Space(1.5)).Children(func() {
 		for _, tag := range item.Tags {
-			if s.pickerChip(c.Key("tag-"+tag.ID), tag) {
+			ui.Key("tag-" + tag.ID)
+			if s.pickerChip(tag) {
 				s.updateItemTags(withoutTagID(item.Tags, tag.ID))
 			}
 		}
-		s.tagAddButton(c.Key("add"), item, ed)
+		ui.Key("add")
+		s.tagAddButton(item, ed)
 	})
 	if !ed.pop.Open {
 		ed.ai.reset() // 关着的帧清掉 AI 建议：点外面、Esc 与「+」收起都走这里
 		return
 	}
-	s.tagPickerPanel(c, "tag-picker", &ed.pop, &ed.draft, tagPickerData{
+	s.tagPickerPanel("tag-picker", &ed.pop, &ed.draft, tagPickerData{
 		tags: item.Tags, all: v.Tags, apply: s.updateItemTags, trigger: ed.add,
 		itemID: item.ID, ai: ed.suggest(),
 	})
@@ -47,7 +50,7 @@ func (s *Screen) tagEditor(c ui.C, v View, item services.LibraryItem) {
 // tagAddButton 是「+」钮：inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-border px-2 text-xs
 // text-muted-foreground，悬停边框 muted-foreground/60、字 foreground；没有标签时带「添加标签」文字，有标签时是纯图标、悬停出气泡。
 // 浮层开着再点它是收起；展开时在钮的左下方 6px 处打开。
-func (s *Screen) tagAddButton(c ui.C, item services.LibraryItem, ed *tagEditorUI) {
+func (s *Screen) tagAddButton(item services.LibraryItem, ed *tagEditorUI) {
 	l := s.Look
 	t := l.T
 	label := locales.LibraryAddTag()
@@ -57,7 +60,7 @@ func (s *Screen) tagAddButton(c ui.C, item services.LibraryItem, ed *tagEditorUI
 	} else {
 		spec.Hint = label
 	}
-	box := l.Button(c, spec, kit.ButtonStyle{
+	box := l.Button(spec, kit.ButtonStyle{
 		Height: l.Rem(1.5), PadX: l.Space(2), Radius: 9999, Gap: l.Space(1), Text: kit.TextXS, Weight: kit.WeightNormal,
 		Fg: t.MutedForeground, FgHover: t.Foreground,
 		Border: t.Border, BorderHover: t.MutedForeground.WithAlpha(0.6), BorderW: 1, Dashed: true,

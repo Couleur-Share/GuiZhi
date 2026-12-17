@@ -58,10 +58,10 @@ type ModalSpec struct {
 	Title       string
 	DialogLabel string
 	// Subtitle 画页眉标题下面的副标题（text-xs muted，至多两行）；SubtitleText 是它的纯文字，作对话框的可访问描述。
-	Subtitle     func(c ui.C)
+	Subtitle     func()
 	SubtitleText string
 	// HeaderActions 画页眉右侧、关闭钮之前的操作。
-	HeaderActions func(c ui.C)
+	HeaderActions func()
 	// CloseLabel 是关闭钮的可访问名（t("common.close")）。
 	CloseLabel string
 	// NoClose 隐藏关闭钮（showCloseButton=false）；NoBackdropClose、NoEscape 关掉点遮罩与 Esc 关闭。
@@ -69,7 +69,7 @@ type ModalSpec struct {
 	// RawBody 对应 contentClassName 覆盖了默认的 `p-6 overflow-y-auto`：内容区不加内边距也不滚动，由内容自己处理。
 	RawBody bool
 	// Body 画内容区。
-	Body func(c ui.C)
+	Body func()
 }
 
 // ModalState 是 Modal 的界面状态：由持有它的屏幕保存。每一帧都要经过 Modal，Open 为假的那一帧复位。
@@ -100,7 +100,7 @@ func fullscreenPanelSize(bounds gfx.Rect, inset float32) (width, height float32)
 
 // Modal 声明模态窗口，返回这一帧是否被要求关闭（点了关闭钮、遮罩，或按了 Esc）。
 // 调用方在收到 true 时自己把 Open 置假：关闭是否成立（例如有未保存的修改）由它决定。
-func (l *Look) Modal(c ui.C, st *ModalState, spec ModalSpec) bool {
+func (l *Look) Modal(st *ModalState, spec ModalSpec) bool {
 	if !spec.Open {
 		if st.opened && l.modalScope == st.scope {
 			l.modalScope = gfx.ID{}
@@ -119,14 +119,16 @@ func (l *Look) Modal(c ui.C, st *ModalState, spec ModalSpec) bool {
 		label = spec.DialogLabel
 	}
 
+	ui.Key("scope")
+	scope := ui.ID()
+	ui.Key("scrim")
+	scrimID := ui.ID()
 	var (
-		scope    = ui.ID(c.Key("scope"))
-		scrimID  = ui.ID(c.Key("scrim"))
 		radius   = l.Rem(1) // rounded-2xl
 		surface  = Surface{Bg: t.UiPanelStrongBg, Border: t.UiPanelStrongBorder, BorderW: 1, Radius: radius, Shadow: t.UiPanelStrongShadow}
 		fullscr  = spec.Size == ModalFullscreen
 		inset    = l.Space(4) // p-4
-		bounds   = c.Bounds()
+		bounds   = ui.PageBounds()
 		maxWidth = spec.Size.maxWidth()
 		slide    = gfx.Point{Y: modalSlide}
 	)
@@ -137,7 +139,8 @@ func (l *Look) Modal(c ui.C, st *ModalState, spec ModalSpec) bool {
 	}
 	// 整窗一层：遮罩（吸收背后的点击）与面板在同一个焦点作用域里，与 Viva 自带 Dialog 同一套次序——
 	// 先进入作用域、画遮罩并登记它的命中区，面板随后声明，最后在作用域还开着时认领焦点陷阱（Tab 与指针都只在窗口里）。
-	host := ui.Overlay(c.Key("host"), ui.OverlaySpec{Band: bandModal, Bounds: bounds}).
+	ui.Key("host")
+	host := ui.Overlay(ui.OverlaySpec{Band: bandModal, Bounds: bounds}).
 		Justify(ui.Center).Items(ui.Center).Pad(inset).
 		Draw(func(d *ui.DrawContext) {
 			d.Canvas.PushFocusScope(scope)
@@ -150,7 +153,8 @@ func (l *Look) Modal(c ui.C, st *ModalState, spec ModalSpec) bool {
 	l.modalScope, st.scope = scope, scope
 	host.Children(func() {
 		// 面板：border（1px）在盒内，页眉与内容区缩进一个边框宽（Chromium 的 border-box + overflow-hidden）。
-		panel := ui.Column(c.Key("panel")).FillWidth().MaxWidth(maxWidth).MinHeight(0).Pad(1)
+		ui.Key("panel")
+		panel := ui.Column().FillWidth().MaxWidth(maxWidth).MinHeight(0).Pad(1)
 		if fullscr {
 			panel = panel.MaxWidth(panelW).Height(panelH)
 		} else {
@@ -167,29 +171,32 @@ func (l *Look) Modal(c ui.C, st *ModalState, spec ModalSpec) bool {
 			DrawOver(func(d *ui.DrawContext) { d.Canvas.EndPresence() })
 		panel.Children(func() {
 			if spec.Title != "" {
-				if l.modalHeader(c.Key("header"), spec, radius-1) {
+				ui.Key("header")
+				if l.modalHeader(spec, radius-1) {
 					closed = true
 				}
 			}
 			body := func() {
 				if spec.Body != nil {
-					spec.Body(c)
+					spec.Body()
 				}
 			}
 			if spec.RawBody {
-				ui.Column(c.Key("body")).FillWidth().Grow(1).Shrink(1).MinHeight(0).Children(body)
+				ui.Key("body")
+				ui.Column().FillWidth().Grow(1).Shrink(1).MinHeight(0).Children(body)
 				return
 			}
 			pad := l.Space(6) // p-6
 			// 内容区的高度随内容增长，直到面板的 85vh：滚动容器自己不报内容高度，除非给它设个上限（Viva 的约定）。
-			l.ScrollArea(c.Key("body"), [4]float32{pad, pad, pad, pad}, body).
+			ui.Key("body")
+			l.ScrollArea([4]float32{pad, pad, pad, pad}, body).
 				Grow(1).Shrink(1).MinHeight(0).MaxHeight(bounds.Height * modalViewportMaxHeight)
 		})
 	})
 	st.opened = true
 
 	// 点遮罩与 Esc 都以对遮罩的一次点击送达：指针点的带点击次数，Esc 的次数为 0；两者可分别关掉。
-	if canvas := c.Canvas(); canvas.Clicked(scrimID) {
+	if canvas := ui.Canvas(); canvas.Clicked(scrimID) {
 		if info, _ := canvas.ClickInfo(); info.Clicks > 0 {
 			closed = closed || !spec.NoBackdropClose
 		} else {
@@ -277,11 +284,11 @@ func modalPresence(canvas *gfx.Canvas, id gfx.ID, enter, exit gfx.Motion, slide,
 }
 
 // modalHeader 声明页眉并返回关闭钮是否被点击。innerRadius 是面板圆角减去边框：页眉的上圆角跟着面板的 overflow-hidden 走。
-func (l *Look) modalHeader(c ui.C, spec ModalSpec, innerRadius float32) bool {
+func (l *Look) modalHeader(spec ModalSpec, innerRadius float32) bool {
 	t := l.T
 	closed := false
 	padX, padY := l.Space(modalHeaderPadX), l.Space(modalHeaderPadY)
-	ui.Row(c).FillWidth().Shrink(0).Items(ui.Center).Justify(ui.Between).
+	ui.Row().FillWidth().Shrink(0).Items(ui.Center).Justify(ui.Between).
 		PadSides(padY, padX, padY+1, padX). // 下边框 1px 在盒内
 		Draw(func(d *ui.DrawContext) {
 			scale := d.Canvas.PixelScale()
@@ -297,26 +304,32 @@ func (l *Look) modalHeader(c ui.C, spec ModalSpec, innerRadius float32) bool {
 		}).
 		Children(func() {
 			// 左：标题与副标题（flex-1 min-w-0）。
-			ui.Column(c.Key("titles")).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-				l.modalTitle(c.Key("title"), spec.Title)
+			ui.Key("titles")
+			ui.Column().Grow(1).Shrink(1).MinWidth(0).Children(func() {
+				ui.Key("title")
+				l.modalTitle(spec.Title)
 				if spec.Subtitle != nil {
-					ui.Column(c.Key("subtitle")).FillWidth().MarginTop(l.Space(0.5)).Children(func() { spec.Subtitle(c) })
+					ui.Key("subtitle")
+					ui.Column().FillWidth().MarginTop(l.Space(0.5)).Children(func() { spec.Subtitle() })
 				}
 			})
 			// 右：页眉操作、分隔线与关闭钮（ml-4 gap-3，不收缩）。
-			ui.Row(c.Key("actions")).Shrink(0).MarginLeft(l.Space(4)).Items(ui.Center).Justify(ui.End).Gap(l.Space(3)).Children(func() {
+			ui.Key("actions")
+			ui.Row().Shrink(0).MarginLeft(l.Space(4)).Items(ui.Center).Justify(ui.End).Gap(l.Space(3)).Children(func() {
 				if spec.HeaderActions != nil {
-					spec.HeaderActions(c)
+					spec.HeaderActions()
 				}
 				if spec.NoClose {
 					return
 				}
 				if spec.HeaderActions != nil {
 					// w-[1px] h-4 bg-border mx-1
-					ui.Row(c.Key("divider")).Size(1, l.Space(4)).Shrink(0).MarginSides(0, l.Space(1), 0, l.Space(1)).
+					ui.Key("divider")
+					ui.Row().Size(1, l.Space(4)).Shrink(0).MarginSides(0, l.Space(1), 0, l.Space(1)).
 						Draw(func(d *ui.DrawContext) { l.PaintSurface(d, Surface{Bg: t.Border}) })
 				}
-				if l.modalClose(c.Key("close"), spec.CloseLabel) {
+				ui.Key("close")
+				if l.modalClose(spec.CloseLabel) {
 					closed = true
 				}
 			})
@@ -326,23 +339,23 @@ func (l *Look) modalHeader(c ui.C, spec ModalSpec, innerRadius float32) bool {
 
 // modalTitle 是页眉标题：text-xl font-bold tracking-tight text-foreground truncate，二级标题。
 // tracking-tight（-0.025em）Viva 的文字引擎没有字距，按自然字宽排（台账 A-013）。
-func (l *Look) modalTitle(c ui.C, title string) ui.Box {
-	return l.Heading(c, 2, title, TextXL, WeightBold, l.T.Foreground, Ellipsis()).FillWidth()
+func (l *Look) modalTitle(title string) ui.Box {
+	return l.Heading(2, title, TextXL, WeightBold, l.T.Foreground, Ellipsis()).FillWidth()
 }
 
 // modalClose 是 Modal 页眉的关闭钮：p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent，图标 w-5 h-5，transition duration-base。
-func (l *Look) modalClose(c ui.C, label string) bool { return l.closeButton(c, label, DurationBase) }
+func (l *Look) modalClose(label string) bool { return l.closeButton(label, DurationBase) }
 
 // closeButton 是对话框页眉右端的关闭钮；dur 是悬停过渡的档位（Modal 写 transition duration-base，CloseDialog 只写 transition-colors，
 // 用 Tailwind 的默认 150 ms）。
-func (l *Look) closeButton(c ui.C, label string, dur DurationName) bool {
+func (l *Look) closeButton(label string, dur DurationName) bool {
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	size := l.Rem(2.25) // p-2（8px）+ 20px 图标 + p-2
-	box := ui.Row(c).Size(size, size).Shrink(0).Items(ui.Center).Justify(ui.Center).
+	box := ui.Row().Size(size, size).Shrink(0).Items(ui.Center).Justify(ui.Center).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 	hovered := box.State().Hovered
-	p := l.hoverTo(c.Canvas(), id, 0, hovered, dur)
+	p := l.hoverTo(ui.Canvas(), id, 0, hovered, dur)
 	fg := MixToken(t.MutedForeground, t.Foreground, p)
 	box = box.Draw(func(d *ui.DrawContext) {
 		if d.State.FocusVisible {
@@ -354,6 +367,9 @@ func (l *Look) closeButton(c ui.C, label string, dur DurationName) bool {
 		}
 		l.PaintSurface(d, Surface{Bg: bg, Radius: l.Rem(0.75)})
 	})
-	box.Children(func() { l.Icon(c.Key("icon"), icons.X, l.Rem(1.25), fg) })
+	box.Children(func() {
+		ui.Key("icon")
+		l.Icon(icons.X, l.Rem(1.25), fg)
+	})
 	return box.Clicked()
 }

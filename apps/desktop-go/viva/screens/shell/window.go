@@ -112,7 +112,7 @@ type Window struct {
 
 	// Dialogs 声明应用级对话框（快速采集）：每帧调用，在整个页面与创建方式菜单之后、关闭对话框与提示之前，
 	// 所以对话框盖住页面，而「关闭应用」与提示仍在它之上。为空则没有。
-	Dialogs func(c ui.C)
+	Dialogs func()
 
 	// CloseDialogOpen 为真时显示「关闭应用」对话框（渲染层 CloseDialog：设置为「每次询问」时点关闭钮，主进程推 window:showCloseDialog）。
 	// OnCloseDialog 收用户的选择（最小化、退出、只关对话框），由外壳转给生命周期策略并把 CloseDialogOpen 置假。
@@ -145,22 +145,22 @@ func (w *Window) module() Module {
 }
 
 // compact 报告窗口是否处于紧凑布局（渲染层 useCompactLayout）。
-func (w *Window) compact(c ui.C) bool {
-	return w.Look.ViewportWidth(c) <= compactLayoutMaxWidth-0.02
+func (w *Window) compact() bool {
+	return w.Look.ViewportWidth() <= compactLayoutMaxWidth-0.02
 }
 
 // sidebarCollapsed 是二级侧栏此刻是否收起（渲染层 use-sidebar-collapse）：紧凑布局下默认收起、展开即浮层；
 // 其余沿用用户保存的偏好。
-func (w *Window) sidebarCollapsed(c ui.C) bool {
-	if w.compact(c) {
+func (w *Window) sidebarCollapsed() bool {
+	if w.compact() {
 		return !w.CompactSidebarOpen
 	}
 	return w.SidebarCollapsed
 }
 
 // toggleSidebar 是顶栏收起/展开按钮的动作：紧凑布局切换浮层，否则切换并保存偏好（由外壳经 OnToggleSidebar 落盘）。
-func (w *Window) toggleSidebar(c ui.C) {
-	if w.compact(c) {
+func (w *Window) toggleSidebar() {
+	if w.compact() {
 		w.CompactSidebarOpen = !w.CompactSidebarOpen
 		return
 	}
@@ -171,9 +171,9 @@ func (w *Window) toggleSidebar(c ui.C) {
 }
 
 // View 声明整个窗口：rail 在左，右边是顶栏加当前页。
-func (w *Window) View(c ui.C) {
+func (w *Window) View() {
 	l := w.Look
-	ui.Row(c).Fill().Draw(func(d *ui.DrawContext) {
+	ui.Row().Fill().Draw(func(d *ui.DrawContext) {
 		// 渲染层的叠放：bg-background → 壁纸（BackgroundImageBackdrop 的位图）→ app-wallpaper-blanket 遮罩 → app-wallpaper-shell（壁纸模式下透明）→ 页面。
 		// rail、顶栏与各页的 Ui* 令牌在壁纸模式下是半透明玻璃色，自然叠在这三层之上。
 		l.PaintSurface(d, kit.Surface{Bg: l.T.Background})
@@ -184,25 +184,26 @@ func (w *Window) View(c ui.C) {
 			l.PaintSurface(d, kit.Surface{Bg: l.T.UiBlanketBg})
 		}
 	}).Children(func() {
-		w.rail(c)
-		ui.Column(c).Grow(1).FillHeight().MinWidth(0).Children(func() {
-			w.topBar(c)
-			w.body(c)
+		w.rail()
+		ui.Column().Grow(1).FillHeight().MinWidth(0).Children(func() {
+			w.topBar()
+			w.body()
 		})
 	})
-	w.newMenu(c)
+	w.newMenu()
 	if w.Dialogs != nil {
-		w.Dialogs(c)
+		w.Dialogs()
 	}
-	w.closeDialogView(c)
-	l.Toasts(c, w.Notifier)
+	w.closeDialogView()
+	l.Toasts(w.Notifier)
 	w.tips.Active = w.WindowActive
-	l.Tooltips(c, &w.tips)
+	l.Tooltips(&w.tips)
 }
 
 // closeDialogView 声明「关闭应用」对话框；用户有了选择就交给 OnCloseDialog（由它决定是否关上，渲染层的 onClose 同理）。
-func (w *Window) closeDialogView(c ui.C) {
-	res := w.Look.CloseDialog(c.Key("close-dialog"), &w.closeDialog, kit.CloseDialogSpec{
+func (w *Window) closeDialogView() {
+	ui.Key("close-dialog")
+	res := w.Look.CloseDialog(&w.closeDialog, kit.CloseDialogSpec{
 		Open:  w.CloseDialogOpen,
 		Title: locales.CloseDialogTitle(), Message: locales.CloseDialogMessage(),
 		MinimizeText: locales.CloseDialogMinimizeToTray(), ExitText: locales.CloseDialogExitApp(),
@@ -217,14 +218,14 @@ func (w *Window) closeDialogView(c ui.C) {
 }
 
 // content 是顶栏下面、侧栏右边的区域：设置页，或当前模块的工作区。
-func (w *Window) content(c ui.C) {
+func (w *Window) content() {
 	l := w.Look
 	if w.Page != PageSettings && w.Settings != nil {
 		w.Settings.Release() // 不在设置页：释放显示设置预览舞台的壁纸缓存（离开设置页就不再占内存）
 	}
 	if w.Page == PageHome {
 		if view, ok := w.Modules[w.module()]; ok && view.Workspace != nil {
-			view.Workspace(c)
+			view.Workspace()
 			return
 		}
 	}
@@ -239,14 +240,14 @@ func (w *Window) content(c ui.C) {
 				w.OnBack()
 			}
 		}
-		s.Page(c)
+		s.Page()
 		return
 	}
 	// 模块工作区还没迁移：如实说明，而不是一个看起来能用的空页。
 	title := moduleLabel(w.module())
-	ui.Column(c).Fill().Items(ui.Center).Justify(ui.Center).Gap(l.Space(2)).Children(func() {
-		l.Text(c, locales.NativeShellNotMigrated(title), kit.TextSM, kit.WeightMedium, l.T.Foreground)
-		l.Text(c, locales.NativeShellNotMigratedHint(), kit.TextXS, kit.WeightNormal, l.T.MutedForeground)
+	ui.Column().Fill().Items(ui.Center).Justify(ui.Center).Gap(l.Space(2)).Children(func() {
+		l.Text(locales.NativeShellNotMigrated(title), kit.TextSM, kit.WeightMedium, l.T.Foreground)
+		l.Text(locales.NativeShellNotMigratedHint(), kit.TextXS, kit.WeightNormal, l.T.MutedForeground)
 	})
 }
 

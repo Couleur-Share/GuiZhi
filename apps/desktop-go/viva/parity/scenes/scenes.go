@@ -12,7 +12,6 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/settings"
 	"guizhi-mygo-shell/viva/kit"
@@ -95,7 +94,7 @@ func settingsWindow(look *kit.Look) *shellscreen.Window {
 func pageSettings(id string, steps func(s *headless.Session) error, waivers ...parity.Waiver) parity.Scene {
 	return parity.Scene{
 		ID:      id,
-		Build:   func(look *kit.Look) func(c ui.C) { return settingsWindow(look).View },
+		Build:   func(look *kit.Look) func() { return settingsWindow(look).View },
 		Steps:   steps,
 		Waivers: append(append([]parity.Waiver{}, pageSettingsWaivers...), waivers...),
 	}
@@ -108,7 +107,7 @@ const updateVersion = "1.2.3"
 // Viva 一侧由外壳置 Window.Update 与 UpdateVersion。
 func pageSettingsUpdate(id string) parity.Scene {
 	s := pageSettings(id, nil)
-	s.Build = func(look *kit.Look) func(c ui.C) {
+	s.Build = func(look *kit.Look) func() {
 		w := settingsWindow(look)
 		w.Update, w.UpdateVersion = true, updateVersion
 		return w.View
@@ -122,7 +121,7 @@ func pageAppearance(id string, spec func(kit.Spec) kit.Spec, steps func(s *headl
 	return parity.Scene{
 		ID:   id,
 		Spec: spec,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			w := &shellscreen.Window{
 				Look: look, Page: shellscreen.PageSettings, OwnControls: true, SearchShortcut: "Alt+Shift+F",
 				Settings: &settingsscreen.Shell{Look: look, Store: appearanceStore(look), Active: settingsscreen.SectionAppearance},
@@ -173,8 +172,8 @@ func openNewMenuKeyboard(s *headless.Session) error {
 func closeDialogScene(id string, after func(s *headless.Session) error) parity.Scene {
 	return withBackdrop(parity.Scene{
 		ID:    id,
-		Build: func(look *kit.Look) func(c ui.C) { return settingsWindow(look).View },
-		Prepare: func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+		Build: func(look *kit.Look) func() { return settingsWindow(look).View },
+		Prepare: func(look *kit.Look) (func(), func(s *headless.Session) error) {
 			w := settingsWindow(look)
 			return w.View, func(s *headless.Session) error {
 				w.CloseDialogOpen = true
@@ -245,11 +244,11 @@ var toastMonoWaivers = []parity.Waiver{
 func toastScene(id string, show func(n *kit.Notifier, t parity.ToastTexts), steps func(s *headless.Session) error, waivers ...parity.Waiver) parity.Scene {
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			n := kit.NewNotifier(nil)
 			n.Clipboard = func(string) error { return nil } // 对照不碰系统剪贴板
 			show(n, parity.ToastContent())
-			return func(c ui.C) { look.Toasts(c, n) }
+			return func() { look.Toasts(n) }
 		},
 		Steps:   steps,
 		Waivers: append([]parity.Waiver{overlayInkWaiver}, waivers...),
@@ -307,14 +306,14 @@ var registry = map[string]parity.Scene{
 	"app.window.page-settings.dlg-close-key": closeDialogScene("app.window.page-settings.dlg-close-key",
 		func(s *headless.Session) error { return s.Keys("tab") }), "settings.shell": {
 		ID: "settings.shell",
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			s := &settingsscreen.Shell{Look: look, Store: settingsscreen.NewMemStore(settings.Default())}
 			return s.Page
 		},
 	},
 	"settings.general": {
 		ID: "settings.general",
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			g := &settingsscreen.General{Look: look, Store: settingsscreen.NewMemStore(settings.Default())}
 			return g.Page
 		},
@@ -629,7 +628,7 @@ func appearanceValues(look *kit.Look) settings.Values {
 func generalScene(id string, steps func(s *headless.Session) error, waivers ...parity.Waiver) parity.Scene {
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			g := &settingsscreen.General{Look: look, Store: settingsscreen.NewMemStore(settings.Default())}
 			return g.Page
 		},
@@ -644,7 +643,7 @@ func appearanceScene(id string, spec func(kit.Spec) kit.Spec, steps func(s *head
 	return parity.Scene{
 		ID:   id,
 		Spec: spec,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			a := &settingsscreen.Appearance{Look: look, Store: appearanceStore(look)}
 			return a.Page
 		},
@@ -657,12 +656,12 @@ func appearanceScene(id string, spec func(kit.Spec) kit.Spec, steps func(s *head
 // 提示状态每次渲染新建，不跨渲染共享。
 func withTooltips(s parity.Scene) parity.Scene {
 	build := s.Build
-	s.Build = func(look *kit.Look) func(c ui.C) {
+	s.Build = func(look *kit.Look) func() {
 		page := build(look)
 		tips := &kit.TooltipState{}
-		return func(c ui.C) {
-			page(c)
-			look.Tooltips(c, tips)
+		return func() {
+			page()
+			look.Tooltips(tips)
 		}
 	}
 	return s

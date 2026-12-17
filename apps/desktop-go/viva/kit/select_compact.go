@@ -33,16 +33,16 @@ type SelectTriggerStyle struct {
 }
 
 // selectTriggerCompact 画 SelectTriggerStyle 描述的触发按钮；可访问语义与默认触发器相同（带弹层的下拉触发器）。
-func (l *Look) selectTriggerCompact(c ui.C, label, value string, muted bool, st SelectTriggerStyle, open bool) ui.Box {
+func (l *Look) selectTriggerCompact(label, value string, muted bool, st SelectTriggerStyle, open bool) ui.Box {
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	// border-box：边框占在盒内，文字区的左右留白是边框加内边距。
 	pad := st.PadX + st.BorderW
-	box := ui.Row(c).Height(st.Height).MinWidth(st.MinWidth).Shrink(0).Items(ui.Center).Gap(st.Gap).
+	box := ui.Row().Height(st.Height).MinWidth(st.MinWidth).Shrink(0).Items(ui.Center).Gap(st.Gap).
 		PadSides(0, pad, 0, pad).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleCombobox, Expandable: true, Expanded: open, Value: value, Cursor: gfx.PointerCursorHand})
 	l.noteStop(box)
-	hover := l.hoverTo(c.Canvas(), id, 0, box.State().Hovered, st.Transition)
+	hover := l.hoverTo(ui.Canvas(), id, 0, box.State().Hovered, st.Transition)
 	bg := MixToken(st.Bg, st.BgHover, hover)
 	fg := t.Foreground
 	if muted { // 没有选中项：显示的是占位文字，text-muted-foreground
@@ -60,7 +60,7 @@ func (l *Look) selectTriggerCompact(c ui.C, label, value string, muted bool, st 
 		if !st.TextStart {
 			opts = append(opts, Centered())
 		}
-		l.TextPx(c, value, st.FontPx, st.LinePx, WeightNormal, fg, opts...).Grow(1).Shrink(1).MinWidth(0)
-		l.RotatingChevron(c, id, l.Rem(1), open, t.MutedForeground, DurationBase)
+		l.TextPx(value, st.FontPx, st.LinePx, WeightNormal, fg, opts...).Grow(1).Shrink(1).MinWidth(0)
+		l.RotatingChevron(id, l.Rem(1), open, t.MutedForeground, DurationBase)
 	})
 }

@@ -54,8 +54,8 @@ func (s *Screen) stageTone(index int, slowest bool) tokens.Color {
 }
 
 // stageText 是整块里的文字：11px，行高 16.5px。
-func (s *Screen) stageText(c ui.C, text string, color tokens.Color, opts ...kit.TextOpt) ui.Box {
-	return s.Look.TextPx(c, text, stageTextPx, stageTextLine, kit.WeightNormal, color, opts...)
+func (s *Screen) stageText(text string, color tokens.Color, opts ...kit.TextOpt) ui.Box {
+	return s.Look.TextPx(text, stageTextPx, stageTextLine, kit.WeightNormal, color, opts...)
 }
 
 // syncStageHover 把指针此刻所在的命中区折成「悬停中的阶段」：渲染层逐格挂 onMouseEnter、由容器统一在 onMouseLeave 清空，
@@ -73,12 +73,12 @@ func (s *Screen) syncStageHover(canvas *gfx.Canvas) {
 }
 
 // stageBreakdown 画阶段耗时：读数行、堆叠时间条、图例，以及「另有 N 个阶段不足 1 秒」。
-func (s *Screen) stageBreakdown(c ui.C, stats []services.ImportStageStat) {
+func (s *Screen) stageBreakdown(stats []services.ImportStageStat) {
 	d := &s.detail
 	total, _ := SummarizeStages(stats)
 	slow := slowestIndex(stats)
 	d.hover.Begin()
-	s.syncStageHover(c.Canvas())
+	s.syncStageHover(ui.Canvas())
 
 	// 全部阶段都不足一秒时（纯文本笔记）照原样列出：此时「另有 N 个」的「另」指不到任何东西，一行不剩更像是渲染坏了。
 	var notable []int
@@ -96,22 +96,24 @@ func (s *Screen) stageBreakdown(c ui.C, stats []services.ImportStageStat) {
 	}
 	negligible := len(stats) - len(legend)
 
-	root := c.Key("root")
-	rootID := ui.ID(root)
+	ui.Key("root")
+	rootID := ui.ID()
 	d.hover.Add(stageRootGroup, rootID)
-	ui.Column(root).FillWidth().
+	ui.Column().FillWidth().
 		HitWith(rootID, "", gfx.HitOptions{SkipFocus: true, SkipTab: true}).
 		Children(func() {
 			if total > 0 {
-				s.stageReadout(root.Key("head"), stats, total, slow)
+				ui.Key("head")
+				s.stageReadout(stats, total, slow)
 			}
-			s.stageLegend(root.Key("legend"), stats, legend, total, slow, negligible)
+			ui.Key("legend")
+			s.stageLegend(stats, legend, total, slow, negligible)
 		})
 }
 
 // stageReadout 是时间条上方的读数与时间条本身：常驻一行读数，悬停时就地换成那一段（空着的话悬停要么撑出一行，
 // 要么只能走 title 气泡，在条上划过时很钝）。mb-2 包着 mb-1.5 的读数行与时间条。
-func (s *Screen) stageReadout(c ui.C, stats []services.ImportStageStat, total int64, slow int) {
+func (s *Screen) stageReadout(stats []services.ImportStageStat, total int64, slow int) {
 	l := s.Look
 	t := l.T
 	active := -1
@@ -121,18 +123,23 @@ func (s *Screen) stageReadout(c ui.C, stats []services.ImportStageStat, total in
 			break
 		}
 	}
-	ui.Column(c).FillWidth().MarginBottom(l.Space(2)).Children(func() {
+	ui.Column().FillWidth().MarginBottom(l.Space(2)).Children(func() {
 		// flex items-baseline justify-between gap-2；两端文字同字号同行高，基线对齐就是顶对齐。
-		ui.Row(c.Key("readout")).FillWidth().Justify(ui.Between).Gap(l.Space(2)).MarginBottom(l.Space(1.5)).Children(func() {
+		ui.Key("readout")
+		ui.Row().FillWidth().Justify(ui.Between).Gap(l.Space(2)).MarginBottom(l.Space(1.5)).Children(func() {
 			if active < 0 {
-				s.stageText(c.Key("name"), locales.ImportsTotalElapsed(FormatDuration(total)), t.MutedForeground)
+				ui.Key("name")
+				s.stageText(locales.ImportsTotalElapsed(FormatDuration(total)), t.MutedForeground)
 				return
 			}
 			stat := stats[active]
-			s.stageText(c.Key("name"), StageLabel(stat.Stage), t.Foreground)
-			s.stageText(c.Key("value"), FormatDuration(stat.Ms)+" \u00b7 "+FormatShare(stat.Ms, total), t.MutedForeground)
+			ui.Key("name")
+			s.stageText(StageLabel(stat.Stage), t.Foreground)
+			ui.Key("value")
+			s.stageText(FormatDuration(stat.Ms)+" \u00b7 "+FormatShare(stat.Ms, total), t.MutedForeground)
 		})
-		s.stageTimeline(c.Key("timeline"), stats, total, slow)
+		ui.Key("timeline")
+		s.stageTimeline(stats, total, slow)
 	})
 }
 
@@ -141,25 +148,25 @@ func (s *Screen) stageReadout(c ui.C, stats []services.ImportStageStat, total in
 //
 // 悬停时把其余段压暗而不是给当前段描边：段高只有 10px，描边挤不下，而「其余变淡」在任意窄的段上都看得出来。
 // overflow-hidden 加圆角会把两端的段裁成圆头：Viva 的裁剪只有矩形，所以每一段都按「整条轨道的圆角矩形」画，再用段自己的矩形裁。
-func (s *Screen) stageTimeline(c ui.C, stats []services.ImportStageStat, total int64, slow int) {
+func (s *Screen) stageTimeline(stats []services.ImportStageStat, total int64, slow int) {
 	l := s.Look
 	t := l.T
 	d := &s.detail
 	var track gfx.Rect // 轨道的外框：父级先画，各段随后画时读它
-	ui.Row(c).FillWidth().Height(l.Rem(0.625)).Shrink(0).
+	ui.Row().FillWidth().Height(l.Rem(0.625)).Shrink(0).
 		Draw(func(dc *ui.DrawContext) {
 			track = kit.SnapRect(dc.Rect, dc.Canvas.PixelScale())
 			l.PaintSurface(dc, kit.Surface{Bg: t.Border.WithAlpha(0.6), Radius: 9999})
 		}).
 		Children(func() {
 			for i, stat := range stats {
-				cc := c.Key("seg-" + stat.Stage)
-				id := ui.ID(cc)
+				ui.Key("seg-" + stat.Stage)
+				id := ui.ID()
 				d.hover.Add(stat.Stage, id)
 				dimmed := d.hovered != "" && d.hovered != stat.Stage
-				p := l.HoverProgress(cc, id, 0, dimmed, kit.DurationQuick) // transition-opacity duration-quick
+				p := l.HoverProgress(id, 0, dimmed, kit.DurationQuick) // transition-opacity duration-quick
 				tone := s.stageTone(i, i == slow)
-				ui.Row(cc).WidthPercent(float32(stat.Ms)/float32(total)*100).FillHeight().Shrink(0).
+				ui.Row().WidthPercent(float32(stat.Ms)/float32(total)*100).FillHeight().Shrink(0).
 					HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true}).
 					Draw(func(dc *ui.DrawContext) {
 						r := kit.SnapRect(dc.Rect, dc.Canvas.PixelScale())
@@ -181,11 +188,11 @@ func ceil64(v float32) float32 { return float32(math.Ceil(float64(v)*64) / 64) }
 // stageLegend 是图例：一行一个阶段，但整块图例共用同一套列宽（渲染层是同一个 grid），名称列按最宽的那行自适应，
 // 数字列逐行对齐。grid-cols-[0.5rem_auto_3rem_2.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1。
 // 每行用一个整行的命中区感知悬停：行内单元格之间的横向间隙属于这一行，行与行之间的纵向间隙属于整块（保持上一次的悬停）。
-func (s *Screen) stageLegend(c ui.C, stats []services.ImportStageStat, legend []int, total int64, slow, negligible int) {
+func (s *Screen) stageLegend(stats []services.ImportStageStat, legend []int, total int64, slow, negligible int) {
 	l := s.Look
 	t := l.T
 	d := &s.detail
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 
 	nameW := float32(0)
 	for _, i := range legend {
@@ -193,55 +200,64 @@ func (s *Screen) stageLegend(c ui.C, stats []services.ImportStageStat, legend []
 	}
 	nameW = ceil64(nameW)
 
-	ui.Column(c).FillWidth().Gap(l.Space(1)).Children(func() {
+	ui.Column().FillWidth().Gap(l.Space(1)).Children(func() {
 		for _, i := range legend {
 			stat := stats[i]
 			hovered := d.hovered == stat.Stage
-			cc := c.Key("row-" + stat.Stage)
-			id := ui.ID(cc)
+			ui.Key("row-" + stat.Stage)
+			id := ui.ID()
 			d.hover.Add(stat.Stage, id)
 			strong := t.MutedForeground
 			if hovered {
 				strong = t.Foreground
 			}
-			ui.Row(cc).FillWidth().Items(ui.Center).Gap(l.Space(2)).
+			ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).
 				HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true}).
 				Children(func() {
 					tone := s.stageTone(i, i == slow)
-					ui.Row(cc.Key("dot")).Size(l.Rem(0.5), l.Rem(0.5)).Shrink(0).
+					ui.Key("dot")
+					ui.Row().Size(l.Rem(0.5), l.Rem(0.5)).Shrink(0).
 						Draw(func(dc *ui.DrawContext) {
 							l.PaintSurface(dc, kit.Surface{Bg: tone, Radius: l.Rem(0.75) - 4}) // rounded-sm
 						})
-					s.stageText(cc.Key("name"), StageLabel(stat.Stage), strong, kit.Ellipsis()).Width(nameW).Shrink(0)
-					s.stageText(cc.Key("duration"), FormatDuration(stat.Ms), t.Foreground, kit.Right()).Width(l.Rem(3)).Shrink(0)
-					s.stageText(cc.Key("share"), FormatShare(stat.Ms, total), strong, kit.Right()).Width(l.Rem(2.5)).Shrink(0)
-					s.stageText(cc.Key("detail"), AIDetail(stat), t.MutedForeground, kit.Ellipsis()).Grow(1).Shrink(1).MinWidth(0)
+					ui.Key("name")
+					s.stageText(StageLabel(stat.Stage), strong, kit.Ellipsis()).Width(nameW).Shrink(0)
+					ui.Key("duration")
+					s.stageText(FormatDuration(stat.Ms), t.Foreground, kit.Right()).Width(l.Rem(3)).Shrink(0)
+					ui.Key("share")
+					s.stageText(FormatShare(stat.Ms, total), strong, kit.Right()).Width(l.Rem(2.5)).Shrink(0)
+					ui.Key("detail")
+					s.stageText(AIDetail(stat), t.MutedForeground, kit.Ellipsis()).Grow(1).Shrink(1).MinWidth(0)
 				})
 		}
 		if negligible > 0 {
-			s.negligibleButton(c.Key("negligible"), negligible)
+			ui.Key("negligible")
+			s.negligibleButton(negligible)
 		}
 	})
 }
 
 // negligibleButton 是「另有 N 个阶段不足 1 秒」：col-span-5 pl-4 text-left text-muted-foreground transition-colors hover:text-foreground。
 // 点开后图例列出全部阶段。
-func (s *Screen) negligibleButton(c ui.C, count int) {
+func (s *Screen) negligibleButton(count int) {
 	l := s.Look
 	t := l.T
 	label := locales.ImportsStageNegligible(count)
-	id := ui.ID(c)
+	id := ui.ID()
 	s.detail.hover.Add(stageRootGroup, id)
-	box := ui.Row(c).FillWidth().PadSides(0, 0, 0, l.Space(4)).
+	box := ui.Row().FillWidth().PadSides(0, 0, 0, l.Space(4)).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
-	p := l.HoverProgress(c, id, 0, box.State().Hovered, kit.DurationDefault)
+	p := l.HoverProgress(id, 0, box.State().Hovered, kit.DurationDefault)
 	color := kit.MixToken(t.MutedForeground, t.Foreground, p)
 	box = box.Draw(func(dc *ui.DrawContext) {
 		if dc.State.FocusVisible {
 			l.PaintRing(dc, 2, t.Primary.WithAlpha(0.5), 0) // 全局 button:focus-visible
 		}
 	})
-	box.Children(func() { s.stageText(c.Key("label"), label, color) })
+	box.Children(func() {
+		ui.Key("label")
+		s.stageText(label, color)
+	})
 	if box.Clicked() {
 		s.detail.showAll = true
 	}

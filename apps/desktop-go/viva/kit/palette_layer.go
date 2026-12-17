@@ -27,27 +27,30 @@ type PaletteLayerSpec struct {
 	// Label 是对话框的可访问名（aria-label）。
 	Label string
 	// Body 画面板里的内容（面板本身只给表面、圆角、边框与宽度上限；内容的高度由它自己约束）。
-	Body func(c ui.C)
+	Body func()
 }
 
 // PaletteLayer 声明命令面板，返回这一帧是否被要求关闭（点了遮罩，或按了 Esc）。
 // 调用方在收到 true 时自己把面板关掉：关闭是否成立由它决定。
-func (l *Look) PaletteLayer(c ui.C, spec PaletteLayerSpec) bool {
+func (l *Look) PaletteLayer(spec PaletteLayerSpec) bool {
 	if !spec.Open {
 		return false
 	}
 	t := l.T
+	ui.Key("scope")
+	scope := ui.ID()
+	ui.Key("scrim")
+	scrimID := ui.ID()
 	var (
-		scope   = ui.ID(c.Key("scope"))
-		scrimID = ui.ID(c.Key("scrim"))
-		bounds  = c.Bounds()
+		bounds  = ui.PageBounds()
 		radius  = l.Rem(1) // rounded-2xl
 		surface = Surface{Bg: t.Background, Border: t.Border, BorderW: 1, Radius: radius, Shadows: Shadow2XL}
 		inset   = l.Space(4) // px-4
 	)
 	// 整窗一层：遮罩（吸收背后的点击）与面板在同一个焦点作用域里，次序同 Modal——先进入作用域、画遮罩并登记命中区，
 	// 面板随后声明，最后在作用域还开着时认领焦点陷阱。
-	host := ui.Overlay(c.Key("host"), ui.OverlaySpec{Band: BandTop, Bounds: bounds}).
+	ui.Key("host")
+	host := ui.Overlay(ui.OverlaySpec{Band: BandTop, Bounds: bounds}).
 		Items(ui.Center).Justify(ui.Start).PadSides(bounds.Height*paletteTopFraction, inset, 0, inset).
 		Draw(func(d *ui.DrawContext) {
 			d.Canvas.PushFocusScope(scope)
@@ -62,7 +65,8 @@ func (l *Look) PaletteLayer(c ui.C, spec PaletteLayerSpec) bool {
 	host.Children(func() {
 		// h-fit w-full max-w-2xl：宽度随窗口、上限 42rem，高度随内容；边框 1px 在盒内，内容缩进一个边框宽。
 		// 不对面板调用 Clip()：它会连面板自己的 Draw 一起裁掉，shadow-2xl 的外投影就画不出来（实测外侧一圈 3% 对 React 的 16% 变暗）；内容区的列表自带滚动裁剪。
-		ui.Column(c.Key("panel")).FillWidth().MaxWidth(l.Rem(42)).MinHeight(0).Pad(1).
+		ui.Key("panel")
+		ui.Column().FillWidth().MaxWidth(l.Rem(42)).MinHeight(0).Pad(1).
 			Draw(func(d *ui.DrawContext) {
 				l.PaintSurface(d, surface)
 				// 面板是不透明的：按在面板上不能落到下面的遮罩（那会关闭面板）。
@@ -71,13 +75,13 @@ func (l *Look) PaletteLayer(c ui.C, spec PaletteLayerSpec) bool {
 			}).
 			Children(func() {
 				if spec.Body != nil {
-					spec.Body(c)
+					spec.Body()
 				}
 			})
 	})
 
 	// 点遮罩与 Esc 都以对遮罩的一次点击送达：指针点的带点击次数，Esc 的次数为 0。
-	if canvas := c.Canvas(); canvas.Clicked(scrimID) {
+	if canvas := ui.Canvas(); canvas.Clicked(scrimID) {
 		return true
 	}
 	return false

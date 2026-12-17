@@ -127,6 +127,7 @@ func TestOnlyTheFailedSectionShowsAnError(t *testing.T) {
 // 点「重试」重新读取三份数据：故障排除之后一次点击全部恢复；故障还在时错误态保持。
 func TestRetryReloadsAllThreeAndRecovers(t *testing.T) {
 	r := newRig(t, failAll)
+	r.tall()
 	before := len(r.svc.Calls())
 	r.click(gfx.RoleButton, locales.CommonRetry())
 	calls := map[string]int{}

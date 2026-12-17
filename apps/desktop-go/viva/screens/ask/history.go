@@ -60,22 +60,27 @@ func (s *Screen) rangeValue(q services.AskSessionQuery) string {
 
 // historyControls 是历史会话的筛选控件（渲染层 HistoryControls）：my-2 space-y-2 px-1，
 // 搜索框、范围与时间两个并排的下拉，以及有「本文问答」会话时的关联文章下拉。
-func (s *Screen) historyControls(c ui.C, h HistoryView) {
+func (s *Screen) historyControls(h HistoryView) {
 	l := s.Look
 	q := h.Query
-	ui.Column(c.Key("history-controls")).FillWidth().MarginY(l.Space(2)).PadX(l.Space(1)).Gap(l.Space(2)).Children(func() {
+	ui.Key("history-controls")
+	ui.Column().FillWidth().MarginY(l.Space(2)).PadX(l.Space(1)).Gap(l.Space(2)).Children(func() {
 		// w-full rounded-lg border border-border bg-background px-3 py-2 text-xs：行高 1rem，加上下内边距与边框。
-		s.searchFocus = s.boxedInput(c.Key("search"), &s.search, locales.AskHistorySearch(), locales.AskHistorySearchPlaceholder(),
+		ui.Key("search")
+		s.searchFocus = s.boxedInput(&s.search, locales.AskHistorySearch(), locales.AskHistorySearchPlaceholder(),
 			l.Rem(0.75), l.Rem(1)+l.Space(4)+2, l.Space(3), l.Rem(0.75), 1)
 
-		ui.Row(c.Key("selects")).FillWidth().Gap(l.Space(2)).Children(func() {
+		ui.Key("selects")
+		ui.Row().FillWidth().Gap(l.Space(2)).Children(func() {
 			// min-w-0 flex-1：两个下拉平分一行。
 			half := func(key string, body func()) {
-				ui.Column(c.Key(key)).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(body)
+				ui.Key(key)
+				ui.Column().Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(body)
 			}
 			half("scope", func() {
 				label := locales.AskHistoryScope()
-				picked, changed := l.Select(c.Key("scope-select"), &s.scope, kit.SelectSpec{
+				ui.Key("scope-select")
+				picked, changed := l.Select(&s.scope, kit.SelectSpec{
 					Label: label, Value: q.Scope, Width: -1,
 					Options: []kit.SelectOption{
 						{Value: "", Label: locales.AskHistoryScopeAll()},
@@ -89,7 +94,8 @@ func (s *Screen) historyControls(c ui.C, h HistoryView) {
 			})
 			half("range", func() {
 				label := locales.AskHistoryRange()
-				picked, changed := l.Select(c.Key("range-select"), &s.rng, kit.SelectSpec{
+				ui.Key("range-select")
+				picked, changed := l.Select(&s.rng, kit.SelectSpec{
 					Label: label, Value: s.rangeValue(q), Width: -1,
 					Options: []kit.SelectOption{
 						{Value: "", Label: locales.AskHistoryRangeAll()},
@@ -123,7 +129,8 @@ func (s *Screen) historyControls(c ui.C, h HistoryView) {
 				}
 				options = append(options, kit.SelectOption{Value: a.ID, Label: title})
 			}
-			picked, changed := l.Select(c.Key("article-select"), &s.article, kit.SelectSpec{
+			ui.Key("article-select")
+			picked, changed := l.Select(&s.article, kit.SelectSpec{
 				Label: locales.AskHistoryArticle(), Value: q.ItemID, Width: -1, Options: options,
 			})
 			if changed {
@@ -138,12 +145,12 @@ func utf16Len(s string) int { return len(utf16.Encode([]rune(s))) }
 
 // renameModal 是重命名对话框（渲染层 HistoryRename）：一个标题输入框与「保存」钮；标题为空（只有空白）或正在保存时钮禁用，
 // 保存成功才关闭，失败时对话框保持打开、原因由 HistoryStore 弹出。
-func (s *Screen) renameModal(c ui.C) {
-	s.renameDialog(c, "rename", &s.rename, s.History)
+func (s *Screen) renameModal() {
+	s.renameDialog("rename", &s.rename, s.History)
 }
 
 // renameDialog 是重命名对话框的版面，侧栏的历史会话与围绕本文的「本文历史」共用：状态在 r，保存走 hist。key 区分两处的对话框身份。
-func (s *Screen) renameDialog(c ui.C, key string, r *renameState, hist *HistoryStore) {
+func (s *Screen) renameDialog(key string, r *renameState, hist *HistoryStore) {
 	l := s.Look
 	t := l.T
 	if r.saved.Swap(false) {
@@ -154,18 +161,22 @@ func (s *Screen) renameDialog(c ui.C, key string, r *renameState, hist *HistoryS
 			r.field.SetText(utf16Prefix(text, renameMaxUnits))
 		}
 	}
-	closed := l.Modal(c.Key(key), &r.modal, kit.ModalSpec{
+	ui.Key(key)
+	closed := l.Modal(&r.modal, kit.ModalSpec{
 		Open: r.session != nil, Title: locales.AskRenameSession(), CloseLabel: locales.CommonClose(),
-		Body: func(c ui.C) {
+		Body: func() {
 			// mb-3 w-full rounded border border-border bg-background p-2：文字 1rem、行高 1.5。
-			ui.Column(c.Key("field")).FillWidth().MarginBottom(l.Space(3)).Children(func() {
-				s.boxedInput(c.Key("title"), &r.field, locales.AskSessionTitle(), "",
+			ui.Key("field")
+			ui.Column().FillWidth().MarginBottom(l.Space(3)).Children(func() {
+				ui.Key("title")
+				s.boxedInput(&r.field, locales.AskSessionTitle(), "",
 					l.Rem(1), l.Rem(1.5)+l.Space(4)+2, l.Space(2), l.Rem(0.25), 0)
 			})
 			// Button md primary：h-10 px-5 text-sm font-semibold rounded-xl，shadow-sm shadow-primary/25。
 			busy := r.busy.Load()
 			disabled := busy || jsTrim(r.field.Text()) == ""
-			b := l.Button(c.Key("save"), kit.ButtonSpec{Label: locales.CommonSave(), Disabled: disabled, Center: true}, kit.ButtonStyle{
+			ui.Key("save")
+			b := l.Button(kit.ButtonSpec{Label: locales.CommonSave(), Disabled: disabled, Center: true}, kit.ButtonStyle{
 				Height: l.Rem(2.5), PadX: l.Space(5), Radius: l.Rem(0.75), Gap: l.Space(2), Text: kit.TextSM, Weight: kit.WeightSemibold,
 				Fg: t.PrimaryForeground, Bg: t.Primary, Transition: kit.DurationBase, DisabledOpacity: 0.5, Surface: t.Popover,
 				Shadows: []tokens.Shadow{{Y: 1, Blur: 2, Color: t.Primary.WithAlpha(0.25)}},

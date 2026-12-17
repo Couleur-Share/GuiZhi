@@ -20,7 +20,7 @@ import (
 const emojiProbeTop = 12 // 探针画面里内容离画面边缘的距离
 
 // renderEmoji 在白底、1:1 缩放的无头会话里画 draw 声明的内容（内容区左上角在 (emojiProbeTop, emojiProbeTop)），返回成品图像。
-func renderEmoji(t *testing.T, width, height int, draw func(c ui.C, s *Screen, look *kit.Look)) *image.RGBA {
+func renderEmoji(t *testing.T, width, height int, draw func(s *Screen, look *kit.Look)) *image.RGBA {
 	t.Helper()
 	rigFontOnce.Do(func() { app.SetInterfaceFontFamily("Microsoft YaHei UI") })
 	look := kit.NewLook(kit.DefaultSpec())
@@ -28,12 +28,12 @@ func renderEmoji(t *testing.T, width, height int, draw func(c ui.C, s *Screen, l
 	look.Viewport = 1280
 	s := &Screen{Look: look}
 	white := gfx.RGBA(255, 255, 255, 1)
-	page := ui.NewPage(ui.PageConfig{View: func(c ui.C) {
+	page := ui.NewPage(ui.PageConfig{View: func() {
 		look.BeginPaint()
-		ui.Row(c).Pad(emojiProbeTop).Gap(30).Background(white).Children(func() { draw(c, s, look) })
+		ui.Row().Pad(emojiProbeTop).Gap(30).Background(white).Children(func() { draw(s, look) })
 	}, Theme: &look.Theme})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: width, Height: height}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(kit.ConfigurePage(page, app.Config{Title: t.Name(), Width: width, Height: height}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}
@@ -88,16 +88,21 @@ func extent(img image.Image, x, y, w, h int, pred func(image.Image, int, int) bo
 // 所以行盒之外的第 16 行（行盒占 0…15 行）有 79% 覆盖的墨迹。
 func probeEmojiColumns(t *testing.T) (controlBottom, glyphBottom, controlBar, glyphBar int) {
 	t.Helper()
-	img := renderEmoji(t, 160, 80, func(c ui.C, s *Screen, look *kit.Look) {
+	img := renderEmoji(t, 160, 80, func(s *Screen, look *kit.Look) {
 		bar := func(key string) {
-			ui.Row(c.Key(key)).FillWidth().Height(2).MarginTop(6).Background(gfx.RGBA(255, 0, 0, 1)) // 与字形隔开 6px，免得盖住超出行盒的那一行
+			ui.Key(key)
+			ui.Row().FillWidth().Height(2).MarginTop(6).Background(gfx.RGBA(255, 0, 0, 1)) // 与字形隔开 6px，免得盖住超出行盒的那一行
 		}
-		ui.Column(c.Key("control")).Width(40).Children(func() {
-			look.TextPx(c.Key("control-text"), "🌊", 16, 16, kit.WeightNormal, look.T.Foreground)
+		ui.Key("control")
+		ui.Column().Width(40).Children(func() {
+			ui.Key("control-text")
+			look.TextPx("🌊", 16, 16, kit.WeightNormal, look.T.Foreground)
 			bar("control-bar")
 		})
-		ui.Column(c.Key("glyph")).Width(40).Children(func() {
-			s.emojiGlyph(c.Key("glyph-emoji"), "🌊", 16, 0, look.T.Foreground)
+		ui.Key("glyph")
+		ui.Column().Width(40).Children(func() {
+			ui.Key("glyph-emoji")
+			s.emojiGlyph("🌊", 16, 0, look.T.Foreground)
 			bar("glyph-bar")
 		})
 	})
@@ -145,12 +150,16 @@ func TestEmojiGlyphKeepsTheLayoutHeight(t *testing.T) {
 // Viva 的居中把负剩余空间当 0，溢出全落右边——emojiGlyph 用负外边距补上。以不放进槽里的同一枚字形作参照量起点的位移。
 func TestEmojiGlyphOverflowsASmallSlotOnBothSides(t *testing.T) {
 	const size, slot = 14, 16
-	img := renderEmoji(t, 160, 60, func(c ui.C, s *Screen, look *kit.Look) {
-		ui.Row(c.Key("free")).Width(40).Children(func() {
-			s.emojiGlyph(c.Key("free-emoji"), "📚", size, 0, look.T.Foreground)
+	img := renderEmoji(t, 160, 60, func(s *Screen, look *kit.Look) {
+		ui.Key("free")
+		ui.Row().Width(40).Children(func() {
+			ui.Key("free-emoji")
+			s.emojiGlyph("📚", size, 0, look.T.Foreground)
 		})
-		ui.Row(c.Key("slot")).Width(slot).Justify(ui.Center).Children(func() {
-			s.emojiGlyph(c.Key("slot-emoji"), "📚", size, slot, look.T.Foreground)
+		ui.Key("slot")
+		ui.Row().Width(slot).Justify(ui.Center).Children(func() {
+			ui.Key("slot-emoji")
+			s.emojiGlyph("📚", size, slot, look.T.Foreground)
 		})
 	})
 	const x0, y0, h = emojiProbeTop, emojiProbeTop - 4, 36

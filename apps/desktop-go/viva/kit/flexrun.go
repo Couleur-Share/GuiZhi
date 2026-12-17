@@ -63,7 +63,7 @@ func (f *FlexColumn) runFor(key string) *runState {
 
 // Run 声明一段窗口化的行：窗口之前的行用一个占位孩子代表，窗口里的行逐个声明（r.Row），窗口之后的行再用一个占位孩子代表。
 // 必须在 Box 的 Children 里、按列里的顺序调用。
-func (f *FlexColumn) Run(c ui.C, r FlexRun) {
+func (f *FlexColumn) Run(r FlexRun) {
 	if r.N <= 0 {
 		return
 	}
@@ -93,22 +93,22 @@ func (f *FlexColumn) Run(c ui.C, r FlexRun) {
 	row.MarginTop, row.MarginBottom, row.MarginTopAuto = 0, 0, false
 	row.runKey, row.hidden = r.Key, 0
 	if first > 0 {
-		f.placeholder(c, row, first, r.Key+"-pre")
+		f.placeholder(row, first, r.Key+"-pre")
 	}
 	for i := first; i < last; i++ {
 		f.items = append(f.items, row)
 		r.Row(i)
 	}
 	if last < r.N {
-		f.placeholder(c, row, r.N-last, r.Key+"-post")
+		f.placeholder(row, r.N-last, r.Key+"-post")
 	}
 }
 
 // placeholder 登记并声明一个占位孩子：高度由版面按它代表的行数摆放，声明时给 0。
-func (f *FlexColumn) placeholder(c ui.C, row FlexItem, hidden int, name string) {
+func (f *FlexColumn) placeholder(row FlexItem, hidden int, name string) {
 	row.hidden = hidden
 	f.items = append(f.items, row)
-	ui.Slot(c.Key(name)).FillWidth().Shrink(0).Height(0)
+	ui.Slot().FillWidth().Shrink(0).Height(0)
 }
 
 // runSpan 是第 n 行里与视口跨度 [lo, hi) 相交的行区间，再向两侧各扩 overscan 行：第一行的上缘是 top，每行占 pitch。
@@ -162,6 +162,7 @@ func (f *FlexColumn) noteRuns(nodes []flexNode) {
 func (f *FlexColumn) requestWhenStale(d *ui.DrawContext) {
 	if f.dirty {
 		f.dirty = false
+		f.redeclare.Update(func(n *uint64) { *n++ })
 		d.Canvas.RequestFrame()
 	}
 }

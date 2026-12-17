@@ -141,10 +141,11 @@ func (a *AI) confirmDeleteModel(m services.AIModel) {
 }
 
 // deleteDialogs 是两个删除确认框；确认后才真正修改。
-func (a *AI) deleteDialogs(c ui.C) {
+func (a *AI) deleteDialogs() {
 	l := a.Look
 	m := a.delModel
-	res := l.ConfirmDialog(c.Key("model"), &a.delModelDlg, kit.ConfirmSpec{
+	ui.Key("model")
+	res := l.ConfirmDialog(&a.delModelDlg, kit.ConfirmSpec{
 		Open: m != nil, Title: locales.CommonDelete(), Message: locales.SettingsConfirmDelete(),
 		ConfirmText: locales.CommonDelete(), CancelText: locales.CommonCancel(), Destructive: true,
 	})
@@ -168,7 +169,8 @@ func (a *AI) deleteDialogs(c ui.C) {
 			message = locales.SettingsAiWorkbenchConfirmDeleteProviderModels(name, len(g.Models))
 		}
 	}
-	res = l.ConfirmDialog(c.Key("endpoint"), &a.delEndpointDl, kit.ConfirmSpec{
+	ui.Key("endpoint")
+	res = l.ConfirmDialog(&a.delEndpointDl, kit.ConfirmSpec{
 		Open: g != nil, Title: locales.SettingsAiWorkbenchDeleteProvider(), Message: message,
 		ConfirmText: locales.CommonDelete(), CancelText: locales.CommonCancel(), Destructive: true,
 	})

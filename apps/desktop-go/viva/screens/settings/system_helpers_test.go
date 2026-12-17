@@ -48,13 +48,13 @@ func (e *sysEnv) toasts(kind kit.ToastKind) []kit.QueuedToast {
 }
 
 // openPage 在 1280x800 的无头会话里打开 build 造出的页面（关闭动效，断言不受动画时钟影响）。
-func openPage(t *testing.T, build func(look *kit.Look) func(c ui.C)) *rig {
+func openPage(t *testing.T, build func(look *kit.Look) func()) *rig {
 	t.Helper()
 	return openPageAt(t, 1280, build)
 }
 
 // openPageAt 同上，窗口宽度由调用方给（测响应式断点）。
-func openPageAt(t *testing.T, width float32, build func(look *kit.Look) func(c ui.C)) *rig {
+func openPageAt(t *testing.T, width float32, build func(look *kit.Look) func()) *rig {
 	t.Helper()
 	fontOnce.Do(func() { app.SetInterfaceFontFamily("Microsoft YaHei UI") })
 	spec := kit.DefaultSpec()
@@ -65,14 +65,14 @@ func openPageAt(t *testing.T, width float32, build func(look *kit.Look) func(c u
 	view := build(look)
 	bg := look.Col(look.T.Background)
 	page := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
-			view(c)
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
+			view()
 		},
 		Theme: &look.Theme, Background: &bg,
 	})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: int(width), Height: 800}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(kit.ConfigurePage(page, app.Config{Title: t.Name(), Width: int(width), Height: 800}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}

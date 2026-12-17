@@ -14,16 +14,19 @@ func TestButtonIDOutIsTheHitIDOfPointerAndKeyboardClicks(t *testing.T) {
 	var id, other gfx.ID
 	var up gfx.Point
 	var sawUp, clicked, byKey bool
-	h := openPage(t, still(), 300, 120, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 300, 120, func(l *Look) {
 		style := ButtonStyle{Height: 28, PadX: 8, Text: TextSM, Fg: l.T.Foreground}
-		ui.Row(c.Key("row")).Gap(8).Children(func() {
-			box := l.Button(c.Key("a"), ButtonSpec{Label: "甲", IDOut: &id}, style)
-			l.Button(c.Key("b"), ButtonSpec{Label: "乙", IDOut: &other}, style)
-			if ev, ok := c.Canvas().PointerOn(id); ok && ev.Kind == gfx.PointerUp {
+		ui.Key("row")
+		ui.Row().Gap(8).Children(func() {
+			ui.Key("a")
+			box := l.Button(ButtonSpec{Label: "甲", IDOut: &id}, style)
+			ui.Key("b")
+			l.Button(ButtonSpec{Label: "乙", IDOut: &other}, style)
+			if ev, ok := ui.Canvas().PointerOn(id); ok && ev.Kind == gfx.PointerUp {
 				up, sawUp = gfx.Point{X: ev.X, Y: ev.Y}, true
 			}
 			if box.Clicked() {
-				clicked, byKey = true, c.Canvas().ClickedByKey(id)
+				clicked, byKey = true, ui.Canvas().ClickedByKey(id)
 			}
 		})
 	})

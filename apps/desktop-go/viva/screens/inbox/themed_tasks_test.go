@@ -19,10 +19,12 @@ const themedMarker = "themed-tasks-page"
 func withThemedTasks(frames *int, backs *int) func(*uiRig) {
 	return func(r *uiRig) {
 		l := r.screen.Look
-		r.screen.Hooks.ThemedTasks = func(c ui.C, back func()) {
+		r.screen.Hooks.ThemedTasks = func(back func()) {
 			*frames++
-			l.Text(c.Key("marker"), themedMarker, kit.TextSM, kit.WeightNormal, l.T.Foreground)
-			if l.Button(c.Key("back"), kit.ButtonSpec{Label: locales.ThemedReadingBackToInbox()}, kit.ButtonStyle{}).Clicked() {
+			ui.Key("marker")
+			l.Text(themedMarker, kit.TextSM, kit.WeightNormal, l.T.Foreground)
+			ui.Key("back")
+			if l.Button(kit.ButtonSpec{Label: locales.ThemedReadingBackToInbox()}, kit.ButtonStyle{}).Clicked() {
 				*backs++
 				back()
 			}

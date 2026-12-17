@@ -18,20 +18,20 @@ import (
 //
 // width 是容器宽度（逻辑像素），不大于 0 表示还不知道（首帧），按一行排；调用方在宽度变化时再出一帧即可。
 // 各段共用一套字号、字重与颜色。文字里不能有硬换行（行内文字没有）。
-func (l *Look) TextFlow(c ui.C, st TextStyle, weight float32, color tokens.Color, width float32, runs ...string) ui.Box {
-	return l.TextFlowPx(c, l.Rem(st.Size), l.Rem(st.Line), weight, color, width, runs...)
+func (l *Look) TextFlow(st TextStyle, weight float32, color tokens.Color, width float32, runs ...string) ui.Box {
+	return l.TextFlowPx(l.Rem(st.Size), l.Rem(st.Line), weight, color, width, runs...)
 }
 
 // TextFlowPx 与 TextFlow 相同，字号与行高直接给逻辑像素（渲染层里 text-[11px] 这类 px 字面量不随字号档缩放）。
-func (l *Look) TextFlowPx(c ui.C, size, line, weight float32, color tokens.Color, width float32, runs ...string) ui.Box {
-	return l.textFlow(c, size, line, weight, color, width, false, WrapText, runs)
+func (l *Look) TextFlowPx(size, line, weight float32, color tokens.Color, width float32, runs ...string) ui.Box {
+	return l.textFlow(size, line, weight, color, width, false, WrapText, runs)
 }
 
 // TextFlowBreakAll 与 TextFlow 相同，只是折行按 break-all（Tailwind 的 break-all：字母与数字也逐字可断，见 breakall.go）：
 // 渲染层里 `{状态} · {网址}` 这样带 break-all 的几个相邻文本节点，网址放不下时在最后放得下的字符处断开，
 // 不是在 / . 之类的分隔符之后断。各段仍各画成一个 Label（节点数与渲染层的文本节点一一对应）。
-func (l *Look) TextFlowBreakAll(c ui.C, st TextStyle, weight float32, color tokens.Color, width float32, runs ...string) ui.Box {
-	return l.textFlow(c, l.Rem(st.Size), l.Rem(st.Line), weight, color, width, false, wrapBreakAllTiled, runs)
+func (l *Look) TextFlowBreakAll(st TextStyle, weight float32, color tokens.Color, width float32, runs ...string) ui.Box {
+	return l.textFlow(l.Rem(st.Size), l.Rem(st.Line), weight, color, width, false, wrapBreakAllTiled, runs)
 }
 
 // wrapBreakAllTiled 是 WrapBreakAll 的「首尾相接」版：WrapBreakAll 折行时去掉了行尾悬挂的空格与下一行行首的空格，
@@ -56,19 +56,20 @@ func wrapBreakAllTiled(text string, width float32, measure func(string) float32)
 
 // TextFlowCentered 与 TextFlow 相同，只是每一行在容器里居中（渲染层的 text-align: center，按钮里的文字默认就是这样）：
 // 折成几行，每一行的几截作为一个整体各自居中。
-func (l *Look) TextFlowCentered(c ui.C, st TextStyle, weight float32, color tokens.Color, width float32, runs ...string) ui.Box {
-	return l.textFlow(c, l.Rem(st.Size), l.Rem(st.Line), weight, color, width, true, WrapText, runs)
+func (l *Look) TextFlowCentered(st TextStyle, weight float32, color tokens.Color, width float32, runs ...string) ui.Box {
+	return l.textFlow(l.Rem(st.Size), l.Rem(st.Line), weight, color, width, true, WrapText, runs)
 }
 
-func (l *Look) textFlow(c ui.C, size, line, weight float32, color tokens.Color, width float32, center bool, wrap func(string, float32, func(string) float32) []string, runs []string) ui.Box {
-	canvas := c.Canvas()
+func (l *Look) textFlow(size, line, weight float32, color tokens.Color, width float32, center bool, wrap func(string, float32, func(string) float32) []string, runs []string) ui.Box {
+	l.WatchLayout()
+	canvas := ui.Canvas()
 	measure := func(s string) float32 { return canvas.TextWidthWeight(s, size, weight) }
 	joined := strings.Join(runs, "")
 	rows := []string{joined}
 	if width > 0 && joined != "" {
 		rows = wrap(joined, width, measure)
 	}
-	outer := ui.Column(c)
+	outer := ui.Column()
 	if center {
 		outer = outer.Items(ui.Center)
 	}
@@ -76,7 +77,8 @@ func (l *Look) textFlow(c ui.C, size, line, weight float32, color tokens.Color, 
 		off := 0 // 本行在拼起来的整段文字里的起点（字节）；WrapText 的各行首尾相接，正好铺满整段
 		for i, row := range rows {
 			end := off + len(row)
-			ui.Row(c.Key("row" + strconv.Itoa(i))).Height(line).Items(ui.Start).Children(func() {
+			ui.Key("row" + strconv.Itoa(i))
+			ui.Row().Height(line).Items(ui.Start).Children(func() {
 				start := 0
 				for k, run := range runs {
 					lo, hi := max(off, start), min(end, start+len(run))
@@ -94,10 +96,12 @@ func (l *Look) textFlow(c ui.C, size, line, weight float32, color tokens.Color, 
 					}
 					w := measure(shown)
 					if strings.TrimSpace(frag) == "" {
-						ui.Column(c.Key(key)).Width(w).Shrink(0) // 只占宽度的空白
+						ui.Key(key)
+						ui.Column().Width(w).Shrink(0) // 只占宽度的空白
 						continue
 					}
-					l.TextPx(c.Key(key), frag, size, line, weight, color).Width(w).Shrink(0)
+					ui.Key(key)
+					l.TextPx(frag, size, line, weight, color).Width(w).Shrink(0)
 				}
 			})
 			off = end

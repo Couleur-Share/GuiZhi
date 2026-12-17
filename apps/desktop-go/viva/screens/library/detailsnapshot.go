@@ -236,18 +236,18 @@ func (s *Screen) snapshotButtonStyle() kit.ButtonStyle {
 	}
 }
 
-func (s *Screen) snapshotButton(c ui.C, label string, disabled bool) bool {
-	return s.Look.Button(c, kit.ButtonSpec{Label: label, Disabled: disabled}, s.snapshotButtonStyle()).Clicked()
+func (s *Screen) snapshotButton(label string, disabled bool) bool {
+	return s.Look.Button(kit.ButtonSpec{Label: label, Disabled: disabled}, s.snapshotButtonStyle()).Clicked()
 }
 
 // snapshotToolbar 是标签页那一行里的快照工具条（渲染层 WebSnapshotPane 的 toolbar，经门户放进 snapshotToolbar 容器）：
 // flex shrink-0 items-center gap-1.5：模式文字、切换排版的按钮、「目录」钮（目录没有常驻侧栏时）、宽度下拉（原文快照时）、「更多」与补采提示。
-func (s *Screen) snapshotToolbar(c ui.C, item services.LibraryItem) {
+func (s *Screen) snapshotToolbar(item services.LibraryItem) {
 	l := s.Look
 	t := l.T
 	sn := &s.detail.panel.snap
 	original := sn.original()
-	ui.Row(c).Items(ui.Center).Gap(l.Space(1.5)).Shrink(0).Children(func() {
+	ui.Row().Items(ui.Center).Gap(l.Space(1.5)).Shrink(0).Children(func() {
 		mode := locales.LibrarySnapshotModeSimple()
 		switch {
 		case original:
@@ -255,38 +255,46 @@ func (s *Screen) snapshotToolbar(c ui.C, item services.LibraryItem) {
 		case sn.edited():
 			mode = locales.LibrarySnapshotModeEdited()
 		}
-		ui.Row(c.Key("mode")).Items(ui.Center).PadSides(0, l.Space(2), 0, l.Space(2)).Children(func() {
-			l.Text(c.Key("mode-text"), mode, kit.TextXS, kit.WeightNormal, t.MutedForeground)
+		ui.Key("mode")
+		ui.Row().Items(ui.Center).PadSides(0, l.Space(2), 0, l.Space(2)).Children(func() {
+			ui.Key("mode-text")
+			l.Text(mode, kit.TextXS, kit.WeightNormal, t.MutedForeground)
 		})
 		switch {
 		case !original && sn.view != nil && sn.view.Document != "":
-			if s.snapshotButton(c.Key("view-original"), locales.LibrarySnapshotViewOriginal(), false) {
+			ui.Key("view-original")
+			if s.snapshotButton(locales.LibrarySnapshotViewOriginal(), false) {
 				s.setSnapshotSimple(false)
 			}
 		case original && sn.edited():
-			if s.snapshotButton(c.Key("back-to-edited"), locales.LibrarySnapshotBackToEdited(), false) {
+			ui.Key("back-to-edited")
+			if s.snapshotButton(locales.LibrarySnapshotBackToEdited(), false) {
 				s.setSnapshotSimple(true)
 			}
 		}
 		if original && !sn.wideRail {
 			// 目录钮是 aria-expanded：展开着时可访问状态取「展开」。
-			if l.Button(c.Key("toc"), kit.ButtonSpec{Label: locales.LibraryCatalog(), Disclosure: true, On: sn.tocOpen}, s.snapshotButtonStyle()).Clicked() {
+			ui.Key("toc")
+			if l.Button(kit.ButtonSpec{Label: locales.LibraryCatalog(), Disclosure: true, On: sn.tocOpen}, s.snapshotButtonStyle()).Clicked() {
 				sn.tocOpen = !sn.tocOpen
 			}
 		}
 		if original {
-			s.snapshotWidthSelect(c.Key("width"))
+			ui.Key("width")
+			s.snapshotWidthSelect()
 		}
-		s.snapshotMoreButton(c.Key("more"))
+		ui.Key("more")
+		s.snapshotMoreButton()
 		if sn.busy {
-			l.Text(c.Key("busy"), locales.LibrarySnapshotSupplementing(), kit.TextXS, kit.WeightNormal, t.MutedForeground).Shrink(0)
+			ui.Key("busy")
+			l.Text(locales.LibrarySnapshotSupplementing(), kit.TextXS, kit.WeightNormal, t.MutedForeground).Shrink(0)
 		}
 	})
-	s.snapshotMenuView(c, item)
+	s.snapshotMenuView(item)
 }
 
 // snapshotWidthSelect 是宽度下拉（渲染层 Select：w-32，触发钮 h-7 rounded-lg bg-muted px-2 text-xs text-left）。
-func (s *Screen) snapshotWidthSelect(c ui.C) {
+func (s *Screen) snapshotWidthSelect() {
 	l := s.Look
 	t := l.T
 	sn := &s.detail.panel.snap
@@ -294,7 +302,7 @@ func (s *Screen) snapshotWidthSelect(c ui.C) {
 		Height: l.Rem(1.75), MinWidth: l.Rem(8), PadX: l.Space(2), Gap: l.Space(1), Radius: l.Rem(0.75),
 		Bg: t.Muted, BgHover: t.Muted, FontPx: l.Rem(0.75), LinePx: l.Rem(1), TextStart: true, Transition: kit.DurationNone,
 	}
-	if picked, changed := l.Select(c, &sn.sel, kit.SelectSpec{
+	if picked, changed := l.Select(&sn.sel, kit.SelectSpec{
 		Label: locales.LibrarySnapshotWidth(), Value: string(sn.width), MenuMinWidth: l.Rem(8), Trigger: &trigger,
 		Options: []kit.SelectOption{
 			{Value: string(reader.SnapshotWidthOriginal), Label: locales.LibrarySnapshotWidthOriginal()},
@@ -307,17 +315,18 @@ func (s *Screen) snapshotWidthSelect(c ui.C) {
 }
 
 // snapshotMoreButton 是「更多」钮（aria-haspopup="menu"）：点它在钮的左下方 4px 打开菜单。
-func (s *Screen) snapshotMoreButton(c ui.C) {
+func (s *Screen) snapshotMoreButton() {
 	l := s.Look
 	t := l.T
 	sn := &s.detail.panel.snap
 	label := locales.CommonMore()
-	box := s.inlineButton(c, inlineSpec{
+	box := s.inlineButton(inlineSpec{
 		Name: label, Value: label, Popup: true, Open: sn.menu.open,
 		Fg: t.Foreground, BgHover: t.Accent, Border: t.Border, BorderW: 1,
 		Radius: l.Rem(0.75), Height: l.Rem(1.875), PadX: l.Space(3) + 1, Rect: &sn.menuRect, // px-3 加 1px 边框（inlineSpec 的内边距已含边框）
 	}, func(fg tokens.Color) {
-		l.Text(c.Key("text"), label, kit.TextXS, kit.WeightNormal, fg)
+		ui.Key("text")
+		l.Text(label, kit.TextXS, kit.WeightNormal, fg)
 	})
 	if box.Clicked() {
 		if sn.menu.open {
@@ -360,14 +369,15 @@ func (s *Screen) snapshotMenuItems(item services.LibraryItem) []kit.MenuItem {
 }
 
 // snapshotMenuView 声明「更多」菜单。每一帧都要经过 ContextMenu：关着的那一帧它负责复位。
-func (s *Screen) snapshotMenuView(c ui.C, item services.LibraryItem) {
+func (s *Screen) snapshotMenuView(item services.LibraryItem) {
 	sn := &s.detail.panel.snap
 	var items []kit.MenuItem
 	if sn.menu.open {
 		items = s.snapshotMenuItems(item)
 	}
 	keep := sn.menuRect
-	if s.Look.ContextMenu(c.Key("menu"), &sn.menu.st, kit.MenuSpec{
+	ui.Key("menu")
+	if s.Look.ContextMenu(&sn.menu.st, kit.MenuSpec{
 		Open: sn.menu.open, X: sn.menu.at.X, Y: sn.menu.at.Y, Items: items, Keep: &keep,
 	}) {
 		sn.menu.close()
@@ -378,19 +388,21 @@ func (s *Screen) snapshotMenuView(c ui.C, item services.LibraryItem) {
 
 // snapshotNotices 是阅读区上方的状态与通知条（渲染层 WebSnapshotPane 里岛 / children 之前的几段，先后一致）：
 // 读取失败（带重试）、读取中、没有快照（带补采）、已编辑提示、新来源版本提示、缺失资源与警告。
-func (s *Screen) snapshotNotices(c ui.C, item services.LibraryItem) {
+func (s *Screen) snapshotNotices(item services.LibraryItem) {
 	l := s.Look
 	t := l.T
 	sn := &s.detail.panel.snap
 	// 渲染层是一串块级元素；每条的内边距各不相同，所以逐条声明。
 	line := func(key string, padY, padX float32, text string, size kit.TextStyle, color tokens.Color) {
-		ui.Row(c.Key(key)).FillWidth().Shrink(0).PadSides(padY, padX, padY, padX).Children(func() {
-			l.Text(c.Key(key+"-text"), text, size, kit.WeightNormal, color, kit.Wrapped()).Grow(1).Shrink(1).MinWidth(0)
+		ui.Key(key)
+		ui.Row().FillWidth().Shrink(0).PadSides(padY, padX, padY, padX).Children(func() {
+			ui.Key(key + "-text")
+			l.Text(text, size, kit.WeightNormal, color, kit.Wrapped()).Grow(1).Shrink(1).MinWidth(0)
 		})
 	}
 	if sn.err != "" {
 		// <div class="p-3 text-sm text-destructive" role="alert">：文字之后紧跟「重试读取」，按钮的文字继承红色。
-		if s.snapshotInlineNotice(c, "error", sn.err, t.Destructive, 0, locales.LibrarySnapshotRetryLoad(), false, true) {
+		if s.snapshotInlineNotice("error", sn.err, t.Destructive, 0, locales.LibrarySnapshotRetryLoad(), false, true) {
 			s.Store.LoadWebSnapshot(s.Ctx, item.ID, sn.version)
 		}
 	}
@@ -401,7 +413,7 @@ func (s *Screen) snapshotNotices(c ui.C, item services.LibraryItem) {
 		// <p class="p-3 text-sm text-muted-foreground">：补采钮（ml-2）紧跟文字，按钮的文字继承弱化色；回收站里的条目不摆补采钮。
 		if item.DeletedAt != 0 {
 			line("missing", l.Space(3), l.Space(3), locales.LibrarySnapshotMissing(), kit.TextSM, t.MutedForeground)
-		} else if s.snapshotInlineNotice(c, "missing", locales.LibrarySnapshotMissing(), t.MutedForeground, l.Space(2), locales.LibrarySnapshotSupplement(), sn.busy, false) {
+		} else if s.snapshotInlineNotice("missing", locales.LibrarySnapshotMissing(), t.MutedForeground, l.Space(2), locales.LibrarySnapshotSupplement(), sn.busy, false) {
 			s.Store.SupplementWechatSnapshot(s.Ctx, item.ID)
 		}
 	}
@@ -421,10 +433,12 @@ func (s *Screen) snapshotNotices(c ui.C, item services.LibraryItem) {
 		for _, f := range meta.Failures {
 			reasons = append(reasons, f.Reason)
 		}
-		ui.Row(c.Key("incomplete")).FillWidth().Shrink(0).PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).Draw(func(d *ui.DrawContext) {
+		ui.Key("incomplete")
+		ui.Row().FillWidth().Shrink(0).PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).Draw(func(d *ui.DrawContext) {
 			d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleStatus, "", gfx.HitOptions{Live: gfx.LivePolite})
 		}).Children(func() {
-			l.Text(c.Key("incomplete-text"), strings.Join(reasons, locales.NativeLibraryReasonSeparator()), kit.TextXS, kit.WeightNormal, amber, kit.Wrapped()).Grow(1).Shrink(1).MinWidth(0)
+			ui.Key("incomplete-text")
+			l.Text(strings.Join(reasons, locales.NativeLibraryReasonSeparator()), kit.TextXS, kit.WeightNormal, amber, kit.Wrapped()).Grow(1).Shrink(1).MinWidth(0)
 		})
 	}
 }

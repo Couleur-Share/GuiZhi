@@ -79,10 +79,11 @@ func TestMonoParagraphRunsDrawsOneLabelPerRunPerLine(t *testing.T) {
 	label := "我的修改："
 	value := "本地优先的知识库软件在窄栏里折行 plain ascii words wrap"
 	var lines [][]MonoFrag
-	h := openPage(t, still(), 300, 300, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 300, 300, func(l *Look) {
 		lines = WrapMonoRuns([]string{label, value}, 160, size)
-		ui.Column(c).Pad(10).Children(func() {
-			l.MonoParagraphRuns(c.Key("pre"), lines, size, lineH, l.T.Foreground)
+		ui.Column().Pad(10).Children(func() {
+			ui.Key("pre")
+			l.MonoParagraphRuns(lines, size, lineH, l.T.Foreground)
 		})
 	})
 	if len(lines) < 3 {
@@ -126,9 +127,9 @@ func TestMonoParagraphRunsDrawsOneLabelPerRunPerLine(t *testing.T) {
 func TestMonoParagraphRunsSingleRunMatchesMonoParagraph(t *testing.T) {
 	const size, lineH = 12, 16
 	text := "本地优先 mixed 内容 line one that wraps in a narrow box\nsecond"
-	render := func(draw func(l *Look, c ui.C)) []float32 {
-		h := openPage(t, still(), 200, 300, func(l *Look, c ui.C) {
-			ui.Column(c).Pad(10).Children(func() { draw(l, c) })
+	render := func(draw func(l *Look)) []float32 {
+		h := openPage(t, still(), 200, 300, func(l *Look) {
+			ui.Column().Pad(10).Children(func() { draw(l) })
 		})
 		var out []float32
 		for _, tx := range h.session.Snapshot().Texts {
@@ -136,11 +137,13 @@ func TestMonoParagraphRunsSingleRunMatchesMonoParagraph(t *testing.T) {
 		}
 		return out
 	}
-	a := render(func(l *Look, c ui.C) {
-		l.MonoParagraph(c.Key("pre"), WrapMono(text, 150, size), size, lineH, l.T.Foreground)
+	a := render(func(l *Look) {
+		ui.Key("pre")
+		l.MonoParagraph(WrapMono(text, 150, size), size, lineH, l.T.Foreground)
 	})
-	b := render(func(l *Look, c ui.C) {
-		l.MonoParagraphRuns(c.Key("pre"), WrapMonoRuns([]string{text}, 150, size), size, lineH, l.T.Foreground)
+	b := render(func(l *Look) {
+		ui.Key("pre")
+		l.MonoParagraphRuns(WrapMonoRuns([]string{text}, 150, size), size, lineH, l.T.Foreground)
 	})
 	if len(a) == 0 || len(a) != len(b) {
 		t.Fatalf("文字个数不同：%d 对 %d", len(a)/4, len(b)/4)
@@ -158,10 +161,11 @@ func TestMonoParagraphRunsLatinLabelLeavesAChromeWidthSlot(t *testing.T) {
 	label := "My changes: "
 	value := "plain value"
 	var lines [][]MonoFrag
-	h := openPage(t, still(), 400, 100, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 400, 100, func(l *Look) {
 		lines = WrapMonoRuns([]string{label, value}, 380, size)
-		ui.Column(c).Pad(10).Children(func() {
-			l.MonoParagraphRuns(c.Key("pre"), lines, size, lineH, l.T.Foreground)
+		ui.Column().Pad(10).Children(func() {
+			ui.Key("pre")
+			l.MonoParagraphRuns(lines, size, lineH, l.T.Foreground)
 		})
 	})
 	texts := h.session.Snapshot().Texts

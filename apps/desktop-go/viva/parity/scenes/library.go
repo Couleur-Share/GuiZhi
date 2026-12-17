@@ -130,7 +130,7 @@ type libraryEnvStep func(s *headless.Session, look *kit.Look, e *libraryEnv) err
 // libraryEnvScene 是知识库整窗的场景。页面与步骤由 Prepare 一起装配：同一个场景值会被并行渲染多次，
 // Store 与偏好必须每次渲染各一份（见 importsScene）。
 func libraryEnvScene(id string, opt libraryOptions, steps libraryEnvStep, mode parkMode, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix, err := parity.LoadLibraryFixture()
 		if err != nil {
 			panic(err) // 夹具是编译进来的常量，解码失败是程序错误
@@ -212,9 +212,9 @@ func libraryEnvScene(id string, opt libraryOptions, steps libraryEnvStep, mode p
 		}
 		// 带修饰键的快捷键（Ctrl+S、Ctrl+F、Alt+Z）单走 OnShortcut，与生产同一处接线。
 		look.ShortcutHook = screen.ListShortcut
-		view := func(c ui.C) {
-			canvas = c.Canvas()
-			w.View(c)
+		view := func() {
+			canvas = ui.Canvas()
+			w.View()
 			screen.EndFrame()
 			if screen.ArticleAsk != nil {
 				screen.ArticleAsk.EndFrame() // 根每帧都收尾问答界面（root.go）：提问栏这一帧没画出来就算卸载
@@ -265,7 +265,7 @@ func libraryEnvScene(id string, opt libraryOptions, steps libraryEnvStep, mode p
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},
@@ -412,8 +412,9 @@ var ellipsisSpaceWaivers = []parity.Waiver{{
 }}
 
 // blankWorkspace 是还没做的知识库工作区：一块空白，只占位。
-func blankWorkspace(c ui.C) {
-	ui.Column(c.Key("library-workspace")).Fill().Children(func() {})
+func blankWorkspace() {
+	ui.Key("library-workspace")
+	ui.Column().Fill().Children(func() {})
 }
 
 // openLibraryCompactSidebar 对应 React 采集器的 openCompactSidebar：紧凑布局下先点顶栏的「展开」让侧栏以浮层打开。宽屏什么也不做。
@@ -480,18 +481,23 @@ func libraryPlain(step func(s *headless.Session) error) libraryStep {
 // 再让 kit 把那一行所在的停靠点滚进来（Look.RevealNear）。anchor 是目标行里的文字；找不到文字、或文字不在任何滚动区的停靠点里
 // （页签、顶栏按钮）时什么也不做，按名字找控件失败由后面的点击报错。
 func libraryReveal(s *headless.Session, look *kit.Look, anchor string) error {
+	moved := false
 	for _, t := range s.Snapshot().Texts {
-		if t.Value != anchor {
-			continue
-		}
-		if look.RevealNear(t.Bounds.X+t.Bounds.Width/2, t.Bounds.Y+t.Bounds.Height/2) {
-			if err := s.Frame(); err != nil { // 新的滚动位置要出一帧才生效
-				return err
-			}
-			return s.Rest()
+		if t.Value == anchor && look.RevealNear(t.Bounds.X+t.Bounds.Width/2, t.Bounds.Y+t.Bounds.Height/2) {
+			moved = true
+			break
 		}
 	}
-	return nil
+	if !moved {
+		moved = look.RevealText(anchor)
+	}
+	if !moved {
+		return nil
+	}
+	if err := s.Frame(); err != nil { // 新的滚动位置要出一帧才生效
+		return err
+	}
+	return s.Rest()
 }
 
 // libraryRevealText 先把某行文字所在的停靠点滚进视野，再做后面的步骤：给「目标没有自己的文字」的控件用

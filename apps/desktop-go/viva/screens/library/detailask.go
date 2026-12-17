@@ -186,28 +186,30 @@ func (s *Screen) askResolver(target aiflow.ArticleTarget, editing bool) func() (
 
 // askReader 包住内容面板：左边是内容面板（含阅读岛）取剩余宽度，右边是提问栏（relative flex min-h-0 flex-1）。
 // 提问栏没开时就是一格直通的列，版面与没有这一层时一致。
-func (s *Screen) askReader(c ui.C, v View, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) askReader(v View, item services.LibraryItem, caps ItemCaps) {
 	a := &s.detail.ask
 	s.syncAsk(item.ID)
 	if a.submitted != nil && a.submitted.Swap(false) {
 		a.selection, a.prompt = nil, ""
 	}
 	open := s.askOpenFor(item.ID) && !caps.Trashed
-	s.stepLocate(c, item, caps)
-	ui.Row(c.Key("ask-reader")).FillWidth().Grow(1).MinHeight(0).Draw(func(d *ui.DrawContext) {
+	s.stepLocate(item, caps)
+	ui.Key("ask-reader")
+	ui.Row().FillWidth().Grow(1).MinHeight(0).Draw(func(d *ui.DrawContext) {
 		a.rootW = d.Rect.Width
 	}).Children(func() {
-		ui.Column(c.Key("ask-content")).Grow(1).MinWidth(0).FillHeight().Children(func() {
-			s.contentPanel(c, v, item, caps)
+		ui.Key("ask-content")
+		ui.Column().Grow(1).MinWidth(0).FillHeight().Children(func() {
+			s.contentPanel(v, item, caps)
 		})
 		if open {
-			s.askAside(c, item, caps)
+			s.askAside(item, caps)
 		}
 	})
 }
 
 // askAside 是提问栏：h-full shrink-0 border-l border-border；宽屏固定 400px，窄屏 min(400px,48%) 且不小于 280px。
-func (s *Screen) askAside(c ui.C, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) askAside(item services.LibraryItem, caps ItemCaps) {
 	l := s.Look
 	t := l.T
 	a := &s.detail.ask
@@ -230,14 +232,15 @@ func (s *Screen) askAside(c ui.C, item services.LibraryItem, caps ItemCaps) {
 		OnSubmitted:   func() { submitted.Store(true) },
 		AutoFocus:     true,
 	}
-	col := ui.Column(c.Key("ask-aside")).FillHeight().Shrink(0).PadSides(0, 0, 0, 1).Width(askPaneWidth)
+	ui.Key("ask-aside")
+	col := ui.Column().FillHeight().Shrink(0).PadSides(0, 0, 0, 1).Width(askPaneWidth)
 	if a.rootW < askWideMin {
 		col = col.MaxWidthPercent(askNarrowPct).MinWidth(askNarrowMin)
 	}
 	col.Draw(func(d *ui.DrawContext) {
 		l.PaintEdge(d, kit.EdgeLeft, 1, t.Border)
 	}).Children(func() {
-		s.ArticleAsk.ArticlePanel(c, spec)
+		s.ArticleAsk.ArticlePanel(spec)
 	})
 }
 
@@ -298,7 +301,7 @@ func (s *Screen) LocateArticle(source aiflow.ArticleSource, done func(found bool
 }
 
 // stepLocate 每帧推进在途的定位（详情画出来之后，条目 ID 与视图都在手）。
-func (s *Screen) stepLocate(c ui.C, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) stepLocate(item services.LibraryItem, caps ItemCaps) {
 	a := &s.detail.ask
 	loc := a.locate
 	if loc == nil {
@@ -308,7 +311,7 @@ func (s *Screen) stepLocate(c ui.C, item services.LibraryItem, caps ItemCaps) {
 		a.locate = nil
 		return
 	}
-	c.Canvas().RequestFrame()
+	ui.Canvas().RequestFrame()
 	if s.nowTime().After(loc.deadline) {
 		loc.finish(false)
 		a.locate = nil

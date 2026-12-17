@@ -24,19 +24,19 @@ func (m *smartViews) reset(views []SavedView) {
 
 // smartViewsSection 是「智能视图」分区：本机保存的结构化筛选，不保存转瞬即逝的搜索关键词。
 // 标题的按钮打开「保存智能视图」弹窗；每个视图一行，行尾的「更多」按钮直接删除（不是菜单）。
-func (s *Screen) smartViewsSection(c ui.C, v View) {
+func (s *Screen) smartViewsSection(v View) {
 	m := &s.smart
 	// 智能视图的标题是渲染层 SmartViewsSection 自己写的一份，漏了 shrink-0（也没有 truncate）：可收缩的 min-height:auto 弹性项。
-	s.headingRow(c, "smart", locales.LibrarySmartViews(), func(c ui.C) {
-		if s.headingButton(c, icons.BookmarkPlus, locales.LibrarySmartViewSaveCurrent(), 0.8).Clicked() {
+	s.headingRow("smart", locales.LibrarySmartViews(), func() {
+		if s.headingButton(icons.BookmarkPlus, locales.LibrarySmartViewSaveCurrent(), 0.8).Clicked() {
 			m.open = true
 		}
 	}, true)
 	l := s.Look
 	for _, view := range m.views {
-		s.sidebarRow(c, rowSpec{
+		s.sidebarRow(rowSpec{
 			Key:    "smart:" + view.ID,
-			Icon:   func(c ui.C, fg tokens.Color) { l.Icon(c, icons.BookmarkPlus, l.Rem(1), fg) },
+			Icon:   func(fg tokens.Color) { l.Icon(icons.BookmarkPlus, l.Rem(1), fg) },
 			Label:  view.Name,
 			Active: view.Matches(v.Filters),
 			More:   locales.LibrarySmartViewDelete(),
@@ -89,18 +89,21 @@ func (s *Screen) saveSmartView(f Filters) {
 }
 
 // smartDialogView 声明「保存智能视图」弹窗（渲染层 Modal size="sm"）：一个输入框，取消与保存两枚按钮。
-func (s *Screen) smartDialogView(c ui.C, v View) {
+func (s *Screen) smartDialogView(v View) {
 	l := s.Look
 	m := &s.smart
-	closed := l.Modal(c.Key("smart-dialog"), &m.modal, kit.ModalSpec{
+	ui.Key("smart-dialog")
+	closed := l.Modal(&m.modal, kit.ModalSpec{
 		Open: m.open, Size: kit.ModalSM, Title: locales.LibrarySmartViewSaveTitle(), CloseLabel: locales.CommonClose(),
-		Body: func(c ui.C) {
-			ui.Column(c.Key("form")).FillWidth().Gap(l.Space(4)).Children(func() {
-				input := l.FieldInput(c.Key("name"), &m.name, kit.FieldSpec{Placeholder: locales.LibrarySmartViewNamePlaceholder(), AutoFocus: true})
+		Body: func() {
+			ui.Key("form")
+			ui.Column().FillWidth().Gap(l.Space(4)).Children(func() {
+				ui.Key("name")
+				input := l.FieldInput(&m.name, kit.FieldSpec{Placeholder: locales.LibrarySmartViewNamePlaceholder(), AutoFocus: true})
 				if input.Submitted() {
 					s.saveSmartView(v.Filters)
 				}
-				cancel, save := s.formButtons(c, formButtons{
+				cancel, save := s.formButtons(formButtons{
 					Confirm: locales.CommonSave(), PadX: l.Space(3), Plain: true,
 					ConfirmDisabled: jsTrim(m.name.Text()) == "",
 				})
@@ -132,7 +135,7 @@ type formButtons struct {
 //
 // 取消：h-9 rounded-lg border border-border text-sm hover:bg-muted/60；确认：h-9 rounded-lg bg-primary text-sm text-primary-foreground
 // disabled:opacity-50。完整版另有 inline-flex items-center、text-foreground、transition-colors、font-medium 与 hover:bg-primary/90。
-func (s *Screen) formButtons(c ui.C, spec formButtons) (cancel, confirm bool) {
+func (s *Screen) formButtons(spec formButtons) (cancel, confirm bool) {
 	l := s.Look
 	t := l.T
 	height, radius := l.Rem(2.25), l.Rem(0.75)
@@ -141,12 +144,15 @@ func (s *Screen) formButtons(c ui.C, spec formButtons) (cancel, confirm bool) {
 	if spec.Plain {
 		transition, weight, hoverPrimary = kit.DurationNone, kit.WeightNormal, tokens.Color{}
 	}
-	ui.Row(c.Key("buttons")).FillWidth().Justify(ui.End).Gap(l.Space(2)).Children(func() {
-		cancel = l.Button(c.Key("cancel"), kit.ButtonSpec{Label: locales.CommonCancel()}, kit.ButtonStyle{
+	ui.Key("buttons")
+	ui.Row().FillWidth().Justify(ui.End).Gap(l.Space(2)).Children(func() {
+		ui.Key("cancel")
+		cancel = l.Button(kit.ButtonSpec{Label: locales.CommonCancel()}, kit.ButtonStyle{
 			Height: height, PadX: spec.PadX, Radius: radius, Text: kit.TextSM, Weight: kit.WeightNormal,
 			Fg: t.Foreground, Border: t.Border, BorderW: 1, BgHover: t.Muted.WithAlpha(0.6), Transition: transition,
 		}).Clicked()
-		confirm = l.Button(c.Key("confirm"), kit.ButtonSpec{Label: spec.Confirm, Disabled: spec.ConfirmDisabled}, kit.ButtonStyle{
+		ui.Key("confirm")
+		confirm = l.Button(kit.ButtonSpec{Label: spec.Confirm, Disabled: spec.ConfirmDisabled}, kit.ButtonStyle{
 			Height: height, PadX: spec.PadX, Radius: radius, Text: kit.TextSM, Weight: weight,
 			Fg: t.PrimaryForeground, Bg: t.Primary, BgHover: hoverPrimary, Transition: transition, Surface: t.UiPanelStrongBg,
 		}).Clicked()

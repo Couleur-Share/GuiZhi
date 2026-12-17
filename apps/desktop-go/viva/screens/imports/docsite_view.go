@@ -48,7 +48,7 @@ func (s *Screen) baseCtx() context.Context {
 
 // docSitePage 声明整页：h-full overflow-auto p-6，里面 space-y-5。每一帧都会 Attach（幂等）：
 // 挂着才轮询；离开（返回钮、或这一帧没画，见 EndFrame）时 Detach，停掉轮询并丢弃在途的读取。
-func (s *Screen) docSitePage(c ui.C) {
+func (s *Screen) docSitePage() {
 	l := s.Look
 	st := s.DocSite
 	u := &s.docUI
@@ -62,21 +62,25 @@ func (s *Screen) docSitePage(c ui.C) {
 		u.pages.SetText(strconv.Itoa(v.Form.MaxPages))
 		u.depth.SetText(strconv.Itoa(v.Form.MaxDepth))
 	}
-	ui.Column(c.Key("documents")).FillWidth().Grow(1).MinHeight(0).Clip().Children(func() {
-		l.ScrollArea(c.Key("scroll"), s.docSitePadding(), func() {
-			ui.Column(c.Key("page")).FillWidth().Gap(l.Space(5)).Children(func() {
-				s.docBack(c)
-				s.docHeader(c)
+	ui.Key("documents")
+	ui.Column().FillWidth().Grow(1).MinHeight(0).Clip().Children(func() {
+		ui.Key("scroll")
+		l.ScrollArea(s.docSitePadding(), func() {
+			ui.Key("page")
+			ui.Column().FillWidth().Gap(l.Space(5)).Children(func() {
+				s.docBack()
+				s.docHeader()
 				if v.LoadError != "" {
 					// 读取失败不能画成「没有批次」：整块错误态带原因与重试（渲染层 loadError && LoadErrorState）。
-					if l.LoadErrorState(c.Key("load-error"), v.LoadError) {
+					ui.Key("load-error")
+					if l.LoadErrorState(v.LoadError) {
 						st.Spawn(func() { st.Load(s.baseCtx()) })
 					}
 				}
-				s.docForm(c, v)
-				s.docScope(c, v)
-				s.docStart(c, v)
-				s.docJobs(c, v)
+				s.docForm(v)
+				s.docScope(v)
+				s.docStart(v)
+				s.docJobs(v)
 			})
 		}).FillWidth().Grow(1).MinHeight(0)
 	})
@@ -118,11 +122,13 @@ func (s *Screen) docStrutDrop() float32 {
 // docBack 是左上角的返回钮：text-sm text-muted-foreground 的纯文字按钮。
 // 渲染层的 <button> 是块里的行内块，所在行被父级 24px 的行高撑成 24px，按钮（20px 高）落在行内基线上，上缘比行顶低 3px；
 // 这里用一个 24px 高的行加 3px 的上边距复刻（docStrutDrop，随字号档缩放）。
-func (s *Screen) docBack(c ui.C) {
+func (s *Screen) docBack() {
 	l := s.Look
 	t := l.T
-	ui.Row(c.Key("back-row")).FillWidth().Height(l.Rem(1.5)).Items(ui.Start).Children(func() {
-		b := l.Button(c.Key("back"), kit.ButtonSpec{Label: locales.WebCaptureBack()}, kit.ButtonStyle{
+	ui.Key("back-row")
+	ui.Row().FillWidth().Height(l.Rem(1.5)).Items(ui.Start).Children(func() {
+		ui.Key("back")
+		b := l.Button(kit.ButtonSpec{Label: locales.WebCaptureBack()}, kit.ButtonStyle{
 			Radius: l.Rem(0.25), Text: kit.TextSM, Weight: kit.WeightNormal, Fg: t.MutedForeground,
 		}).MarginTop(s.docStrutDrop())
 		if b.Clicked() {
@@ -132,46 +138,55 @@ func (s *Screen) docBack(c ui.C) {
 }
 
 // docHeader 是标题（text-lg font-semibold）与说明（text-sm text-muted-foreground）。
-func (s *Screen) docHeader(c ui.C) {
+func (s *Screen) docHeader() {
 	l := s.Look
 	t := l.T
-	ui.Column(c.Key("header")).FillWidth().Children(func() {
-		l.Heading(c.Key("title"), 2, locales.WebCaptureImportSite(), kit.TextLG, kit.WeightSemibold, t.Foreground)
-		l.Text(c.Key("desc"), locales.WebCaptureSiteDescription(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+	ui.Key("header")
+	ui.Column().FillWidth().Children(func() {
+		ui.Key("title")
+		l.Heading(2, locales.WebCaptureImportSite(), kit.TextLG, kit.WeightSemibold, t.Foreground)
+		ui.Key("desc")
+		l.Text(locales.WebCaptureSiteDescription(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 	})
 }
 
 // docForm 是表单：grid gap-3 sm:grid-cols-2（窗口最窄也在 sm 断点之上，所以恒为两列）。
 // 入口网址、目录范围、最多页数、发现深度、目标合集、重复处理，依次两个一行。
-func (s *Screen) docForm(c ui.C, v DocSiteView) {
+func (s *Screen) docForm(v DocSiteView) {
 	l := s.Look
 	st := s.DocSite
 	u := &s.docUI
-	ui.Column(c.Key("form")).FillWidth().Gap(l.Space(3)).Children(func() {
-		ui.Row(c.Key("row-url")).FillWidth().Gap(l.Space(3)).Children(func() {
-			s.docField(c, "url", locales.WebCaptureEntryUrl(), "https://docs.example.com/guide/", &u.url, st.SetURL)
-			s.docField(c, "dir", locales.WebCaptureDirectoryScope(), locales.WebCaptureDefaultDirectory(), &u.dir, st.SetDirectory)
+	ui.Key("form")
+	ui.Column().FillWidth().Gap(l.Space(3)).Children(func() {
+		ui.Key("row-url")
+		ui.Row().FillWidth().Gap(l.Space(3)).Children(func() {
+			s.docField("url", locales.WebCaptureEntryUrl(), "https://docs.example.com/guide/", &u.url, st.SetURL)
+			s.docField("dir", locales.WebCaptureDirectoryScope(), locales.WebCaptureDefaultDirectory(), &u.dir, st.SetDirectory)
 		})
-		ui.Row(c.Key("row-limits")).FillWidth().Gap(l.Space(3)).Children(func() {
-			s.docField(c, "pages", locales.WebCapturePageLimit(), "", &u.pages, func(text string) { st.SetMaxPages(parseCount(text)) })
-			s.docField(c, "depth", locales.WebCaptureDepthLimit(), "", &u.depth, func(text string) { st.SetMaxDepth(parseCount(text)) })
+		ui.Key("row-limits")
+		ui.Row().FillWidth().Gap(l.Space(3)).Children(func() {
+			s.docField("pages", locales.WebCapturePageLimit(), "", &u.pages, func(text string) { st.SetMaxPages(parseCount(text)) })
+			s.docField("depth", locales.WebCaptureDepthLimit(), "", &u.depth, func(text string) { st.SetMaxDepth(parseCount(text)) })
 		})
-		ui.Row(c.Key("row-select")).FillWidth().Gap(l.Space(3)).Children(func() {
-			s.docCollectionSelect(c, v)
-			s.docPolicySelect(c, v)
+		ui.Key("row-select")
+		ui.Row().FillWidth().Gap(l.Space(3)).Children(func() {
+			s.docCollectionSelect(v)
+			s.docPolicySelect(v)
 		})
 	})
 }
 
 // docField 是一个带标签的文本框（<label className="text-sm">文字<Input/></label>）：标签行紧贴着输入框，没有间距。
 // 文字编辑后经 onChange 交给 Store；文字留在 Field 里，Store 里的表单值只由这里写入，两边不会各说各话。
-func (s *Screen) docField(c ui.C, key, label, placeholder string, f *ui.Field, onChange func(string)) {
+func (s *Screen) docField(key, label, placeholder string, f *ui.Field, onChange func(string)) {
 	l := s.Look
 	t := l.T
-	cc := c.Key(key)
-	ui.Column(cc).Grow(1).Basis(0).MinWidth(0).Children(func() {
-		l.Text(cc.Key("label"), label, kit.TextSM, kit.WeightNormal, t.Foreground)
-		box := l.FieldInput(cc.Key("input"), f, kit.FieldSpec{Name: label, Placeholder: placeholder, PlaceholderInk: t.MutedForeground})
+	ui.Key(key)
+	ui.Column().Grow(1).Basis(0).MinWidth(0).Children(func() {
+		ui.Key("label")
+		l.Text(label, kit.TextSM, kit.WeightNormal, t.Foreground)
+		ui.Key("input")
+		box := l.FieldInput(f, kit.FieldSpec{Name: label, Placeholder: placeholder, PlaceholderInk: t.MutedForeground})
 		if box.Changed() {
 			onChange(f.Text())
 		}
@@ -189,70 +204,74 @@ func parseCount(text string) int {
 }
 
 // docCollectionSelect 是目标合集下拉：第一项「未归合集」，其后是全部合集。
-func (s *Screen) docCollectionSelect(c ui.C, v DocSiteView) {
+func (s *Screen) docCollectionSelect(v DocSiteView) {
 	options := []kit.SelectOption{{Value: "", Label: locales.WebCaptureUnfiled()}}
 	for _, col := range v.Collections {
 		options = append(options, kit.SelectOption{Value: col.ID, Label: col.Name})
 	}
-	s.docSelect(c, "collection", &s.docUI.collection, kit.SelectSpec{
+	s.docSelect("collection", &s.docUI.collection, kit.SelectSpec{
 		Label: locales.WebCaptureCollection(), Value: v.Form.CollectionID, Options: options, Width: -1,
 	}, s.DocSite.SetCollection)
 }
 
 // docPolicySelect 是重复处理下拉：跳过重复条目 / 检查原文更新，保护手动编辑。
-func (s *Screen) docPolicySelect(c ui.C, v DocSiteView) {
+func (s *Screen) docPolicySelect(v DocSiteView) {
 	options := []kit.SelectOption{
 		{Value: services.CrawlDuplicateSkip, Label: locales.WebCaptureSkipDuplicates()},
 		{Value: services.CrawlDuplicateUpdate, Label: locales.WebCaptureUpdatePolicy()},
 	}
-	s.docSelect(c, "policy", &s.docUI.policy, kit.SelectSpec{
+	s.docSelect("policy", &s.docUI.policy, kit.SelectSpec{
 		Label: locales.WebCaptureDuplicatePolicy(), Value: v.Form.Policy, Options: options, Width: -1,
 	}, s.DocSite.SetPolicy)
 }
 
 // docSelect 把一个下拉放进表单的一格（grid 子项，撑满格宽）：选中后经 apply 交给 Store。
-func (s *Screen) docSelect(c ui.C, key string, st *kit.SelectState, spec kit.SelectSpec, apply func(string)) {
-	cc := c.Key(key)
-	ui.Column(cc).Grow(1).Basis(0).MinWidth(0).Children(func() {
-		if picked, changed := s.Look.Select(cc.Key("select"), st, spec); changed {
+func (s *Screen) docSelect(key string, st *kit.SelectState, spec kit.SelectSpec, apply func(string)) {
+	ui.Key(key)
+	ui.Column().Grow(1).Basis(0).MinWidth(0).Children(func() {
+		ui.Key("select")
+		if picked, changed := s.Look.Select(st, spec); changed {
 			apply(picked)
 		}
 	})
 }
 
 // docScope 是「实际范围」预览（break-all text-sm text-muted-foreground）：范围无效时写「请输入有效网址和目录」。
-func (s *Screen) docScope(c ui.C, v DocSiteView) {
+func (s *Screen) docScope(v DocSiteView) {
 	scope := v.Scope
 	if scope == "" {
 		scope = locales.WebCaptureValidScope()
 	}
 	// 渲染层是三个相邻的文本节点（前缀、范围、说明），采集到的文字序列也是三段：用 TextFlowBreakAll 各画一个 Label。
-	s.docFlow(c.Key("scope"), kit.TextSM, s.Look.T.MutedForeground, &s.docUI.scopeW,
+	ui.Key("scope")
+	s.docFlow(kit.TextSM, s.Look.T.MutedForeground, &s.docUI.scopeW,
 		locales.WebCaptureActualScope(), scope, locales.WebCaptureScopeHint())
 }
 
 // docFlow 画几段相邻文本节点拼成的 break-all 文字（渲染层 `{a} · {b}` 的 JSX）：折行宽度取这一块上一帧量到的宽度
 // （首帧按一行排，量到宽度之后再出一帧；各块的宽度分别记在 *width 里）。
-func (s *Screen) docFlow(c ui.C, st kit.TextStyle, color tokens.Color, width *float32, runs ...string) ui.Box {
-	return s.Look.TextFlowBreakAll(c, st, kit.WeightNormal, color, *width, runs...).FillWidth().Draw(func(d *ui.DrawContext) { s.docMeasure(d, width) })
+func (s *Screen) docFlow(st kit.TextStyle, color tokens.Color, width *float32, runs ...string) ui.Box {
+	return s.Look.TextFlowBreakAll(st, kit.WeightNormal, color, *width, runs...).FillWidth().Draw(func(d *ui.DrawContext) { s.docMeasure(d, width) })
 }
 
 // docMeasure 记下这一帧容器的宽度（取 1/64 px 精度）；变了就再出一帧，让折行跟上。
 func (s *Screen) docMeasure(d *ui.DrawContext, width *float32) {
 	if w := float32(math.Round(float64(d.Rect.Width)*64)) / 64; w > 0 && w != *width {
 		*width = w
-		d.Canvas.RequestFrame()
+		s.Look.RequestLayout(d)
 	}
 }
 
 // docStart 是「开始采集」按钮：rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50；
 // 范围无效或有操作在进行（Busy）时禁用。创建会阻塞到处理器返回，放到后台做。
-func (s *Screen) docStart(c ui.C, v DocSiteView) {
+func (s *Screen) docStart(v DocSiteView) {
 	l := s.Look
 	t := l.T
 	st := s.DocSite
-	ui.Row(c.Key("start-row")).FillWidth().Children(func() {
-		b := l.Button(c.Key("start"), kit.ButtonSpec{Label: locales.WebCaptureStart(), Disabled: !v.CanStart()}, kit.ButtonStyle{
+	ui.Key("start-row")
+	ui.Row().FillWidth().Children(func() {
+		ui.Key("start")
+		b := l.Button(kit.ButtonSpec{Label: locales.WebCaptureStart(), Disabled: !v.CanStart()}, kit.ButtonStyle{
 			PadX: l.Space(4), PadY: l.Space(2), Radius: l.Rem(0.75), Text: kit.TextSM, Weight: kit.WeightNormal,
 			Fg: t.PrimaryForeground, Bg: t.Primary, Transition: kit.DurationNone,
 			Surface: t.UiSectionBg, // 禁用时渲染层把整枚按钮合成一层再淡出：文字按整层淡出算（台账 C-008 / B-058）
@@ -269,13 +288,14 @@ func (s *Screen) docStart(c ui.C, v DocSiteView) {
 // 渲染层的 <button> 是块里的行内块：宽度只到文字右缘（放不下才撑满并折行），所在行被父级 24px 的行高撑起。
 // 一行时按钮落在行内基线上，上缘比行顶低 3px、行高 24px；折成几行时按钮顶到行顶，行底多 1px。
 // 这里用一个撑满宽度的行装按钮：行的宽度就是文字的折行宽度（docFlow 在它上面量），按钮只占文字的宽度。
-func (s *Screen) docClickable(c ui.C, st kit.TextStyle, width *float32, runs ...string) bool {
+func (s *Screen) docClickable(st kit.TextStyle, width *float32, runs ...string) bool {
 	l := s.Look
 	name := strings.Join(runs, "")
 	size := l.Rem(st.Size)
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	lines := kit.WrapBreakAll(name, *width, func(t string) float32 { return canvas.TextWidthWeight(t, size, kit.WeightNormal) })
-	slot := ui.Row(c.Key("slot")).FillWidth().Items(ui.Start)
+	ui.Key("slot")
+	slot := ui.Row().FillWidth().Items(ui.Start)
 	if len(lines) <= 1 {
 		slot = slot.PadTop(s.docStrutDrop()).MinHeight(l.Rem(1.5))
 	} else {
@@ -283,9 +303,12 @@ func (s *Screen) docClickable(c ui.C, st kit.TextStyle, width *float32, runs ...
 	}
 	clicked := false
 	slot.Draw(func(d *ui.DrawContext) { s.docMeasure(d, width) }).Children(func() {
-		box := ui.Column(c).HitWith(ui.ID(c), name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
+		box := ui.Column().HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 		l.TabStop(box)
-		box.Children(func() { l.TextFlowBreakAll(c.Key("text"), st, kit.WeightNormal, l.T.Foreground, *width, runs...) })
+		box.Children(func() {
+			ui.Key("text")
+			l.TextFlowBreakAll(st, kit.WeightNormal, l.T.Foreground, *width, runs...)
+		})
 		clicked = box.Clicked()
 	})
 	return clicked

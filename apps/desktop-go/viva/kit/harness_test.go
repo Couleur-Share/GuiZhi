@@ -34,24 +34,24 @@ type harness struct {
 
 // openPage 用 spec 装配外观，在 width×height、缩放 1 的无头会话里打开 view，并出几帧到版面稳定。
 // motion 为关闭档时让 Viva 的过渡直接到终态（与 viva/app 的 Root 同一语义）。
-func openPage(t *testing.T, spec Spec, width, height int, view func(l *Look, c ui.C)) *harness {
+func openPage(t *testing.T, spec Spec, width, height int, view func(l *Look)) *harness {
 	t.Helper()
 	app.SetInterfaceFontFamily(interfaceFont)
 	look := NewLook(spec)
 	look.Scale = 1
 	bg := look.Col(look.T.Background)
 	page := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(spec.Motion == MotionLevelOff)
+		View: func() {
+			ui.Canvas().SetReduceMotion(spec.Motion == MotionLevelOff)
 			look.BeginPaint()
-			view(look, c)
+			view(look)
 		},
 		Theme: &look.Theme, Background: &bg,
 	})
 	var canvas gfx.Canvas
 	h := &harness{t: t, look: look}
 	// OnKey 与窗口里一样接上 Tab 可达（reach.go），OnScroll 接上滚轮之后的悬停刷新（wheel.go）。
-	config := ui.Configure(page, app.Config{Title: t.Name(), Width: width, Height: height})
+	config := ConfigurePage(page, app.Config{Title: t.Name(), Width: width, Height: height})
 	config.OnKey = KeyFirst(look.OnKey, config.OnKey) // 与窗口同一处接线（app.bindInput）
 	config.OnScroll = RefreshHoverAfterWheel(config.OnScroll, h.postHover)
 	session, err := headless.Open(config, &canvas, headless.Options{Scale: 1})

@@ -282,15 +282,17 @@ func (l *Look) bridgeStrip(panel gfx.Rect, left bool) gfx.Rect {
 
 // subPanel 声明展开的子菜单面板（menuWrapLayout 的孩子 1）：画表面、登记面板本体的悬停桥命中区，再声明各子项。
 // 返回这一帧被点中的子项（没有则 nil）。
-func (l *Look) subPanel(c ui.C, st *MenuState, children []MenuItem) *MenuItem {
+func (l *Look) subPanel(st *MenuState, children []MenuItem) *MenuItem {
 	padY := l.Space(1)
 	surface := l.menuSurface()
-	subWrap := ui.ID(c.Key("sub-wrap"))
+	ui.Key("sub-wrap")
+	subWrap := ui.ID()
 	st.hits.subWrap = subWrap
 
 	var chosen *MenuItem
 	var firstID gfx.ID
-	box := ui.Column(c.Key("sub")).
+	ui.Key("sub")
+	box := ui.Column().
 		PadSides(1+padY, 1, 1+padY, 1).
 		Draw(func(d *ui.DrawContext) {
 			st.subRect = d.Rect
@@ -301,7 +303,8 @@ func (l *Look) subPanel(c ui.C, st *MenuState, children []MenuItem) *MenuItem {
 	box.Children(func() {
 		for j := range children {
 			child := &children[j]
-			id, clicked := l.menuRow(c.Key("kid"+strconv.Itoa(j)), *child, menuRowSpec{padY: l.Space(2)})
+			ui.Key("kid" + strconv.Itoa(j))
+			id, clicked := l.menuRow(*child, menuRowSpec{padY: l.Space(2)})
 			st.hits.kids = append(st.hits.kids, id)
 			if child.Disabled {
 				continue
@@ -317,7 +320,7 @@ func (l *Look) subPanel(c ui.C, st *MenuState, children []MenuItem) *MenuItem {
 	if st.sub.focusFirst {
 		st.sub.focusFirst = false
 		if !firstID.IsZero() {
-			c.Canvas().RequestFocus(firstID)
+			ui.Canvas().RequestFocus(firstID)
 		}
 	}
 	return chosen

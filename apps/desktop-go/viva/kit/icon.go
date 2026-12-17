@@ -13,9 +13,9 @@ import (
 //
 // 所有图标都经这里画：对照工具给 Look.IconSink 接上记录函数后，每帧每枚图标的外框会报给它，
 // 用来和渲染层里的 SVG 外框逐个配对。正常运行时 IconSink 为空，没有任何额外开销。
-func (l *Look) Icon(c ui.C, ic gfx.Icon, size float32, color tokens.Color) ui.Box {
+func (l *Look) Icon(ic gfx.Icon, size float32, color tokens.Color) ui.Box {
 	col := l.Col(color)
-	return ui.Slot(c).Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
+	return ui.Slot().Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
 		mark := l.markIcon(d)
 		PaintIcon(d.Canvas, ic, d.Rect, d.Fade(col))
 		l.reportIcon(d, mark)

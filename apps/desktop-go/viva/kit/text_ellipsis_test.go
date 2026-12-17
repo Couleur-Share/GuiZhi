@@ -20,12 +20,12 @@ const ellipsisSample = "alpha beta gamma delta epsilon"
 func TestVivaEllipsisDropsTheSpaceBeforeTheCut(t *testing.T) {
 	const n, rowH = 60, 24
 	black := tokens.RGBA(0, 0, 0, 1)
-	h := openPage(t, still(), 450, n*rowH+20, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Children(func() {
+	h := openPage(t, still(), 450, n*rowH+20, func(l *Look) {
+		ui.Column().Fill().Children(func() {
 			for i := 0; i < n; i++ {
-				vc := c.Key(fmt.Sprintf("viva-%d", i))
-				ui.Column(vc).Absolute().Left(10).Top(float32(i * rowH)).Width(float32(30 + i*3)).Children(func() {
-					ui.Text(vc.Key("t"), ellipsisSample).FontSize(14).LineHeight(20).Color(l.Col(black)).Ellipsis().FillWidth()
+				ui.Key(fmt.Sprintf("viva-%d", i))
+				ui.Column().Absolute().Left(10).Top(float32(i * rowH)).Width(float32(30 + i*3)).Children(func() {
+					ui.Text(ellipsisSample).FontSize(14).LineHeight(20).Color(l.Col(black)).Ellipsis().FillWidth()
 				})
 			}
 		})

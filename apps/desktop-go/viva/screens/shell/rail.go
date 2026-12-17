@@ -42,11 +42,11 @@ var railGroups = [][]railItem{
 // 结构：aside（w-20，右边 1px 边框，bg-sidebar-accent/25）里套一层同宽同色的 rail 容器。
 // 容器与 aside 的内容盒同为 w-20，aside 的 1px 边框占掉最右一列，所以容器被裁掉最右一列：
 // 底色在这一列只叠一层，其余各列叠两层（半透明色叠两次）。
-func (w *Window) rail(c ui.C) {
+func (w *Window) rail() {
 	l := w.Look
 	t := l.T
 	tint := t.SidebarAccent.WithAlpha(0.25)
-	ui.Column(c).Width(l.Rem(5)).Shrink(0).FillHeight().
+	ui.Column().Width(l.Rem(5)).Shrink(0).FillHeight().
 		PadSides(l.Space(3), l.Space(2), l.Space(3), l.Space(2)).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: tint})
@@ -56,36 +56,37 @@ func (w *Window) rail(c ui.C) {
 		}).
 		DrawOver(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeRight, 1, t.SidebarBorder.WithAlpha(0.6)) }).
 		Children(func() {
-			ui.Column(c).FillWidth().Grow(1).Gap(l.Space(1)).Children(func() {
+			ui.Column().FillWidth().Grow(1).Gap(l.Space(1)).Children(func() {
 				for i, group := range railGroups {
-					c := c.Key("group" + strconv.Itoa(i))
-					ui.Column(c).FillWidth().Gap(l.Space(2)).Children(func() {
+					ui.Key("group" + strconv.Itoa(i))
+					ui.Column().FillWidth().Gap(l.Space(2)).Children(func() {
 						if i > 0 {
 							// mx-3 my-1 h-px bg-sidebar-border/70
-							ui.Row(c).FillWidth().Height(1).MarginSides(l.Space(1), l.Space(3), l.Space(1), l.Space(3)).
+							ui.Row().FillWidth().Height(1).MarginSides(l.Space(1), l.Space(3), l.Space(1), l.Space(3)).
 								Draw(func(d *ui.DrawContext) {
 									l.PaintSurface(d, kit.Surface{Bg: t.SidebarBorder.WithAlpha(0.7)})
 								})
 						}
 						for _, it := range group {
-							w.railButton(c.Key(string(it.module)), it)
+							ui.Key(string(it.module))
+							w.railButton(it)
 						}
 					})
 				}
 			})
-			w.railSettings(c)
+			w.railSettings()
 		})
 }
 
 // railButton 画一枚模块按钮：图标盒（h-9 w-9）在上、标签（text-xs leading-none）在下，整体 rounded-2xl。
 // 选中：bg-primary/15 text-foreground shadow-sm，图标盒 bg-primary/10；其余 text-sidebar-foreground/80，悬停 bg-sidebar-accent/50。
-func (w *Window) railButton(c ui.C, it railItem) {
+func (w *Window) railButton(it railItem) {
 	l := w.Look
 	t := l.T
 	label := it.label()
 	active := w.Page != PageSettings && w.module() == it.module
-	id := ui.ID(c)
-	box := ui.Column(c).FillWidth().Items(ui.Center).Justify(ui.Center).Gap(l.Space(1.5)).
+	id := ui.ID()
+	box := ui.Column().FillWidth().Items(ui.Center).Justify(ui.Center).Gap(l.Space(1.5)).
 		PadSides(l.Space(3), l.Space(2), l.Space(3), l.Space(2)).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton})
 	hovered := box.State().Hovered
@@ -100,17 +101,17 @@ func (w *Window) railButton(c ui.C, it railItem) {
 		surface.Bg = t.SidebarAccent.WithAlpha(0.5)
 	}
 	box.Draw(func(d *ui.DrawContext) { l.PaintSurface(d, surface) }).Children(func() {
-		ui.Stack(c).Size(l.Rem(2.25), l.Rem(2.25)).Shrink(0).Children(func() {
-			ui.Row(c).Fill().Items(ui.Center).Justify(ui.Center).
+		ui.Stack().Size(l.Rem(2.25), l.Rem(2.25)).Shrink(0).Children(func() {
+			ui.Row().Fill().Items(ui.Center).Justify(ui.Center).
 				Draw(func(d *ui.DrawContext) {
 					if active {
 						l.PaintSurface(d, kit.Surface{Bg: t.Primary.WithAlpha(0.1), Radius: l.Rem(1)})
 					}
 				}).
-				Children(func() { l.Icon(c, it.icon, l.Rem(1.25), fg).Shrink(0) })
-			w.railBadge(c, it.module)
+				Children(func() { l.Icon(it.icon, l.Rem(1.25), fg).Shrink(0) })
+			w.railBadge(it.module)
 		})
-		l.Text(c, label, kit.TextStyle{Size: 0.75, Line: 0.75}, kit.WeightMedium, fg, kit.Centered())
+		l.Text(label, kit.TextStyle{Size: 0.75, Line: 0.75}, kit.WeightMedium, fg, kit.Centered())
 	})
 	if box.Clicked() && w.OnModule != nil {
 		w.OnModule(it.module)
@@ -126,7 +127,7 @@ var badgeRingColor = tokens.RGBA(59, 130, 246, 0.5)
 //
 // 渲染层另有一个采集忙碌时的琥珀色呼吸圆点，但它只在「没有角标」时出现，而采集的忙碌条件（进行中数 > 0）
 // 恰好就是它有角标的条件，所以那个圆点在现行源码里不会被渲染，这里不画（盘点见台账「渲染层不可达分支」）。
-func (w *Window) railBadge(c ui.C, m Module) {
+func (w *Window) railBadge(m Module) {
 	l := w.Look
 	t := l.T
 	count := 0
@@ -143,7 +144,7 @@ func (w *Window) railBadge(c ui.C, m Module) {
 			text = "99+"
 		}
 		// -right-1 -top-1：h-4 min-w-4 rounded-full bg-foreground px-1 text-xs font-semibold leading-none text-background。
-		ui.Row(c).Absolute().Top(-l.Space(1)).Right(-l.Space(1)).Height(l.Rem(1)).MinWidth(l.Rem(1)).
+		ui.Row().Absolute().Top(-l.Space(1)).Right(-l.Space(1)).Height(l.Rem(1)).MinWidth(l.Rem(1)).
 			Items(ui.Center).Justify(ui.Center).PadX(l.Space(1)).
 			Draw(func(d *ui.DrawContext) {
 				// box-shadow 列表是「ring-2、shadow-sm」：环在上、shadow-sm 在下，背景盖在两者之内；
@@ -153,22 +154,22 @@ func (w *Window) railBadge(c ui.C, m Module) {
 				l.PaintSurface(d, kit.Surface{Bg: t.Foreground, Radius: l.Rem(1)})
 			}).
 			Children(func() {
-				l.Text(c, text, kit.TextStyle{Size: 0.75, Line: 0.75}, kit.WeightSemibold, t.Background)
+				l.Text(text, kit.TextStyle{Size: 0.75, Line: 0.75}, kit.WeightSemibold, t.Background)
 			})
 	}
 }
 
 // railSettings 是底部的设置齿轮（mt-auto pt-4）：h-11 w-11 rounded-2xl，居中；
 // 在设置页时高亮（bg-primary/15 text-foreground shadow-sm），否则 text-sidebar-foreground/60，悬停 bg-sidebar-accent/50。
-func (w *Window) railSettings(c ui.C) {
+func (w *Window) railSettings() {
 	l := w.Look
 	t := l.T
 	label := locales.HeaderSettings()
 	active := w.Page == PageSettings
-	c = c.Key("settings")
-	ui.Row(c).FillWidth().PadTop(l.Space(4)).Justify(ui.Center).Items(ui.Center).Children(func() {
-		id := ui.ID(c)
-		box := ui.Row(c).Size(l.Rem(2.75), l.Rem(2.75)).Shrink(0).Items(ui.Center).Justify(ui.Center).
+	ui.Key("settings")
+	ui.Row().FillWidth().PadTop(l.Space(4)).Justify(ui.Center).Items(ui.Center).Children(func() {
+		id := ui.ID()
+		box := ui.Row().Size(l.Rem(2.75), l.Rem(2.75)).Shrink(0).Items(ui.Center).Justify(ui.Center).
 			HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton})
 		hovered := box.State().Hovered
 		fg := t.SidebarForeground.WithAlpha(0.6)
@@ -182,7 +183,7 @@ func (w *Window) railSettings(c ui.C) {
 			surface.Bg = t.SidebarAccent.WithAlpha(0.5)
 		}
 		box.Draw(func(d *ui.DrawContext) { l.PaintSurface(d, surface) }).Children(func() {
-			l.Icon(c, icons.Settings, l.Rem(1.25), fg).Shrink(0)
+			l.Icon(icons.Settings, l.Rem(1.25), fg).Shrink(0)
 		})
 		if box.Clicked() && w.OnSettings != nil {
 			w.OnSettings()

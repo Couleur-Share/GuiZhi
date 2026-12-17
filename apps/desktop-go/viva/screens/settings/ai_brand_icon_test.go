@@ -36,14 +36,14 @@ func (e *aiEnv) openAISize(t *testing.T, width, height int) (*rig, *gfx.Canvas) 
 	t.Cleanup(a.Close)
 	bg := look.Col(look.T.Background)
 	page := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
-			a.Page(c)
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
+			a.Page()
 		},
 		Theme: &look.Theme, Background: &bg,
 	})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: width, Height: height}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(kit.ConfigurePage(page, app.Config{Title: t.Name(), Width: width, Height: height}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}

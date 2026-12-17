@@ -12,11 +12,11 @@ import (
 //
 // Viva 的图标只描边；Stroke 为 0 时按填充画，所以先用同一条路径的填充版垫底，再画原本的描边。
 // 颜色不透明时两层叠在一起与 SVG 的结果一致；带透明度的颜色会在重叠处加深，这里只用于不透明的强调色。
-func (l *Look) IconFilled(c ui.C, ic gfx.Icon, size float32, color tokens.Color) ui.Box {
+func (l *Look) IconFilled(ic gfx.Icon, size float32, color tokens.Color) ui.Box {
 	col := l.Col(color)
 	solid := ic
 	solid.Stroke = 0
-	return ui.Slot(c).Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
+	return ui.Slot().Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
 		mark := l.markIcon(d)
 		tint := d.Fade(col)
 		PaintIcon(d.Canvas, solid, d.Rect, tint)

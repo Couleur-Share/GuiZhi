@@ -74,7 +74,7 @@ func (k *mcpClients) close() {
 }
 
 // Page 声明整块。
-func (k *mcpClients) Page(c ui.C, cfg services.MCPConfig) {
+func (k *mcpClients) Page(cfg services.MCPConfig) {
 	l := k.Look
 	t := l.T
 	k.w.drain()
@@ -92,40 +92,47 @@ func (k *mcpClients) Page(c ui.C, cfg services.MCPConfig) {
 	if l.Dark {
 		amber = tokens.Tailwind("amber-400")
 	}
-	ui.Column(c).FillWidth().Children(func() {
-		k.tabs(c.Key("tabs"), presets)
-		l.Text(c.Key("location"), preset.location, relaxed(kit.TextXS), kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(3))
+	ui.Column().FillWidth().Children(func() {
+		ui.Key("tabs")
+		k.tabs(presets)
+		ui.Key("location")
+		l.Text(preset.location, relaxed(kit.TextXS), kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(3))
 		if preset.oneClick {
 			style := primaryBtn(l, shape(l, 2.25, 3, 1.5, kit.TextSM, kit.WeightMedium))
 			style.DisabledOpacity = 0.6
 			ic, size := iconOf(l, icons.Zap, false)
 			spec := kit.ButtonSpec{Label: locales.SettingsMcpInstallOneClick(preset.label), Icon: ic, IconSize: size}
-			ui.Row(c.Key("install")).MarginTop(l.Space(3)).Children(func() {
-				if btn(l, c.Key("install-button"), spec, style, k.installing) {
+			ui.Key("install")
+			ui.Row().MarginTop(l.Space(3)).Children(func() {
+				ui.Key("install-button")
+				if btn(l, spec, style, k.installing) {
 					k.install(preset)
 				}
 			})
-			l.Text(c.Key("install-hint"), locales.SettingsMcpInstallHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1.5))
+			ui.Key("install-hint")
+			l.Text(locales.SettingsMcpInstallHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1.5))
 		}
 		for _, s := range preset.snippets {
-			k.snippet(c.Key("snippet-"+s.key), s)
+			ui.Key("snippet-" + s.key)
+			k.snippet(s)
 		}
-		l.Text(c.Key("pitfall"), preset.pitfall, relaxed(kit.TextXS), kit.WeightNormal, amber, kit.Wrapped()).MarginTop(l.Space(3))
+		ui.Key("pitfall")
+		l.Text(preset.pitfall, relaxed(kit.TextXS), kit.WeightNormal, amber, kit.Wrapped()).MarginTop(l.Space(3))
 	})
 }
 
 // tabs 是客户端标签条：flex gap-1 border-b border-border/60；每个标签 -mb-px border-b-2 px-3 py-1.5 text-sm，选中 border-primary text-foreground。
-func (k *mcpClients) tabs(c ui.C, presets []clientPreset) {
+func (k *mcpClients) tabs(presets []clientPreset) {
 	l := k.Look
 	t := l.T
-	ui.Row(c).FillWidth().Gap(l.Space(1)).
+	ui.Row().FillWidth().Gap(l.Space(1)).
 		DrawOver(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border.WithAlpha(0.6)) }).
 		Children(func() {
 			for _, p := range presets {
 				on := p.id == k.active
-				tc := c.Key(string(p.id))
-				id := ui.ID(tc)
-				box := ui.Row(tc).Items(ui.Center).PadSides(l.Space(1.5), l.Space(3), l.Space(1.5)+2, l.Space(3)).
+				ui.Key(string(p.id))
+				id := ui.ID()
+				box := ui.Row().Items(ui.Center).PadSides(l.Space(1.5), l.Space(3), l.Space(1.5)+2, l.Space(3)).
 					// 渲染层的标签是普通按钮（没有 role=tab / aria-selected）：当前项只靠下划线与文字色表达，可访问树里与其余按钮一样。
 					HitWith(id, p.label, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 				l.TabStop(box)
@@ -137,7 +144,8 @@ func (k *mcpClients) tabs(c ui.C, presets []clientPreset) {
 					ink = t.Foreground
 				}
 				box.DrawOver(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 2, line) }).Children(func() {
-					l.Text(tc.Key("label"), p.label, kit.TextSM, kit.WeightNormal, ink)
+					ui.Key("label")
+					l.Text(p.label, kit.TextSM, kit.WeightNormal, ink)
 				})
 				if box.Clicked() {
 					k.active = p.id
@@ -189,13 +197,15 @@ func (k *mcpClients) copy(s clientSnippet) {
 }
 
 // snippet 是一段可复制的配置：标签加「复制」小钮，下面是等宽原文（max-h-56，超出裁切）。
-func (k *mcpClients) snippet(c ui.C, s clientSnippet) {
+func (k *mcpClients) snippet(s clientSnippet) {
 	l := k.Look
 	t := l.T
 	done := k.copied == s.key && time.Since(k.copiedAt) < copiedFor
-	ui.Column(c).FillWidth().MarginTop(l.Space(3)).Children(func() {
-		ui.Row(c.Key("head")).FillWidth().Items(ui.Center).Gap(l.Space(2)).MarginBottom(l.Space(1.5)).Children(func() {
-			l.Text(c.Key("label"), s.label, kit.TextXS, kit.WeightNormal, t.MutedForeground).Grow(1).MinWidth(0)
+	ui.Column().FillWidth().MarginTop(l.Space(3)).Children(func() {
+		ui.Key("head")
+		ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).MarginBottom(l.Space(1.5)).Children(func() {
+			ui.Key("label")
+			l.Text(s.label, kit.TextXS, kit.WeightNormal, t.MutedForeground).Grow(1).MinWidth(0)
 			style := kit.ButtonStyle{
 				Height: l.Rem(1.5), PadX: l.Space(2), Gap: l.Space(1), Radius: l.Rem(0.375), Transition: kit.DurationDefault,
 				FontPx: 11, LinePx: 11 * 1.5, Weight: kit.WeightNormal,
@@ -206,16 +216,19 @@ func (k *mcpClients) snippet(c ui.C, s clientSnippet) {
 			if done {
 				label, ic = locales.SettingsMcpCopied(), icons.Check // 渲染层的对勾是 primary 色，按钮只有一个前景色，这里随文字
 			}
-			if l.Button(c.Key("copy"), kit.ButtonSpec{Label: label, Name: label, Icon: ic, IconSize: l.Rem(0.75)}, style).Clicked() {
+			ui.Key("copy")
+			if l.Button(kit.ButtonSpec{Label: label, Name: label, Icon: ic, IconSize: l.Rem(0.75)}, style).Clicked() {
 				k.copy(s)
 			}
 		})
 		lines := strings.Split(strings.TrimRight(s.text, " \r\n\t"), "\n")
-		ui.Column(c.Key("pre")).FillWidth().MaxHeight(l.Rem(14)).Clip().Pad(l.Space(3) + 1).
+		ui.Key("pre")
+		ui.Column().FillWidth().MaxHeight(l.Rem(14)).Clip().Pad(l.Space(3) + 1).
 			Draw(func(d *ui.DrawContext) {
 				l.PaintSurface(d, kit.Surface{Bg: t.Muted.WithAlpha(0.4), Border: t.Border.WithAlpha(0.7), BorderW: 1, Radius: l.Rem(0.75)})
 			}).Children(func() {
-			l.MonoParagraph(c.Key("text"), lines, 11, 11*1.625, t.Foreground)
+			ui.Key("text")
+			l.MonoParagraph(lines, 11, 11*1.625, t.Foreground)
 		})
 	})
 }

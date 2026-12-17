@@ -100,15 +100,15 @@ func newUIRig(t *testing.T, mutate ...func(*uiRig)) *uiRig {
 
 	bg := r.look.Col(r.look.T.Background)
 	pg := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
 			r.look.BeginPaint()
-			ui.Column(c).Fill().Children(func() { r.draw(c) })
+			ui.Column().Fill().Children(func() { r.draw() })
 			r.screen.EndFrame()
 		},
 		Theme: &r.look.Theme, Background: &bg,
 	})
-	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := kit.ConfigurePage(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnKey = kit.KeyFirst(r.look.OnKey, config.OnKey)
 	session, err := headless.Open(config, &r.canvas, headless.Options{Scale: 1})
 	if err != nil {
@@ -121,28 +121,30 @@ func newUIRig(t *testing.T, mutate ...func(*uiRig)) *uiRig {
 }
 
 // draw 是宿主这一帧的内容。
-func (r *uiRig) draw(c ui.C) {
+func (r *uiRig) draw() {
 	switch r.host {
 	case hostLibrary:
 		if r.bind {
 			r.screen.Bind(r.subject)
 		}
-		ui.Row(c.Key("toolbar")).Items(ui.Center).Gap(8).Children(func() { r.screen.Toolbar(c) })
-		var island func(c ui.C, v reader.View)
+		ui.Key("toolbar")
+		ui.Row().Items(ui.Center).Gap(8).Children(func() { r.screen.Toolbar() })
+		var island func(v reader.View)
 		if r.island {
-			island = func(c ui.C, v reader.View) {
+			island = func(v reader.View) {
 				r.locked(func() { r.islands = append(r.islands, v) })
 				if v.Kind != reader.ViewNone {
-					ui.Column(c).FillWidth().Grow(1).MinHeight(0)
+					ui.Column().FillWidth().Grow(1).MinHeight(0)
 				}
 			}
 		}
-		r.screen.Area(c, island)
-		r.screen.Dialogs(c)
+		r.screen.Area(island)
+		r.screen.Dialogs()
 	case hostTasks:
-		r.screen.TasksPage(c, func() { r.back++ })
+		r.screen.TasksPage(func() { r.back++ })
 	case hostSearch:
-		ui.Column(c.Key("settings")).FillWidth().Grow(1).MinHeight(0).Children(func() { r.screen.SearchPanel(c) })
+		ui.Key("settings")
+		ui.Column().FillWidth().Grow(1).MinHeight(0).Children(func() { r.screen.SearchPanel() })
 	}
 }
 

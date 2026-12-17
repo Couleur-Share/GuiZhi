@@ -2,6 +2,7 @@ package kit
 
 import (
 	"math"
+	"strings"
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
@@ -50,14 +51,29 @@ type reachSet struct {
 	scrolled bool
 }
 
+// reachTextBox 是本次声明期间滚动区里记下的一段文字及其外层行盒取框回调，仅在本帧有效。
+type reachTextBox struct {
+	text string
+	rect func() gfx.Rect
+}
+
+// reachText 是滚动区上一次声明快照里的一段文字与窗口坐标外框（含被子树裁剪跳过绘制的离屏行）。
+type reachText struct {
+	text string
+	rect gfx.Rect
+}
+
 // reachArea 是一个滚动区的停靠点登记与上一次绘制的快照。
 type reachArea struct {
-	paint uint64
-	state *ui.ScrollState // 只在 paint 那一次绘制之后、下一次绘制之前有效（Viva：没被声明的区域状态会被丢弃）
+	paint    uint64
+	state    *ui.ScrollState // 只在 paint 那一次绘制之后、下一次绘制之前有效（Viva：没被声明的区域状态会被丢弃）
+	declared bool            // 本帧是否重新声明过；Viva 0.7.0 帧复用（paintKept）跳过声明时保留上一次声明快照
 
-	boxes []ui.Box // 本次绘制声明的停靠点，声明顺序；盒句柄只在本帧有效，快照之后清空
+	boxes     []ui.Box       // 本次绘制声明的停靠点，声明顺序；盒句柄只在本帧有效，快照之后清空
+	textBoxes []reachTextBox // 本次绘制声明的文字盒；盒句柄只在本帧有效，快照之后清空
 
-	snap    []gfx.Rect // 上一次绘制里各停靠点的外框（窗口坐标）
+	snap    []gfx.Rect  // 上一次绘制里各停靠点的外框（窗口坐标）
+	texts   []reachText // 上一次绘制里各文字盒的内容与外框（窗口坐标）
 	view    gfx.Rect   // 滚动区的可视矩形（窗口坐标，含内边距）
 	offset  float32    // 快照时的滚动偏移
 	max     float32    // 最大偏移
@@ -76,6 +92,7 @@ type reachArea struct {
 
 // BeginPaint 在窗口每次绘制开始时调用（根的 View 开头）：给这次绘制编号，并清掉过期的区域记录。
 func (l *Look) BeginPaint() {
+	l.WatchLayout()
 	s := &l.reach
 	s.paint++
 	s.scrolled = false
@@ -99,8 +116,11 @@ func (s *reachSet) enter(state *ui.ScrollState) *reachArea {
 		a = &reachArea{focused: -1, anchor: -1, want: -1, refocus: -1}
 		s.areas[state] = a
 	}
-	a.state, a.paint, a.windowed = state, s.paint, false
+	a.state, a.paint, a.windowed, a.declared = state, s.paint, false, true
+	clear(a.boxes)
 	a.boxes = a.boxes[:0]
+	clear(a.textBoxes)
+	a.textBoxes = a.textBoxes[:0]
 	s.stack = append(s.stack, a)
 	return a
 }
@@ -120,6 +140,18 @@ func (l *Look) noteStop(b ui.Box) {
 
 // TabStop 供界面直接声明的可聚焦控件（行内按钮等）登记为所在滚动区的 Tab 停靠点。
 func (l *Look) TabStop(b ui.Box) { l.noteStop(b) }
+
+// noteText 记录栈顶滚动区里声明的一段文字及其外层行盒，供离屏行按文字定位停靠点或判定后台数据已上屏。
+func (l *Look) noteText(text string, b ui.Box) {
+	if text == "" {
+		return
+	}
+	s := &l.reach
+	if n := len(s.stack); n > 0 {
+		a := s.stack[n-1]
+		a.textBoxes = append(a.textBoxes, reachTextBox{text: text, rect: b.Rect})
+	}
+}
 
 // visible 报告 r 是否与滚动区的可视矩形相交（与 Viva 声明命中区的条件一致：相交面积为正）。
 func (a *reachArea) visible(r gfx.Rect) bool {
@@ -157,10 +189,16 @@ func (l *Look) settleReach(d *ui.DrawContext, a *reachArea) {
 		l.RequestHoverRefresh() // 偏移变了（键盘、Tab、程序化滚动都算）：指针底下可能换了元素，补一次指针移动（B-037）
 	}
 	a.seen, a.last = true, a.state.Offset
+	if !a.declared {
+		return
+	}
+	a.declared = false
 	if a.windowed {
-		a.snap, a.focused, a.anchor, a.want, a.refocus = a.snap[:0], -1, -1, -1, -1
+		a.snap, a.texts, a.focused, a.anchor, a.want, a.refocus = a.snap[:0], a.texts[:0], -1, -1, -1, -1
 		clear(a.boxes)
 		a.boxes = a.boxes[:0]
+		clear(a.textBoxes)
+		a.textBoxes = a.textBoxes[:0]
 		return
 	}
 	st := a.state
@@ -173,6 +211,10 @@ func (l *Look) settleReach(d *ui.DrawContext, a *reachArea) {
 		if state := b.State(); state.Focused {
 			focused, ring = i, state.FocusVisible
 		}
+	}
+	a.texts = a.texts[:0]
+	for _, tb := range a.textBoxes {
+		a.texts = append(a.texts, reachText{text: tb.text, rect: tb.rect()})
 	}
 	a.focused = focused
 	if focused >= 0 {
@@ -193,27 +235,29 @@ func (l *Look) settleReach(d *ui.DrawContext, a *reachArea) {
 			// 请求在这次绘制之后生效，帧已经发布出去了：再要一帧，焦点环才画得出来。
 			a.boxes[want].AutoFocus()
 			a.anchor = want
-			d.Canvas.RequestFrame()
+			l.RequestLayout(d)
 		}
 	case focused >= 0 && focused != a.anchor:
 		a.anchor = focused
 		if ring {
 			if to, moved := a.reveal(a.snap[focused], l.scalePx()); moved {
 				st.ScrollTo(to)
-				d.Canvas.RequestFrame()
+				l.RequestLayout(d)
 			}
 		}
 	}
 	clear(a.boxes)
 	a.boxes = a.boxes[:0]
+	clear(a.textBoxes)
+	a.textBoxes = a.textBoxes[:0]
 }
 
 // RevealNear 把「纵向范围含 y」的停靠点里离 x 最近的那一个滚进它所在滚动区的视野（规则同聚焦跟随：CenterIfNeeded），
 // 返回滚动位置是否动了；没有这样的停靠点或已完全在视野里时返回 false。
 //
 // 给对照脚本用：渲染层里 Playwright 的 click 先对目标做 scrollIntoViewIfNeeded 再点，而 Viva 的可访问树里没有滚出视野的
-// 控件（命中区按裁剪区收窄、不相交就不声明），脚本只能按目标的文字行（Snapshot.Texts 是裁剪之前的所有文字，滚出视野的行也在）
-// 找到它，再让这里把它所在的停靠点滚进来。(x, y) 取上一帧的窗口坐标；调用之后要出一帧，新的滚动位置才画出来。
+// 控件（命中区按裁剪区收窄、不相交就不声明），脚本按目标的文字行找到它，再让这里把它所在的停靠点滚进来。
+// (x, y) 取上一帧的窗口坐标；调用之后要出一帧，新的滚动位置才画出来。
 // 纵向含 y、横向取最近：行的文字落在行的停靠点里（横向距离 0），图标按钮没有文字、与同一行的文字只差横向位置。
 func (l *Look) RevealNear(x, y float32) bool {
 	var (
@@ -222,8 +266,8 @@ func (l *Look) RevealNear(x, y float32) bool {
 		bestGap  = float32(math.MaxFloat32)
 	)
 	for _, a := range l.reach.areas {
-		if a.windowed {
-			continue // 窗口化的区停靠点登记不完整
+		if a.windowed || a.paint != l.reach.paint {
+			continue // 窗口化的区停靠点登记不完整，已退场的区不参与
 		}
 		for _, r := range a.snap {
 			if y < r.Y || y >= r.Y+r.Height {
@@ -243,7 +287,41 @@ func (l *Look) RevealNear(x, y float32) bool {
 		return false
 	}
 	best.state.ScrollTo(to)
+	l.redeclare.Update(func(n *uint64) { *n++ })
 	return true
+}
+
+// RevealText 按滚动区已声明的文字（含被 Viva 0.7.0 子树裁剪跳过绘制的离屏行）定位 anchor，并把最近的停靠点滚进视野。
+func (l *Look) RevealText(anchor string) bool {
+	for _, a := range l.reach.areas {
+		if a.windowed || a.paint != l.reach.paint {
+			continue
+		}
+		for _, t := range a.texts {
+			if t.text != anchor {
+				continue
+			}
+			if l.RevealNear(t.rect.X+t.rect.Width/2, t.rect.Y+t.rect.Height/2) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// HasDeclaredText 报告当前活跃滚动区在最近一次声明里是否已声明包含子串 sub 的文字（供对照判定离屏区块后台读取已上屏）。
+func (l *Look) HasDeclaredText(sub string) bool {
+	for _, a := range l.reach.areas {
+		if a.paint != l.reach.paint {
+			continue
+		}
+		for _, t := range a.texts {
+			if strings.Contains(t.text, sub) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // takeScrolled 读走并清掉「本次绘制里有滚动区滚动过」的标记（提示层的传感器用，见 TooltipState.update）。
@@ -287,6 +365,7 @@ func (l *Look) TabKey(e gfx.KeyEvent) gfx.EventResult {
 	from := a.snap[at]
 	from.Y -= to - a.offset
 	a.state.ScrollTo(to)
+	l.redeclare.Update(func(n *uint64) { *n++ })
 	if l.tips != nil {
 		l.tips.noteTabScroll() // 渲染层里这个 Tab 的 focusin 紧接着被 scroll 收起：新焦点不出气泡（B-032）
 	}

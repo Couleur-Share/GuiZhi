@@ -97,9 +97,9 @@ func (w *RowWindow) itemSpan(i int) (start, end float32) {
 // scrollRequested 在 Rows 声明窗口之前执行待办的滚动请求：滚动之后 spec.View.Offset 同步到新位置，让紧接着的窗口计算
 // 用新的位置声明行（不然跳得远时这一帧是空的）。首帧还没有滚动区的几何时请求留到下一帧。
 // 滚动之后指针底下可能换了元素，补悬停刷新是滚动区自己的事（settleReach 每帧比较偏移，台账 B-037），这里不重复通知。
-func (w *RowWindow) scrollRequested(c ui.C, spec *RowsSpec) {
+func (w *RowWindow) scrollRequested(spec *RowsSpec) {
 	if w.applyScroll(&spec.View, spec.N) {
-		c.Canvas().RequestFrame()
+		ui.Canvas().RequestFrame()
 	}
 }
 

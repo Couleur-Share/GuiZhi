@@ -153,22 +153,9 @@ func TestKnownRedPinsTheFailureShape(t *testing.T) {
 	}
 }
 
-// TestKnownRedPointsToOpenLedgerItems 守住「红场景必须有一条没关闭的台账条目」：条目已关闭（挪进了「已关闭条目」表）或不存在，
+// TestKnownRedPointsToOpenLedgerItems 守住「红场景必须有一条没关闭的台账条目」：条目已关闭或不存在，
 // 场景就不该再留在 knownRed 里；每个 knownRed 的场景也必须是已登记的场景。
 func TestKnownRedPointsToOpenLedgerItems(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "docs", "agents", "viva-parity-ledger.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	ledger := strings.ReplaceAll(string(data), "\r\n", "\n")
-	closedFrom := strings.Index(ledger, "### 已关闭条目")
-	if closedFrom < 0 {
-		t.Fatal("台账里没有「### 已关闭条目」")
-	}
-	closedTo := len(ledger)
-	if next := strings.Index(ledger[closedFrom+1:], "\n## "); next >= 0 {
-		closedTo = closedFrom + 1 + next
-	}
 	registered := map[string]bool{}
 	for _, id := range scenes.IDs() {
 		registered[id] = true
@@ -177,10 +164,10 @@ func TestKnownRedPointsToOpenLedgerItems(t *testing.T) {
 		if !registered[id] {
 			t.Errorf("knownRed 里的场景 %s 没有登记", id)
 		}
-		row := strings.Index(ledger, "| "+pin.Ledger+" |")
-		if row < 0 {
+		entry, ok := ledgerRegistry[pin.Ledger]
+		if !ok {
 			t.Errorf("场景 %s 指向的台账条目 %s 不存在", id, pin.Ledger)
-		} else if row >= closedFrom && row < closedTo {
+		} else if !entry.Open {
 			t.Errorf("场景 %s 指向的台账条目 %s 已关闭：请把场景从 knownRed 去掉", id, pin.Ledger)
 		}
 	}
@@ -262,14 +249,12 @@ func TestEveryRegisteredSceneHasSamples(t *testing.T) {
 	}
 }
 
-// TestWaiversPointToLedger 守住「豁免必须有台账条目」：每个 Waiver 的编号要在台账里作为条目标题（### A-006 …）
-// 或表格行（| B-006 | …）真实存在，没登记的偏差不能靠 Waiver 溜过去。
+// TestWaiversPointToLedger 守住「豁免必须有台账条目」：每个 Waiver 的编号必须在类型化台账注册表（ledgerRegistry）中存在，
+// 没登记的偏差不能靠 Waiver 溜过去。
 func TestWaiversPointToLedger(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "docs", "agents", "viva-parity-ledger.md"))
-	if err != nil {
-		t.Fatal(err)
+	if len(ledgerRegistry) == 0 {
+		t.Fatal("ledgerRegistry 为空")
 	}
-	ledger := strings.ReplaceAll(string(data), "\r\n", "\n")
 	waivers := 0
 	for _, id := range scenes.IDs() {
 		scene, err := scenes.Get(id)
@@ -278,7 +263,7 @@ func TestWaiversPointToLedger(t *testing.T) {
 		}
 		for _, w := range scene.Waivers {
 			waivers++
-			if !strings.Contains(ledger, "### "+w.Ledger+" ") && !strings.Contains(ledger, "| "+w.Ledger+" |") {
+			if _, ok := ledgerRegistry[w.Ledger]; !ok {
 				t.Errorf("场景 %s 的 Waiver（%s/%s %s）指向的台账条目 %s 不存在", id, w.Layer, w.Kind, w.Subject, w.Ledger)
 			}
 			if strings.TrimSpace(w.Note) == "" {

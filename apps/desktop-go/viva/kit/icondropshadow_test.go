@@ -99,12 +99,12 @@ func TestDropShadowFromNothingIsNothing(t *testing.T) {
 // 画出来：白色对勾落在灰底上，阴影只让图标下方的像素变暗，远处不受影响，图标实心处仍是白色。
 func TestIconDropShadowPaintsBelowTheIcon(t *testing.T) {
 	render := func(shadow bool) (pix func(x, y int) float64) {
-		h := openPage(t, still(), 60, 60, func(l *Look, c ui.C) {
-			ui.Column(c).PadLeft(20).PadTop(20).Background(gfx.RGBA(128, 128, 128, 1)).Children(func() {
+		h := openPage(t, still(), 60, 60, func(l *Look) {
+			ui.Column().PadLeft(20).PadTop(20).Background(gfx.RGBA(128, 128, 128, 1)).Children(func() {
 				if shadow {
-					l.IconDropShadow(c, icons.Check, 16, tokens.RGBA(255, 255, 255, 1), TailwindDropShadow)
+					l.IconDropShadow(icons.Check, 16, tokens.RGBA(255, 255, 255, 1), TailwindDropShadow)
 				} else {
-					l.Icon(c, icons.Check, 16, tokens.RGBA(255, 255, 255, 1))
+					l.Icon(icons.Check, 16, tokens.RGBA(255, 255, 255, 1))
 				}
 			})
 		})

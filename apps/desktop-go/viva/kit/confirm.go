@@ -16,7 +16,7 @@ type ConfirmSpec struct {
 	Message string
 	// Body 非空时代替 Message 声明说明区：渲染层的 message 可以是任意节点（彻底删除的确认框里是两段话加一个复选框，
 	// 外层 `space-y-3 text-left`）。Body 在一个撑满宽度、子项间距 12px、左对齐的竖排里声明；这个竖排仍是 mb-6 的说明区。
-	Body func(c ui.C)
+	Body func()
 	// Description 是对话框的可访问描述（aria-describedby 指向的说明区的文字）；空则取 Message。给了 Body 时应当给它。
 	Description string
 	// ConfirmText、CancelText 缺省时与渲染层一样是英文的 "Confirm"、"Cancel"；调用方应当总是传已本地化的文字。
@@ -54,7 +54,7 @@ const (
 //   - 遮罩后面的模糊没有（台账 A-007）。
 //
 // 面板外观取 app-wallpaper-panel-strong：令牌背景、令牌边框、令牌阴影，它们带 !important，盖掉了 shadow-2xl 与 border-border。
-func (l *Look) ConfirmDialog(c ui.C, st *ConfirmState, spec ConfirmSpec) ConfirmResult {
+func (l *Look) ConfirmDialog(st *ConfirmState, spec ConfirmSpec) ConfirmResult {
 	if !spec.Open {
 		st.focused = false
 		return ConfirmNone
@@ -70,7 +70,8 @@ func (l *Look) ConfirmDialog(c ui.C, st *ConfirmState, spec ConfirmSpec) Confirm
 	}
 
 	scrim := t.Background.WithAlpha(0.6)
-	if l.dismissLayer(c.Key("scrim"), dismissSpec{Band: bandConfirm, Scrim: &scrim, NoEscape: spec.Loading}) {
+	ui.Key("scrim")
+	if l.dismissLayer(dismissSpec{Band: bandConfirm, Scrim: &scrim, NoEscape: spec.Loading}) {
 		result = ConfirmDismissed
 	}
 
@@ -86,8 +87,9 @@ func (l *Look) ConfirmDialog(c ui.C, st *ConfirmState, spec ConfirmSpec) Confirm
 	// 两枚按钮的 ID 在面板里面取（身份挂在面板的作用域下，Box.Shortcut 才认得「焦点在面板里」）；
 	// 面板的 Draw 在整棵树声明完之后才执行，那时 cancelID 已经有值。
 	var cancelID, confirmID gfx.ID
+	ui.Key("scope")
 	var (
-		scope     = ui.ID(c.Key("scope"))
+		scope     = ui.ID()
 		radius    = l.Rem(0.75) // rounded-xl
 		surface   = Surface{Bg: t.UiPanelStrongBg, Border: t.UiPanelStrongBorder, BorderW: 1, Radius: radius, Shadow: t.UiPanelStrongShadow}
 		motion    = l.Motion(DurationBase, EaseDefault)
@@ -95,11 +97,13 @@ func (l *Look) ConfirmDialog(c ui.C, st *ConfirmState, spec ConfirmSpec) Confirm
 		panelPad  = 1 + l.Space(6) // border + p-6
 		hostInset = l.Space(4)     // 外层 p-4：窗口很窄时面板离窗口边至少这么远
 	)
-	host := ui.Overlay(c.Key("host"), ui.OverlaySpec{Band: bandConfirm, Bounds: c.Bounds()}).
+	ui.Key("host")
+	host := ui.Overlay(ui.OverlaySpec{Band: bandConfirm, Bounds: ui.PageBounds()}).
 		Justify(ui.Center).Items(ui.Center).Pad(hostInset)
 	host.Children(func() {
 		// 面板是带键的容器：Box.Shortcut 靠它界定「焦点在面板里」，不需要给面板自己一个命中区（那会在无障碍树里多出一个空按钮）。
-		panel := ui.Column(c.Key("panel")).FillWidth().MaxWidth(maxWidth).Pad(panelPad).
+		ui.Key("panel")
+		panel := ui.Column().FillWidth().MaxWidth(maxWidth).Pad(panelPad).
 			Draw(func(d *ui.DrawContext) {
 				enterPresence(d.Canvas, scope, 0, motion, 0.95, center(d.Rect))
 				d.Canvas.PushFocusScope(scope)
@@ -122,25 +126,38 @@ func (l *Look) ConfirmDialog(c ui.C, st *ConfirmState, spec ConfirmSpec) Confirm
 		}
 		panel.Children(func() {
 			if spec.Destructive {
-				l.dialogIcon(c.Key("icon"), icons.TriangleAlert, tokens.Tailwind("red-100"), tokens.Tailwind("red-900").WithAlpha(0.3),
+				ui.Key("icon")
+				l.dialogIcon(icons.TriangleAlert, tokens.Tailwind("red-100"), tokens.Tailwind("red-900").WithAlpha(0.3),
 					tokens.Tailwind("red-600"), tokens.Tailwind("red-400"))
 			}
 			if spec.Title != "" {
-				l.Heading(c.Key("title"), 3, spec.Title, TextLG, WeightSemibold, t.Foreground, Centered(), Wrapped()).MarginBottom(l.Space(2))
+				ui.Key("title")
+				l.Heading(3, spec.Title, TextLG, WeightSemibold, t.Foreground, Centered(), Wrapped()).MarginBottom(l.Space(2))
 			}
 			if spec.Body != nil {
 				// 说明区里是一个 space-y-3 text-left 的块：段落靠左，不再居中。
-				ui.Column(c.Key("message")).FillWidth().Gap(l.Space(3)).MarginBottom(l.Space(6)).Children(func() { spec.Body(c.Key("body")) })
+				ui.Key("message")
+				ui.Column().FillWidth().Gap(l.Space(3)).MarginBottom(l.Space(6)).Children(func() {
+					ui.Key("body")
+					spec.Body()
+				})
 			} else {
-				l.Text(c.Key("message"), spec.Message, TextSM, WeightNormal, t.MutedForeground, Centered(), Wrapped()).MarginBottom(l.Space(6))
+				ui.Key("message")
+				l.Text(spec.Message, TextSM, WeightNormal, t.MutedForeground, Centered(), Wrapped()).MarginBottom(l.Space(6))
 			}
-			ui.Row(c.Key("buttons")).FillWidth().Gap(l.Space(3)).Children(func() {
-				cancelID, confirmID = ui.ID(c.Key("cancel")), ui.ID(c.Key("confirm"))
-				if l.dialogButton(c.Key("cancel-button"), cancelID, cancelText, l.cancelButtonStyle(), spec.Loading, false, 0.5, t.UiPanelStrongBg).Clicked() {
+			ui.Key("buttons")
+			ui.Row().FillWidth().Gap(l.Space(3)).Children(func() {
+				ui.Key("cancel")
+				cancelID = ui.ID()
+				ui.Key("confirm")
+				confirmID = ui.ID()
+				ui.Key("cancel-button")
+				if l.dialogButton(cancelID, cancelText, l.cancelButtonStyle(), spec.Loading, false, 0.5, t.UiPanelStrongBg).Clicked() {
 					result = ConfirmDismissed
 				}
 				confirm := l.confirmButtonStyle(spec.Destructive)
-				if l.dialogButton(c.Key("confirm-button"), confirmID, confirmText, confirm, spec.Loading, spec.Loading, 0.6, t.UiPanelStrongBg).Clicked() {
+				ui.Key("confirm-button")
+				if l.dialogButton(confirmID, confirmText, confirm, spec.Loading, spec.Loading, 0.6, t.UiPanelStrongBg).Clicked() {
 					result = ConfirmAccepted
 				}
 			})
@@ -151,18 +168,19 @@ func (l *Look) ConfirmDialog(c ui.C, st *ConfirmState, spec ConfirmSpec) Confirm
 
 // dialogIcon 是对话框顶部的警示圈：w-12 h-12 的圆，里面 w-6 h-6 的图标，居中，下边距 mb-4。
 // 浅色与深色下的底色、图标色不同（dark:bg-*-900/30、dark:text-*-400），都是 Tailwind 色阶，不是主题令牌。
-func (l *Look) dialogIcon(c ui.C, ic gfx.Icon, lightBg, darkBg, lightFg, darkFg tokens.Color) {
+func (l *Look) dialogIcon(ic gfx.Icon, lightBg, darkBg, lightFg, darkFg tokens.Color) {
 	bg, fg := lightBg, lightFg
 	if l.Dark {
 		bg, fg = darkBg, darkFg
 	}
 	disc := l.Rem(3)
-	ui.Row(c).FillWidth().Justify(ui.Center).MarginBottom(l.Space(4)).Children(func() {
-		ui.Row(c.Key("disc")).Size(disc, disc).Shrink(0).Justify(ui.Center).Items(ui.Center).
+	ui.Row().FillWidth().Justify(ui.Center).MarginBottom(l.Space(4)).Children(func() {
+		ui.Key("disc")
+		ui.Row().Size(disc, disc).Shrink(0).Justify(ui.Center).Items(ui.Center).
 			Draw(func(d *ui.DrawContext) {
 				d.Canvas.Rounded(SnapRect(d.Rect, d.Canvas.PixelScale()), disc/2, d.Fade(l.Col(bg)))
 			}).
-			Children(func() { l.Icon(c, ic, l.Rem(1.5), fg) })
+			Children(func() { l.Icon(ic, l.Rem(1.5), fg) })
 	})
 }
 
@@ -200,12 +218,12 @@ func (l *Look) confirmButtonStyle(destructive bool) dialogButtonStyle {
 // dialogButton 是对话框底部的一枚按钮：flex-1 h-10 px-4 rounded-lg text-sm font-medium，transition-colors（Tailwind 默认 150 ms）。
 // disabled 时降低不透明度（渲染层 disabled:opacity-*）；spinner 为真时文字前有一枚转圈（gap-2）。
 // surface 是面板色（对话框面板的底），禁用时文字按整层淡出算（disabledInk，台账 C-008 / B-058）。
-func (l *Look) dialogButton(c ui.C, id gfx.ID, label string, st dialogButtonStyle, disabled, spinner bool, disabledOpacity float32, surface tokens.Color) ui.Box {
+func (l *Look) dialogButton(id gfx.ID, label string, st dialogButtonStyle, disabled, spinner bool, disabledOpacity float32, surface tokens.Color) ui.Box {
 	radius := l.Rem(0.75) // rounded-lg
 	padX := l.Space(4)    // px-4
 	// flex-1 的基准尺寸是 0%，但 border-box 下一个元素的外尺寸不能小于它的内边距加边框：
 	// 取消（有 1px 边框）的基准是 34，确认（无边框）是 32，空闲空间再平分，所以两枚按钮差 2px（162 / 160），不是等宽。
-	row := ui.Row(c).Height(l.Rem(2.5)).Grow(1).Shrink(1).Basis(2*padX+2*st.BorderW).
+	row := ui.Row().Height(l.Rem(2.5)).Grow(1).Shrink(1).Basis(2*padX+2*st.BorderW).
 		Items(ui.Center).Justify(ui.Center).Gap(l.Rem(0.5)).PadX(padX).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, Disabled: disabled, Cursor: gfx.PointerCursorHand}).
 		Draw(func(d *ui.DrawContext) {
@@ -225,9 +243,11 @@ func (l *Look) dialogButton(c ui.C, id gfx.ID, label string, st dialogButtonStyl
 			fg = disabledInk(st.Fg, st.Bg, disabledOpacity, surface)
 		}
 		if spinner {
-			l.Spinner(c.Key("spinner"), l.Rem(1), fg)
+			ui.Key("spinner")
+			l.Spinner(l.Rem(1), fg)
 		}
-		l.Text(c.Key("label"), label, TextSM, WeightMedium, fg)
+		ui.Key("label")
+		l.Text(label, TextSM, WeightMedium, fg)
 	})
 }
 

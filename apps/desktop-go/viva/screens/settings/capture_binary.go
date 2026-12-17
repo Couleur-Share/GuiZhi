@@ -6,8 +6,6 @@ import (
 	"math"
 	"strings"
 
-	"github.com/vivaui/viva/ui"
-
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/settings"
 	"guizhi-mygo-shell/viva/icons"
@@ -99,12 +97,12 @@ func (b *binaryEngine) subscribe() {
 func (b *binaryEngine) customPath() string { return b.PathOf(b.store.Values().App) }
 
 // Row 声明这一行；c 由调用方按引擎键好。
-func (b *binaryEngine) Row(c ui.C) {
+func (b *binaryEngine) Row() {
 	b.w.drain()
 	b.subscribe()
 	path := b.customPath()
 	b.probe.ensure(string(b.Tool) + ":" + path)
-	engineRow(b.look, c, &b.row, b.view(path))
+	engineRow(b.look, &b.row, b.view(path))
 }
 
 // ── 动作 ──

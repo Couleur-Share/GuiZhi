@@ -55,7 +55,7 @@ func clampWidth(v, lo, hi float32) float32 { return min(max(v, lo), hi) }
 //
 // 键盘用 Box.Shortcut 注册，而具名的容器按「焦点落在容器里面」匹配，焦点就在容器自己身上时匹配不到（同取色器的色块，见 pickerPad）；
 // 所以把手本体放进一层同大小的外壳，快捷键挂在外壳上，把手自己才是拿焦点的那一个。
-func (l *Look) ColumnResizer(c ui.C, st *ColumnResizerState, spec ColumnResizerSpec) ui.Box {
+func (l *Look) ColumnResizer(st *ColumnResizerState, spec ColumnResizerSpec) ui.Box {
 	if st.Width == 0 {
 		st.Width = clampWidth(spec.Default, spec.Min, spec.Max)
 	}
@@ -65,7 +65,7 @@ func (l *Look) ColumnResizer(c ui.C, st *ColumnResizerState, spec ColumnResizerS
 			spec.OnCommit(width)
 		}
 	}
-	shell := ui.Column(c).Width(l.Rem(0.5)).FillHeight().Shrink(0)
+	shell := ui.Column().Width(l.Rem(0.5)).FillHeight().Shrink(0)
 	// 键盘：与渲染层相同的步长；快捷键只在把手有焦点时生效。
 	for _, step := range []struct {
 		mods gfx.Modifiers
@@ -85,13 +85,16 @@ func (l *Look) ColumnResizer(c ui.C, st *ColumnResizerState, spec ColumnResizerS
 			commit(clampWidth(step.to(), spec.Min, spec.Max))
 		}
 	}
-	return shell.Children(func() { l.columnResizerBar(c.Key("bar"), st, spec, commit) })
+	return shell.Children(func() {
+		ui.Key("bar")
+		l.columnResizerBar(st, spec, commit)
+	})
 }
 
 // columnResizerBar 是把手本体：占满外壳，带命中区、指针拖动与竖线的绘制。
-func (l *Look) columnResizerBar(c ui.C, st *ColumnResizerState, spec ColumnResizerSpec, commit func(float32)) {
-	id := ui.ID(c)
-	box := ui.Column(c).FillWidth().FillHeight().HitWith(id, spec.Name, gfx.HitOptions{
+func (l *Look) columnResizerBar(st *ColumnResizerState, spec ColumnResizerSpec, commit func(float32)) {
+	id := ui.ID()
+	box := ui.Column().FillWidth().FillHeight().HitWith(id, spec.Name, gfx.HitOptions{
 		Role:   gfx.RoleSeparator,
 		Cursor: gfx.PointerCursorResizeHorizontal,
 		// 渲染层是 role=separator 加 aria-valuenow / valuemin / valuemax：当前宽度与上下限。

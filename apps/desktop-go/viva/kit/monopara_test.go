@@ -14,10 +14,11 @@ func TestMonoParagraphDrawsOneLabelPerLine(t *testing.T) {
 	lines := []string{"本地优先的软件", "plain ascii text", "", "混排 mixed 行"}
 	const size, lineH = 12, 16
 	var canvas *gfx.Canvas
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		canvas = c.Canvas()
-		ui.Column(c).Pad(10).Children(func() {
-			l.MonoParagraph(c.Key("pre"), lines, size, lineH, l.T.Foreground)
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		canvas = ui.Canvas()
+		ui.Column().Pad(10).Children(func() {
+			ui.Key("pre")
+			l.MonoParagraph(lines, size, lineH, l.T.Foreground)
 		})
 	})
 	texts := h.session.Snapshot().Texts
@@ -69,9 +70,10 @@ func TestMonoParagraphAcrossFontTiers(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			lines := []string{"本地优先的软件", "ascii"}
-			h := openPage(t, still(), 400, 120, func(l *Look, c ui.C) {
-				ui.Column(c).Pad(10).Children(func() {
-					l.MonoParagraph(c.Key("pre"), lines, tc.size, tc.lh, l.T.Foreground)
+			h := openPage(t, still(), 400, 120, func(l *Look) {
+				ui.Column().Pad(10).Children(func() {
+					ui.Key("pre")
+					l.MonoParagraph(lines, tc.size, tc.lh, l.T.Foreground)
 				})
 			})
 			texts := h.session.Snapshot().Texts

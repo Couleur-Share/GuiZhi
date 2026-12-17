@@ -22,45 +22,47 @@ const mdBreakpoint = 768
 
 // backgroundImage 是「背景图」分区（桌面端才有）：标题与说明、选图与开关按钮、启用状态提示，
 // 下面一块轻底卡片：16:9 的预览舞台加可见度、虚化两个滑块。
-func (a *Appearance) backgroundImage(c ui.C) {
+func (a *Appearance) backgroundImage() {
 	l := a.Look
 	cur := a.Store.Values().UI
 	hasImage := cur.BackgroundImageFileName != ""
 	enabled := hasImage && cur.BackgroundImageEnabled
-	l.SettingSectionBody(c, locales.SettingsBackgroundImage(), func() {
-		ui.Column(c).FillWidth().Pad(l.Space(4)).Gap(l.Space(4)).Children(func() {
-			a.backgroundHeader(c, hasImage, enabled)
+	l.SettingSectionBody(locales.SettingsBackgroundImage(), func() {
+		ui.Column().FillWidth().Pad(l.Space(4)).Gap(l.Space(4)).Children(func() {
+			a.backgroundHeader(hasImage, enabled)
 			if hasImage {
 				hint := locales.SettingsBackgroundImageDisabledHint()
 				if enabled {
 					hint = locales.SettingsBackgroundImageEnabledHint()
 				}
-				l.Text(c, hint, kit.TextXS, kit.WeightNormal, l.T.MutedForeground, kit.Wrapped())
+				l.Text(hint, kit.TextXS, kit.WeightNormal, l.T.MutedForeground, kit.Wrapped())
 			}
-			a.backgroundTuning(c, cur)
+			a.backgroundTuning(cur)
 		})
 	})
 }
 
 // backgroundHeader 是顶部一行：左边标题与说明，右边「选择/更换图片」与「开启/关闭」两个按钮。
-func (a *Appearance) backgroundHeader(c ui.C, hasImage, enabled bool) {
+func (a *Appearance) backgroundHeader(hasImage, enabled bool) {
 	l := a.Look
 	t := l.T
-	ui.Row(c.Key("header")).FillWidth().Items(ui.Start).Justify(ui.Between).Gap(l.Space(3)).Children(func() {
-		ui.Column(c).Shrink(1).MinWidth(0).Children(func() {
-			ui.Row(c).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-				l.Icon(c, icons.Image, l.Rem(1), t.MutedForeground)
-				l.Text(c, locales.SettingsBackgroundImageTitle(), kit.TextSM, kit.WeightMedium, t.Foreground)
+	ui.Key("header")
+	ui.Row().FillWidth().Items(ui.Start).Justify(ui.Between).Gap(l.Space(3)).Children(func() {
+		ui.Column().Shrink(1).MinWidth(0).Children(func() {
+			ui.Row().Items(ui.Center).Gap(l.Space(2)).Children(func() {
+				l.Icon(icons.Image, l.Rem(1), t.MutedForeground)
+				l.Text(locales.SettingsBackgroundImageTitle(), kit.TextSM, kit.WeightMedium, t.Foreground)
 			})
-			l.TextPx(c, locales.SettingsBackgroundImageDesc(), l.Rem(0.75), l.Rem(1.5), kit.WeightNormal, t.MutedForeground, kit.Wrapped()).
+			l.TextPx(locales.SettingsBackgroundImageDesc(), l.Rem(0.75), l.Rem(1.5), kit.WeightNormal, t.MutedForeground, kit.Wrapped()).
 				MarginTop(l.Space(1))
 		})
-		ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+		ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
 			pick := locales.SettingsSelectBackgroundImage()
 			if hasImage {
 				pick = locales.SettingsChangeBackgroundImage()
 			}
-			primary := l.Button(c.Key("pick"), kit.ButtonSpec{Label: pick, Disabled: a.picking}, kit.ButtonStyle{
+			ui.Key("pick")
+			primary := l.Button(kit.ButtonSpec{Label: pick, Disabled: a.picking}, kit.ButtonStyle{
 				Height: l.Rem(2.25), PadX: l.Space(4), Radius: l.Rem(0.75), Text: kit.TextSM, Weight: kit.WeightMedium, // rounded-lg
 				Fg: t.PrimaryForeground, Bg: t.Primary, BgHover: t.Primary.WithAlpha(0.9),
 				Transition: kit.DurationDefault, DisabledOpacity: 0.5, Surface: t.SettingsCardBg,
@@ -73,7 +75,8 @@ func (a *Appearance) backgroundHeader(c ui.C, hasImage, enabled bool) {
 				toggle = locales.SettingsDisableBackgroundImage()
 			}
 			// app-wallpaper-surface 的底色、边框色与阴影带 !important，盖过 border-border 与 hover:bg-accent/60：悬停不变色。
-			secondary := l.Button(c.Key("toggle"), kit.ButtonSpec{Label: toggle, Disabled: !hasImage}, kit.ButtonStyle{
+			ui.Key("toggle")
+			secondary := l.Button(kit.ButtonSpec{Label: toggle, Disabled: !hasImage}, kit.ButtonStyle{
 				Height: l.Rem(2.25), PadX: l.Space(3), Radius: l.Rem(0.75), Gap: l.Space(2), Text: kit.TextSM, Weight: kit.WeightNormal, // rounded-lg
 				Fg: t.Foreground, Bg: t.UiSurfaceBg, Border: t.UiSurfaceBorder, BorderW: 1, Shadow: t.UiSurfaceShadow,
 				Transition: kit.DurationDefault, DisabledOpacity: 0.4,
@@ -86,30 +89,33 @@ func (a *Appearance) backgroundHeader(c ui.C, hasImage, enabled bool) {
 }
 
 // backgroundTuning 是轻底卡片：预览舞台与两个滑块（md 以上并排，否则上下叠放）。
-func (a *Appearance) backgroundTuning(c ui.C, cur settings.UI) {
+func (a *Appearance) backgroundTuning(cur settings.UI) {
 	l := a.Look
 	t := l.T
 	card := kit.Surface{Bg: t.SettingsSubtleBg, Border: t.SettingsSubtleBorder, BorderW: 1, Radius: l.Rem(1)}
-	ui.Column(c.Key("tuning")).FillWidth().Pad(l.Space(3) + 1).Gap(l.Space(3)).
+	ui.Key("tuning")
+	ui.Column().FillWidth().Pad(l.Space(3) + 1).Gap(l.Space(3)).
 		Draw(func(d *ui.DrawContext) { l.PaintSurface(d, card) }).
 		Children(func() {
-			a.previewStage(c, cur)
+			a.previewStage(cur)
 			sliders := func() {
-				a.opacitySlider(c, cur)
-				a.blurSlider(c, cur)
+				a.opacitySlider(cur)
+				a.blurSlider(cur)
 			}
-			a.sideBySide = l.ViewportWidth(c) >= mdBreakpoint
+			a.sideBySide = l.ViewportWidth() >= mdBreakpoint
 			if a.sideBySide {
-				ui.Row(c.Key("sliders")).FillWidth().Gap(l.Space(4)).Children(sliders)
+				ui.Key("sliders")
+				ui.Row().FillWidth().Gap(l.Space(4)).Children(sliders)
 			} else {
-				ui.Column(c.Key("sliders")).FillWidth().Gap(l.Space(4)).Children(sliders)
+				ui.Key("sliders")
+				ui.Column().FillWidth().Gap(l.Space(4)).Children(sliders)
 			}
 		})
 }
 
 // previewStage 是 16:9 的预览舞台（app-settings-input，rounded-xl）。没有背景图时是居中的空态：
 // 32px 图标（opacity-50）加 text-sm 说明，gap-2。
-func (a *Appearance) previewStage(c ui.C, cur settings.UI) {
+func (a *Appearance) previewStage(cur settings.UI) {
 	l := a.Look
 	t := l.T
 	surface := kit.Surface{Bg: t.SettingsInputBg, Border: t.SettingsInputBorder, BorderW: 1, Radius: l.Rem(0.75)}
@@ -117,14 +123,15 @@ func (a *Appearance) previewStage(c ui.C, cur settings.UI) {
 	if !hasImage {
 		a.Close() // 没有图：不占位图内存
 	}
-	stage := l.AspectBox(c.Key("stage"), 16.0/9, func() {
+	ui.Key("stage")
+	stage := l.AspectBox(16.0/9, func() {
 		if hasImage {
-			a.previewStageContent(c, cur) // 壁纸加缩微外壳，见 appearance_preview.go
+			a.previewStageContent(cur) // 壁纸加缩微外壳，见 appearance_preview.go
 			return
 		}
-		ui.Column(c).Items(ui.Center).Justify(ui.Center).Gap(l.Space(2)).Children(func() {
-			l.Icon(c, icons.Image, l.Rem(2), kit.Fade(t.MutedForeground, 0.5))
-			l.Text(c, locales.SettingsBackgroundImageEmpty(), kit.TextSM, kit.WeightNormal, t.MutedForeground)
+		ui.Column().Items(ui.Center).Justify(ui.Center).Gap(l.Space(2)).Children(func() {
+			l.Icon(icons.Image, l.Rem(2), kit.Fade(t.MutedForeground, 0.5))
+			l.Text(locales.SettingsBackgroundImageEmpty(), kit.TextSM, kit.WeightNormal, t.MutedForeground)
 		})
 	})
 	base := surface
@@ -143,21 +150,22 @@ func (a *Appearance) previewStage(c ui.C, cur settings.UI) {
 
 // sliderBlock 是一个滑块块（space-y-2）：上面是「图标 + 标签」与右侧数值，下面是滑块。
 // 并排时（grid md:grid-cols-2）两块等宽，叠放时各占满一行。
-func (a *Appearance) sliderBlock(c ui.C, key string, icon gfx.Icon, label string, value func(), slider func()) {
+func (a *Appearance) sliderBlock(key string, icon gfx.Icon, label string, value func(), slider func()) {
 	l := a.Look
 	t := l.T
 	// <input type="range"> 是 inline-block：在块容器里按基线排，滑块下面多出支撑文字的下降量（见 kit/inlinegap.go）。
-	block := ui.Column(c.Key(key)).Gap(l.Space(2)).PadSides(0, 0, l.StrutDescent(), 0)
+	ui.Key(key)
+	block := ui.Column().Gap(l.Space(2)).PadSides(0, 0, l.StrutDescent(), 0)
 	if a.sideBySide {
 		block = block.Grow(1).Basis(0).MinWidth(0)
 	} else {
 		block = block.FillWidth()
 	}
 	block.Children(func() {
-		ui.Row(c).FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(3)).Children(func() {
-			ui.Row(c).Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
-				l.Icon(c, icon, l.Rem(0.875), t.MutedForeground)
-				l.Text(c, label, kit.TextXS, kit.WeightNormal, t.MutedForeground)
+		ui.Row().FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(3)).Children(func() {
+			ui.Row().Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
+				l.Icon(icon, l.Rem(0.875), t.MutedForeground)
+				l.Text(label, kit.TextXS, kit.WeightNormal, t.MutedForeground)
 			})
 			value()
 		})
@@ -175,17 +183,17 @@ func syncSlider(state *kit.RangeState, seen *float64, value float64) {
 }
 
 // opacitySlider 是「背景可见度」：0–100%，步长 1；写入时除以 100 并钳到 0–1。
-func (a *Appearance) opacitySlider(c ui.C, cur settings.UI) {
+func (a *Appearance) opacitySlider(cur settings.UI) {
 	l := a.Look
 	t := l.T
 	percent := math.Round(cur.BackgroundImageOpacity * 100)
-	a.sliderBlock(c, "opacity", icons.Image, locales.SettingsBackgroundImageOpacity(),
+	a.sliderBlock("opacity", icons.Image, locales.SettingsBackgroundImageOpacity(),
 		func() {
-			l.TextRuns(c, kit.TextXS, kit.WeightNormal, t.MutedForeground, strconv.FormatFloat(percent, 'f', -1, 64), "%")
+			l.TextRuns(kit.TextXS, kit.WeightNormal, t.MutedForeground, strconv.FormatFloat(percent, 'f', -1, 64), "%")
 		},
 		func() {
 			syncSlider(&a.opacity, &a.opacitySeen, percent)
-			if l.RangeInput(c, &a.opacity, kit.RangeSpec{Name: locales.SettingsBackgroundImageOpacity(), Min: 0, Max: 100, Step: 1}) {
+			if l.RangeInput(&a.opacity, kit.RangeSpec{Name: locales.SettingsBackgroundImageOpacity(), Min: 0, Max: 100, Step: 1}) {
 				next := settings.ClampOpacity(float64(a.opacity.Value) / 100)
 				if next == cur.BackgroundImageOpacity || !a.save(func(v *settings.Values) { v.UI.BackgroundImageOpacity = next }) {
 					a.opacity.Value = float32(percent) // 没有写入（值没变，或写入失败）：滑块退回设置里的值
@@ -195,16 +203,16 @@ func (a *Appearance) opacitySlider(c ui.C, cur settings.UI) {
 }
 
 // blurSlider 是「虚化强度」：0–50px，步长 0.5。
-func (a *Appearance) blurSlider(c ui.C, cur settings.UI) {
+func (a *Appearance) blurSlider(cur settings.UI) {
 	l := a.Look
 	t := l.T
-	a.sliderBlock(c, "blur", icons.SlidersHorizontal, locales.SettingsBackgroundImageBlur(),
+	a.sliderBlock("blur", icons.SlidersHorizontal, locales.SettingsBackgroundImageBlur(),
 		func() {
-			l.TextRuns(c, kit.TextXS, kit.WeightNormal, t.MutedForeground, strconv.FormatFloat(cur.BackgroundImageBlur, 'f', -1, 64), "px")
+			l.TextRuns(kit.TextXS, kit.WeightNormal, t.MutedForeground, strconv.FormatFloat(cur.BackgroundImageBlur, 'f', -1, 64), "px")
 		},
 		func() {
 			syncSlider(&a.blur, &a.blurSeen, cur.BackgroundImageBlur)
-			if l.RangeInput(c, &a.blur, kit.RangeSpec{Name: locales.SettingsBackgroundImageBlur(), Min: 0, Max: 50, Step: 0.5}) {
+			if l.RangeInput(&a.blur, kit.RangeSpec{Name: locales.SettingsBackgroundImageBlur(), Min: 0, Max: 50, Step: 0.5}) {
 				next := settings.ClampBlur(float64(a.blur.Value))
 				if next == cur.BackgroundImageBlur || !a.save(func(v *settings.Values) { v.UI.BackgroundImageBlur = next }) {
 					a.blur.Value = float32(cur.BackgroundImageBlur)

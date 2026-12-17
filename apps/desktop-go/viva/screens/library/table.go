@@ -127,34 +127,37 @@ func (s *Screen) setColumnWidth(id columnID, width float32, commit bool) {
 // tableWorkspace 是列表视图的工作区：app-wallpaper-section flex h-full min-h-0 flex-1 flex-col overflow-hidden，
 // 里面是工具条、批量结果条、可滚动的表格区与分页条；多选时工具条换成批量条（图标带文字）。
 // 条目菜单、标签选择浮层与确认框是浮层，声明在最后。
-func (s *Screen) tableWorkspace(c ui.C, v View) {
+func (s *Screen) tableWorkspace(v View) {
 	l := s.Look
 	t := l.T
 	s.loadColumns()
-	ui.Column(c.Key("table-workspace")).FillWidth().Grow(1).MinHeight(0).Clip().
+	ui.Key("table-workspace")
+	ui.Column().FillWidth().Grow(1).MinHeight(0).Clip().
 		Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: t.UiSectionBg}) }).
 		Children(func() {
-			s.selectionBar(c, v, true)
-			s.batchStrip(c, v)
-			s.tableArea(c, v)
-			s.pager(c, v.List, true)
-			s.entryMenuView(c, v)
-			s.tagPickerView(c, v)
-			s.itemConfirmView(c, v)
-			s.detailModalView(c, v)
+			s.selectionBar(v, true)
+			s.batchStrip(v)
+			s.tableArea(v)
+			s.pager(v.List, true)
+			s.entryMenuView(v)
+			s.tagPickerView(v)
+			s.itemConfirmView(v)
+			s.detailModalView(v)
 		})
 }
 
 // tableArea 是表格区（data-testid="item-table"）：min-h-0 flex-1 overflow-auto px-4 py-3，
 // 里面是右对齐的按钮行，再按「读取中、读取失败、空、表格」四选一。
-func (s *Screen) tableArea(c ui.C, v View) {
+func (s *Screen) tableArea(v View) {
 	l := s.Look
 	list := v.List
 	empty := len(list.Entries) == 0
 	cols := visibleColumns(s.table.cols)
-	l.ScrollArea2D(c.Key("table-scroll"), func(view kit.Scroll2D) {
+	ui.Key("table-scroll")
+	l.ScrollArea2D(func(view kit.Scroll2D) {
 		s.revealSelected(view, list)
-		content := ui.Column(c.Key("table-content")).FillWidth().Shrink(0).
+		ui.Key("table-content")
+		content := ui.Column().FillWidth().Shrink(0).
 			PadSides(l.Space(tableAreaPadY), l.Space(tableAreaPadX), l.Space(tableAreaPadY), l.Space(tableAreaPadX)).
 			Draw(func(d *ui.DrawContext) { s.noteOrigin(d) })
 		table := !(list.Loading && empty) && !(list.LoadError != "" && empty) && !empty
@@ -162,18 +165,27 @@ func (s *Screen) tableArea(c ui.C, v View) {
 			// 表格的最小宽度是各列宽度之和（含面板边框），再加两侧内边距：窄了就横向滚动。
 			content = content.MinWidth(columnsMinWidth(cols) + 2*l.Space(tableAreaPadX))
 		}
+		var topBox ui.Box
+		content = content.DrawOver(func(d *ui.DrawContext) {
+			if h := topBox.Rect().Height; h > 0 && abs32(h-s.table.topRowH) > 0.01 {
+				s.table.topRowH = h
+				s.Look.RequestLayout(d)
+			}
+		})
 		content.Children(func() {
-			s.tableTopRow(c, view)
+			topBox = s.tableTopRow(view)
 			switch {
 			case list.Loading && empty:
 				// flex h-40 items-center justify-center：一枚 sm 的 muted 转圈。
-				ui.Row(c.Key("loading")).FillWidth().Height(l.Rem(10)).Items(ui.Center).Justify(ui.Center).Children(func() {
-					l.Spinner(c, l.Rem(1), l.T.MutedForeground)
+				ui.Key("loading")
+				ui.Row().FillWidth().Height(l.Rem(10)).Items(ui.Center).Justify(ui.Center).Children(func() {
+					l.Spinner(l.Rem(1), l.T.MutedForeground)
 				})
 			case list.LoadError != "" && empty:
 				// app-wallpaper-surface rounded-xl border border-border：里面是读取失败的提示与重试。
-				s.tableCard(c.Key("error"), 0, func() {
-					if l.LoadErrorState(c, list.LoadError) {
+				ui.Key("error")
+				s.tableCard(0, func() {
+					if l.LoadErrorState(list.LoadError) {
 						s.Store.Spawn(func() { s.Store.FetchList(s.Ctx) })
 					}
 				})
@@ -183,24 +195,26 @@ func (s *Screen) tableArea(c ui.C, v View) {
 					message = locales.LibraryTrashEmpty()
 				}
 				// flex h-40 items-center justify-center rounded-xl border border-border px-6 text-center text-sm text-muted-foreground
-				s.tableCard(c.Key("empty"), l.Rem(10), func() {
-					ui.Row(c.Key("empty-text")).FillWidth().FillHeight().Items(ui.Center).Justify(ui.Center).
+				ui.Key("empty")
+				s.tableCard(l.Rem(10), func() {
+					ui.Key("empty-text")
+					ui.Row().FillWidth().FillHeight().Items(ui.Center).Justify(ui.Center).
 						PadSides(0, l.Space(6), 0, l.Space(6)).Children(func() {
-						l.Text(c, message, kit.TextSM, kit.WeightNormal, l.T.MutedForeground, kit.Centered(), kit.Wrapped())
+						l.Text(message, kit.TextSM, kit.WeightNormal, l.T.MutedForeground, kit.Centered(), kit.Wrapped())
 					})
 				})
 			default:
-				s.tablePanel(c, v, cols, view)
+				s.tablePanel(v, cols, view)
 			}
 		})
 	})
 }
 
 // tableCard 是空态与失败态的外框：rounded-xl border border-border，底色是面板底色；height 为 0 表示随内容。
-func (s *Screen) tableCard(c ui.C, height float32, body func()) {
+func (s *Screen) tableCard(height float32, body func()) {
 	l := s.Look
 	t := l.T
-	box := ui.Column(c).FillWidth().Shrink(0).Pad(1)
+	box := ui.Column().FillWidth().Shrink(0).Pad(1)
 	if height > 0 {
 		box = box.Height(height)
 	}
@@ -211,23 +225,26 @@ func (s *Screen) tableCard(c ui.C, height float32, body func()) {
 
 // tableTopRow 是表格上方的一行：mb-2 flex items-center justify-end gap-2。
 // 它是块级元素，宽度是容器的内容宽度（视口宽减两侧内边距），不随表格的横向溢出变宽：横向滚动时它留在原处。
-func (s *Screen) tableTopRow(c ui.C, view kit.Scroll2D) {
+func (s *Screen) tableTopRow(view kit.Scroll2D) ui.Box {
 	l := s.Look
-	row := ui.Row(c.Key("top")).Shrink(0).Items(ui.Center).Justify(ui.End).Gap(l.Space(2)).MarginBottom(l.Space(2))
+	ui.Key("top")
+	row := ui.Row().Shrink(0).Items(ui.Center).Justify(ui.End).Gap(l.Space(2)).MarginBottom(l.Space(2))
 	if view.ViewportW > 0 {
 		row = row.Width(max(view.ViewportW-2*l.Space(tableAreaPadX), 0))
 	} else {
 		row = row.FillWidth()
 	}
-	row.Draw(func(d *ui.DrawContext) { s.table.topRowH = d.Rect.Height }).Children(func() {
+	return row.Children(func() {
 		style := l.UIGhostButton(kit.UIButtonSM)
-		if l.Button(c.Key("page"), kit.ButtonSpec{Label: locales.LibrarySelectPage()}, style).Clicked() {
+		ui.Key("page")
+		if l.Button(kit.ButtonSpec{Label: locales.LibrarySelectPage()}, style).Clicked() {
 			s.Store.TogglePageSelection()
 		}
-		if l.Button(c.Key("all"), kit.ButtonSpec{Label: locales.LibrarySelectAllMatching()}, style).Clicked() {
+		ui.Key("all")
+		if l.Button(kit.ButtonSpec{Label: locales.LibrarySelectAllMatching()}, style).Clicked() {
 			s.selectAllMatching()
 		}
-		s.columnConfigButton(c)
+		s.columnConfigButton()
 	})
 }
 

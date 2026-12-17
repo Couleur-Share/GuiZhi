@@ -48,43 +48,50 @@ func (s *Screen) filterRows(counts Counts) []filterRowSpec {
 // 这几行原本只是计数展示，长得像导航却点不动；现在它们就是列表的筛选器。
 //
 // 外层是 flex h-full min-h-0 flex-col overflow-y-auto px-2 pb-3：内容溢出时在这里滚动。
-func (s *Screen) Panel(c ui.C) {
+func (s *Screen) Panel() {
 	l := s.Look
 	t := l.T
 	v := s.Store.View()
-	l.ScrollArea(c.Key("panel-scroll"), [4]float32{0, l.Space(2), l.Space(3), l.Space(2)}, func() {
+	ui.Key("panel-scroll")
+	l.ScrollArea([4]float32{0, l.Space(2), l.Space(3), l.Space(2)}, func() {
 		// 两枚入口按钮：space-y-1.5 pt-3
-		ui.Column(c.Key("entry")).FillWidth().Gap(l.Space(1.5)).PadTop(l.Space(3)).Children(func() {
-			s.entryButtons(c)
+		ui.Key("entry")
+		ui.Column().FillWidth().Gap(l.Space(1.5)).PadTop(l.Space(3)).Children(func() {
+			s.entryButtons()
 		})
 
 		// 「任务概览」分组标题：flex items-center gap-2 px-3 pb-1 pt-4，右边一条 h-px 的分隔线；文字 uppercase（英文界面画成全大写，中文不变）。
-		ui.Row(c.Key("overview")).FillWidth().Items(ui.Center).Gap(l.Space(2)).
+		ui.Key("overview")
+		ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).
 			PadSides(l.Space(4), l.Space(3), l.Space(1), l.Space(3)).Children(func() {
-			l.TextTracked(c.Key("overview-label"), strings.ToUpper(locales.ImportsPanelOverview()), kit.TextXS, kit.WeightMedium,
+			ui.Key("overview-label")
+			l.TextTracked(strings.ToUpper(locales.ImportsPanelOverview()), kit.TextXS, kit.WeightMedium,
 				t.SidebarForeground.WithAlpha(0.8), 0.025)
-			ui.Row(c.Key("overview-rule")).Grow(1).Height(1).Draw(func(d *ui.DrawContext) {
+			ui.Key("overview-rule")
+			ui.Row().Grow(1).Height(1).Draw(func(d *ui.DrawContext) {
 				l.PaintSurface(d, kit.Surface{Bg: t.SidebarBorder.WithAlpha(0.6)})
 			})
 		})
 
 		// 筛选行：space-y-0.5
-		ui.Column(c.Key("filters")).FillWidth().Gap(l.Space(0.5)).Children(func() {
+		ui.Key("filters")
+		ui.Column().FillWidth().Gap(l.Space(0.5)).Children(func() {
 			for _, row := range s.filterRows(v.Counts) {
-				s.filterRow(c, row, v.Counts.Of(row.filter), v.Filter == row.filter)
+				s.filterRow(row, v.Counts.Of(row.filter), v.Filter == row.filter)
 			}
 		})
 	}).Grow(1).FillWidth().MinHeight(0)
 }
 
 // entryButtons 是侧栏顶部的两枚入口：实心的「快速采集」与虚线框的「采集文件」。
-func (s *Screen) entryButtons(c ui.C) {
+func (s *Screen) entryButtons() {
 	l := s.Look
 	t := l.T
 	lg := l.Rem(0.75)
 	// flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground
 	// transition-colors hover:bg-primary/90
-	capture := l.Button(c.Key("capture"), kit.ButtonSpec{Label: locales.ImportsPanelCapture(), Icon: icons.Plus, Full: true}, kit.ButtonStyle{
+	ui.Key("capture")
+	capture := l.Button(kit.ButtonSpec{Label: locales.ImportsPanelCapture(), Icon: icons.Plus, Full: true}, kit.ButtonStyle{
 		PadX: l.Space(3), PadY: l.Space(2), Radius: lg, Gap: l.Space(2), Text: kit.TextSM, Weight: kit.WeightMedium,
 		Fg: t.PrimaryForeground, Bg: t.Primary, BgHover: t.Primary.WithAlpha(0.9), Transition: kit.DurationDefault,
 	})
@@ -93,7 +100,8 @@ func (s *Screen) entryButtons(c ui.C) {
 	}
 	// flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-sidebar-border px-3 py-2 text-sm
 	// text-sidebar-foreground/70 transition-colors hover:border-primary/50 hover:text-sidebar-foreground
-	files := l.Button(c.Key("files"), kit.ButtonSpec{Label: locales.HeaderNewImportFiles(), Icon: icons.FolderOpen, Full: true}, kit.ButtonStyle{
+	ui.Key("files")
+	files := l.Button(kit.ButtonSpec{Label: locales.HeaderNewImportFiles(), Icon: icons.FolderOpen, Full: true}, kit.ButtonStyle{
 		PadX: l.Space(3), PadY: l.Space(2), Radius: lg, Gap: l.Space(2), Text: kit.TextSM, Weight: kit.WeightNormal,
 		Fg: t.SidebarForeground.WithAlpha(0.7), FgHover: t.SidebarForeground,
 		Border: t.SidebarBorder, BorderHover: t.Primary.WithAlpha(0.5), BorderW: 1, Dashed: true,
@@ -108,19 +116,19 @@ func (s *Screen) entryButtons(c ui.C) {
 //
 // flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors duration-smooth；
 // 选中 bg-primary/15 text-foreground，否则 text-sidebar-foreground/80，悬停 bg-sidebar-accent/50 text-sidebar-foreground。
-func (s *Screen) filterRow(c ui.C, row filterRowSpec, count int, active bool) {
+func (s *Screen) filterRow(row filterRowSpec, count int, active bool) {
 	l := s.Look
 	t := l.T
-	c = c.Key("filter-" + string(row.filter))
-	id := ui.ID(c)
-	box := ui.Row(c).FillWidth().Items(ui.Center).Gap(l.Space(2)).
+	ui.Key("filter-" + string(row.filter))
+	id := ui.ID()
+	box := ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).
 		PadSides(l.Space(1.5), l.Space(3), l.Space(1.5), l.Space(3)).
 		HitWith(id, row.label+" "+strconv.Itoa(count), gfx.HitOptions{Role: gfx.RoleButton, Selected: active, Cursor: gfx.PointerCursorHand})
 	l.TabStop(box) // 侧栏滚动区里的 Tab 停靠点：滚出视野时由 kit 滚进来（台账 B-030）
 
 	// 选中与悬停各用一个进度量：悬停中点选时底色从 accent/50 补间到 primary/15，与 CSS 的过渡一致。
-	ph := l.HoverProgress(c, id, 0, box.State().Hovered, kit.DurationSmooth)
-	pa := l.HoverProgress(c, id, 1, active, kit.DurationSmooth)
+	ph := l.HoverProgress(id, 0, box.State().Hovered, kit.DurationSmooth)
+	pa := l.HoverProgress(id, 1, active, kit.DurationSmooth)
 	bg := kit.MixToken(kit.MixToken(tokens.Transparent, t.SidebarAccent.WithAlpha(0.5), ph), t.Primary.WithAlpha(0.15), pa)
 	fg := kit.MixToken(kit.MixToken(t.SidebarForeground.WithAlpha(0.8), t.SidebarForeground, ph), t.Foreground, pa)
 
@@ -136,17 +144,20 @@ func (s *Screen) filterRow(c ui.C, row filterRowSpec, count int, active bool) {
 			tint = row.tint
 		}
 		if row.spin {
-			l.Spinner(c.Key("icon"), l.Rem(1), tint)
+			ui.Key("icon")
+			l.Spinner(l.Rem(1), tint)
 		} else {
-			l.Icon(c.Key("icon"), row.icon, l.Rem(1), tint)
+			ui.Key("icon")
+			l.Icon(row.icon, l.Rem(1), tint)
 		}
 		weight := kit.WeightNormal
 		if active {
 			weight = kit.WeightMedium
 		}
 		// 名称：min-w-0 flex-1 truncate text-left
-		l.Text(c.Key("label"), row.label, kit.TextSM, weight, fg, kit.Ellipsis()).Grow(1).Shrink(1).MinWidth(0)
-		s.countChip(c, count, active)
+		ui.Key("label")
+		l.Text(row.label, kit.TextSM, weight, fg, kit.Ellipsis()).Grow(1).Shrink(1).MinWidth(0)
+		s.countChip(count, active)
 	})
 	if box.Clicked() {
 		s.Store.SetFilter(s.Ctx, row.filter)
@@ -154,17 +165,18 @@ func (s *Screen) filterRow(c ui.C, row filterRowSpec, count int, active bool) {
 }
 
 // countChip 是计数徽标：rounded-full border px-1.5 py-0.5 text-xs tabular-nums。
-func (s *Screen) countChip(c ui.C, count int, active bool) {
+func (s *Screen) countChip(count int, active bool) {
 	l := s.Look
 	t := l.T
 	bg, border, fg := t.SidebarAccent.WithAlpha(0.8), t.SidebarBorder, t.SidebarForeground.WithAlpha(0.8)
 	if active {
 		bg, border, fg = t.Primary.WithAlpha(0.1), t.Primary.WithAlpha(0.2), t.Foreground
 	}
-	ui.Row(c.Key("count")).Shrink(0).Items(ui.Center).PadSides(l.Space(0.5)+1, l.Space(1.5)+1, l.Space(0.5)+1, l.Space(1.5)+1).
+	ui.Key("count")
+	ui.Row().Shrink(0).Items(ui.Center).PadSides(l.Space(0.5)+1, l.Space(1.5)+1, l.Space(0.5)+1, l.Space(1.5)+1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: bg, Border: border, BorderW: 1, Radius: 9999})
 		}).Children(func() {
-		l.Text(c, strconv.Itoa(count), kit.TextXS, kit.WeightNormal, fg)
+		l.Text(strconv.Itoa(count), kit.TextXS, kit.WeightNormal, fg)
 	})
 }

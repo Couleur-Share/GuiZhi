@@ -30,6 +30,6 @@ func (a aspectLayout) PlaceHeight(ctx *ui.LayoutContext, bounds ui.Rect) {
 }
 
 // AspectBox 是宽高比固定的盒子：撑满可用宽度，高度随宽度走，子元素铺满它。ratio 是宽÷高（16/9 取 16.0/9）。
-func (l *Look) AspectBox(c ui.C, ratio float32, body func()) ui.Box {
-	return ui.CustomLayout(c, aspectLayout{ratio: ratio}).FillWidth().Children(body)
+func (l *Look) AspectBox(ratio float32, body func()) ui.Box {
+	return ui.CustomLayout(aspectLayout{ratio: ratio}).FillWidth().Children(body)
 }

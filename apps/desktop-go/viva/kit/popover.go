@@ -79,10 +79,11 @@ type PopoverSpec struct {
 
 // Popover 声明整窗背景层与面板；返回这一帧是否被要求关闭，以及这次关闭是不是由键盘（Esc）引起的
 // （渲染层只在 Esc 时把焦点还给触发钮，调用方据此决定）。关闭时已把 st.Open 置为假。
-func (l *Look) Popover(c ui.C, st *PopoverState, spec PopoverSpec) (closed, byKeyboard bool) {
+func (l *Look) Popover(st *PopoverState, spec PopoverSpec) (closed, byKeyboard bool) {
+	l.WatchLayout()
 	t := l.T
-	canvas := c.Canvas()
-	bounds := c.Bounds()
+	canvas := ui.Canvas()
+	bounds := ui.PageBounds()
 
 	// 窗口尺寸变了：关闭（closeOnResize）。
 	if st.viewport == nil {
@@ -100,7 +101,8 @@ func (l *Look) Popover(c ui.C, st *PopoverState, spec PopoverSpec) (closed, byKe
 	st.inside = in
 
 	var byKey bool
-	if l.dismissLayer(c.Key("dismiss"), dismissSpec{Band: bandSelectDismiss, PassPress: true, Keep: &spec.Trigger, ByKeyboard: &byKey}) {
+	ui.Key("dismiss")
+	if l.dismissLayer(dismissSpec{Band: bandSelectDismiss, PassPress: true, Keep: &spec.Trigger, ByKeyboard: &byKey}) {
 		st.Close()
 		return true, byKey
 	}
@@ -129,8 +131,8 @@ func (l *Look) Popover(c ui.C, st *PopoverState, spec PopoverSpec) (closed, byKe
 	if role == 0 {
 		role = gfx.RoleGroup
 	}
-	panelC := c.Key("panel")
-	panel := l.floatingPanel(panelC, bandSelectPanel, rect).PadSides(1+inset[0], 1+inset[1], 1+inset[2], 1+inset[3])
+	ui.Key("panel")
+	panel := l.floatingPanel(bandSelectPanel, rect).PadSides(1+inset[0], 1+inset[1], 1+inset[2], 1+inset[3])
 	if st.contentH == 0 {
 		panel = panel.Opacity(0)
 	}
@@ -140,10 +142,11 @@ func (l *Look) Popover(c ui.C, st *PopoverState, spec PopoverSpec) (closed, byKe
 		d.Canvas.Block(d.Rect)
 		d.Canvas.ContainerWithOptions(d.Rect, role, spec.Name, gfx.HitOptions{})
 	}).Children(func() {
-		ui.Column(panelC.Key("body")).FillWidth().Draw(func(d *ui.DrawContext) {
+		ui.Key("body")
+		ui.Column().FillWidth().Draw(func(d *ui.DrawContext) {
 			if h := d.Rect.Height; h > 0 && abs32(h-st.contentH) > 0.01 {
 				st.contentH = h
-				d.Canvas.RequestFrame()
+				l.RequestLayout(d)
 			}
 		}).Children(spec.Content)
 	})

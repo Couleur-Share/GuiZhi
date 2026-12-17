@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -40,7 +39,7 @@ func openAbout(t *testing.T, upd *servicestest.Updater, tune func(a *aboutRig)) 
 func openAboutAt(t *testing.T, width float32, upd *servicestest.Updater, tune func(a *aboutRig)) *aboutRig {
 	t.Helper()
 	ar := &aboutRig{store: sscreen.NewMemStore(nsettings.Default()), env: newEnv(), upd: upd, record: &sscreen.UpdateRecord{}}
-	ar.rig = openPageAt(t, width, func(look *kit.Look) func(c ui.C) {
+	ar.rig = openPageAt(t, width, func(look *kit.Look) func() {
 		ar.about = &sscreen.About{
 			Look: look, Store: ar.store, Guard: ar.env.guard(), Version: "1.2.3", Record: ar.record,
 			Now: func() time.Time { return aboutNow }, Wake: func() {},
@@ -476,7 +475,7 @@ func TestShellMountsSystemSections(t *testing.T) {
 	upd.SetResult(services.UpdateCheckResult{Available: true, Version: "2.0.0"})
 	env := newEnv()
 	store := sscreen.NewMemStore(nsettings.Default())
-	r := openPage(t, func(look *kit.Look) func(c ui.C) {
+	r := openPage(t, func(look *kit.Look) func() {
 		sh := &sscreen.Shell{
 			Look: look, Store: store, Guard: env.guard(), Wake: func() {}, Active: sscreen.SectionAbout,
 			Solver: &servicestest.Solver{}, Shortcuts: &servicestest.Shortcuts{}, Updater: upd,

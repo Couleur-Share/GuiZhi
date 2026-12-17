@@ -161,27 +161,29 @@ func (s *Screen) Enter() {
 
 // Panel 是二级侧栏里的内容。外层是 flex h-full min-h-0 flex-col overflow-y-auto px-2 pb-3：内容溢出时在这里滚动，
 // 回收站一块 mt-auto 贴在底部（内容不满一屏时）。
-func (s *Screen) Panel(c ui.C) {
+func (s *Screen) Panel() {
 	l := s.Look
 	s.ensureMounted()
 	s.groups.Begin()
 	s.settleEdit()
 	v := s.Store.View()
 
-	l.ScrollAreaView(c.Key("panel-scroll"), [4]float32{0, l.Space(2), l.Space(3), l.Space(2)}, func(view kit.ScrollView) {
+	ui.Key("panel-scroll")
+	l.ScrollAreaView([4]float32{0, l.Space(2), l.Space(3), l.Space(2)}, func(view kit.ScrollView) {
 		// 列的每个孩子都要在声明之前登记 flex 属性（s.flex.Item，一一对应、同序）；回收站块的 mt-auto 在 FlexColumn 里解算。
 		s.flex.Begin(view.Viewport)
-		s.flex.Box(c.Key("body")).Children(func() {
-			s.scopeTabs(c, v)
-			s.smartViewsSection(c, v)
-			s.collectionsSection(c, v, view)
-			s.platformsSection(c, v)
-			s.tagsSection(c, v, view)
-			s.trashSection(c, v)
+		ui.Key("body")
+		s.flex.Box().Children(func() {
+			s.scopeTabs(v)
+			s.smartViewsSection(v)
+			s.collectionsSection(v, view)
+			s.platformsSection(v)
+			s.tagsSection(v, view)
+			s.trashSection(v)
 		})
 	}).Grow(1).FillWidth().MinHeight(0)
 
-	s.rowMenuView(c, v)
-	s.editDialogView(c, v)
-	s.smartDialogView(c, v)
+	s.rowMenuView(v)
+	s.editDialogView(v)
+	s.smartDialogView(v)
 }

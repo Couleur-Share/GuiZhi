@@ -15,10 +15,12 @@ import (
 func buttonRingPage(t *testing.T, bg tokens.Color) (*harness, gfx.Rect, func(x, y int) color.RGBA) {
 	t.Helper()
 	ring := tokens.RGBA(255, 0, 0, 1)
-	h := openPage(t, still(), 200, 100, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 200, 100, func(l *Look) {
 		style := ButtonStyle{Height: 28, PadX: 12, Radius: 4, Text: TextXS, Fg: l.T.Foreground, Bg: bg, Ring: ring}
-		ui.Row(c.Key("row")).PadSides(30, 30, 30, 30).Children(func() {
-			l.Button(c.Key("b"), ButtonSpec{Label: "目录"}, style)
+		ui.Key("row")
+		ui.Row().PadSides(30, 30, 30, 30).Children(func() {
+			ui.Key("b")
+			l.Button(ButtonSpec{Label: "目录"}, style)
 		})
 	})
 	h.keys("Tab")
@@ -66,10 +68,12 @@ func TestButtonFocusRingStaysUnderAnOpaqueBackground(t *testing.T) {
 func TestButtonDisclosureExposesExpandedNotPressed(t *testing.T) {
 	open := false
 	on := tokens.RGBA(0, 128, 0, 1)
-	h := openPage(t, still(), 200, 100, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 200, 100, func(l *Look) {
 		style := ButtonStyle{Height: 28, PadX: 12, Radius: 4, Text: TextXS, Fg: l.T.Foreground, BgOn: on}
-		ui.Row(c.Key("row")).PadSides(30, 30, 30, 30).Children(func() {
-			if l.Button(c.Key("b"), ButtonSpec{Label: "目录", Disclosure: true, On: open}, style).Clicked() {
+		ui.Key("row")
+		ui.Row().PadSides(30, 30, 30, 30).Children(func() {
+			ui.Key("b")
+			if l.Button(ButtonSpec{Label: "目录", Disclosure: true, On: open}, style).Clicked() {
 				open = !open
 			}
 		})
@@ -144,10 +148,12 @@ func TestButtonStatesAndOnAppearanceByKind(t *testing.T) {
 		{"普通按钮带 On 也不画按下态", ButtonSpec{Label: "钮", On: true}, false, false, false, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			h := openPage(t, still(), 200, 100, func(l *Look, cc ui.C) {
+			h := openPage(t, still(), 200, 100, func(l *Look) {
 				style := ButtonStyle{Height: 28, PadX: 12, Radius: 4, Text: TextXS, Fg: l.T.Foreground, BgOn: tokens.RGBA(0, 128, 0, 1)}
-				ui.Row(cc.Key("row")).PadSides(30, 30, 30, 30).Children(func() {
-					l.Button(cc.Key("b"), c.spec, style)
+				ui.Key("row")
+				ui.Row().PadSides(30, 30, 30, 30).Children(func() {
+					ui.Key("b")
+					l.Button(c.spec, style)
 				})
 			})
 			n, ok := h.node(gfx.RoleButton, "钮")

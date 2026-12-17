@@ -14,8 +14,8 @@ import (
 // castShadowPage 打开一页：只画 caster 的外阴影中落在 clip 里的部分（盒子本身不画），返回截图。
 func castShadowPage(t *testing.T, caster, clip gfx.Rect, sh tokens.Shadow) *harness {
 	t.Helper()
-	return openPage(t, still(), 480, 360, func(l *Look, c ui.C) {
-		ui.Slot(c).Size(480, 360).Draw(func(d *ui.DrawContext) {
+	return openPage(t, still(), 480, 360, func(l *Look) {
+		ui.Slot().Size(480, 360).Draw(func(d *ui.DrawContext) {
 			l.PaintCastShadow(d, caster, clip, 0, sh)
 		})
 	})

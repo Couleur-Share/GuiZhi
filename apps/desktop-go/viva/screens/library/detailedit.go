@@ -304,12 +304,14 @@ func (s *Screen) editError(item services.LibraryItem, active ReadingTab) string 
 
 // editBanner 是完成编辑失败的红字条（渲染层 p[role=alert].shrink-0.select-text.px-4.py-2.text-sm.text-destructive）。
 // 文字不可选中（Viva 没有文字标签的选择入口，台账 A-019）；完整原因另在错误提示的「查看详情」里，可以复制。
-func (s *Screen) editBanner(c ui.C, message string) {
+func (s *Screen) editBanner(message string) {
 	l := s.Look
-	ui.Row(c.Key("edit-error")).FillWidth().Shrink(0).PadSides(l.Space(2), l.Space(4), l.Space(2), l.Space(4)).Draw(func(d *ui.DrawContext) {
+	ui.Key("edit-error")
+	ui.Row().FillWidth().Shrink(0).PadSides(l.Space(2), l.Space(4), l.Space(2), l.Space(4)).Draw(func(d *ui.DrawContext) {
 		d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleStatus, "", gfx.HitOptions{Live: gfx.LiveAssertive})
 	}).Children(func() {
-		l.Text(c.Key("edit-error-text"), message, kit.TextSM, kit.WeightNormal, l.T.Destructive, kit.Wrapped()).Shrink(1).MinWidth(0)
+		ui.Key("edit-error-text")
+		l.Text(message, kit.TextSM, kit.WeightNormal, l.T.Destructive, kit.Wrapped()).Shrink(1).MinWidth(0)
 	})
 }
 

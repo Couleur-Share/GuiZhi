@@ -56,7 +56,7 @@ type CloseDialogState struct {
 }
 
 // CloseDialog 声明关闭对话框并返回这一帧用户做的事。调用方在收到非 None 的结果时自己把 Open 置假。
-func (l *Look) CloseDialog(c ui.C, st *CloseDialogState, spec CloseDialogSpec) CloseDialogResult {
+func (l *Look) CloseDialog(st *CloseDialogState, spec CloseDialogSpec) CloseDialogResult {
 	if !spec.Open {
 		st.remember = false
 		return CloseDialogResult{}
@@ -68,14 +68,17 @@ func (l *Look) CloseDialog(c ui.C, st *CloseDialogState, spec CloseDialogSpec) C
 	// 没有退场动画：撤掉时按最后一帧回放的时长压到最短（enterPresence 对面板做同样的处理）。
 	instant := gfx.Motion{Duration: time.Nanosecond, Easing: enter.Easing}
 
+	ui.Key("scope")
+	scope := ui.ID()
+	ui.Key("scrim")
+	scrimID := ui.ID()
 	var (
-		scope   = ui.ID(c.Key("scope"))
-		scrimID = ui.ID(c.Key("scrim"))
 		radius  = l.Rem(1) // rounded-2xl
 		surface = Surface{Bg: t.UiPanelStrongBg, Border: t.UiPanelStrongBorder, BorderW: 1, Radius: radius, Shadow: t.UiPanelStrongShadow}
 	)
 	// 整窗一层：遮罩与面板在同一个焦点作用域里（与 Modal 同一套次序），但不认领焦点陷阱——渲染层没有。
-	host := ui.Overlay(c.Key("host"), ui.OverlaySpec{Band: bandModal, Bounds: c.Bounds()}).
+	ui.Key("host")
+	host := ui.Overlay(ui.OverlaySpec{Band: bandModal, Bounds: ui.PageBounds()}).
 		Justify(ui.Center).Items(ui.Center).Pad(l.Space(4)). // 外层 p-4
 		Draw(func(d *ui.DrawContext) {
 			d.Canvas.PushFocusScope(scope)
@@ -84,7 +87,8 @@ func (l *Look) CloseDialog(c ui.C, st *CloseDialogState, spec CloseDialogSpec) C
 		DrawOver(func(d *ui.DrawContext) { d.Canvas.PopFocusScope() })
 	host.Children(func() {
 		// 面板：border（1px）在盒内，页眉与内容区缩进一个边框宽。
-		panel := ui.Column(c.Key("panel")).FillWidth().MaxWidth(l.Rem(24)).Pad(1).
+		ui.Key("panel")
+		panel := ui.Column().FillWidth().MaxWidth(l.Rem(24)).Pad(1).
 			Draw(func(d *ui.DrawContext) {
 				enterPresence(d.Canvas, scope, 0, enter, 0.95, center(d.Rect))
 				d.Canvas.ReturnFocus(scope)
@@ -95,26 +99,33 @@ func (l *Look) CloseDialog(c ui.C, st *CloseDialogState, spec CloseDialogSpec) C
 			}).
 			DrawOver(func(d *ui.DrawContext) { d.Canvas.EndPresence() })
 		panel.Children(func() {
-			if l.closeDialogHeader(c.Key("header"), spec) {
+			ui.Key("header")
+			if l.closeDialogHeader(spec) {
 				result.Choice = CloseDialogCancel
 			}
-			ui.Column(c.Key("body")).FillWidth().Pad(l.Space(6)).Gap(l.Space(4)).Children(func() {
-				l.Text(c.Key("message"), spec.Message, TextSM, WeightNormal, t.MutedForeground, Wrapped())
-				ui.Column(c.Key("options")).FillWidth().Gap(l.Space(3)).Children(func() {
-					if l.closeDialogOption(c.Key("minimize"), icons.Minus, spec.MinimizeText, t.Primary, t.PrimaryForeground) {
+			ui.Key("body")
+			ui.Column().FillWidth().Pad(l.Space(6)).Gap(l.Space(4)).Children(func() {
+				ui.Key("message")
+				l.Text(spec.Message, TextSM, WeightNormal, t.MutedForeground, Wrapped())
+				ui.Key("options")
+				ui.Column().FillWidth().Gap(l.Space(3)).Children(func() {
+					ui.Key("minimize")
+					if l.closeDialogOption(icons.Minus, spec.MinimizeText, t.Primary, t.PrimaryForeground) {
 						result.Choice = CloseDialogMinimize
 					}
-					if l.closeDialogOption(c.Key("exit"), icons.LogOut, spec.ExitText, t.Destructive, t.DestructiveForeground) {
+					ui.Key("exit")
+					if l.closeDialogOption(icons.LogOut, spec.ExitText, t.Destructive, t.DestructiveForeground) {
 						result.Choice = CloseDialogExit
 					}
 				})
-				l.Checkbox(c.Key("remember"), &st.remember, CheckboxSpec{Label: spec.RememberText})
+				ui.Key("remember")
+				l.Checkbox(&st.remember, CheckboxSpec{Label: spec.RememberText})
 			})
 		})
 	})
 
 	// 点遮罩与 Esc 都以对遮罩的一次点击送达：指针点的带点击次数，Esc 的次数为 0；两者都是 Cancel（渲染层的 handleCancel）。
-	if canvas := c.Canvas(); result.Choice == CloseDialogNone && canvas.Clicked(scrimID) {
+	if canvas := ui.Canvas(); result.Choice == CloseDialogNone && canvas.Clicked(scrimID) {
 		result.Choice = CloseDialogCancel
 	}
 	// 选项的结果带上复选框当前的值（渲染层的 handleMinimize / handleExit 读的就是 rememberChoice）。
@@ -124,16 +135,18 @@ func (l *Look) CloseDialog(c ui.C, st *CloseDialogState, spec CloseDialogSpec) C
 
 // closeDialogHeader 是页眉：flex items-center justify-between px-6 py-4 border-b border-border。标题 text-lg font-semibold，
 // 关闭钮 p-2 -mr-2：它的右缘比内容区的右缘（px-6）再外移 0.5rem，所以页眉的右内边距是 px-4。返回关闭钮是否被点击。
-func (l *Look) closeDialogHeader(c ui.C, spec CloseDialogSpec) bool {
+func (l *Look) closeDialogHeader(spec CloseDialogSpec) bool {
 	t := l.T
 	closed := false
 	padY := l.Space(4)
-	ui.Row(c).FillWidth().Shrink(0).Items(ui.Center).Justify(ui.Between).
+	ui.Row().FillWidth().Shrink(0).Items(ui.Center).Justify(ui.Between).
 		PadSides(padY, l.Space(4), padY+1, l.Space(6)). // 下边框 1px 在盒内
 		DrawOver(func(d *ui.DrawContext) { l.PaintEdge(d, EdgeBottom, 1, t.Border) }).
 		Children(func() {
-			l.Heading(c.Key("title"), 2, spec.Title, TextLG, WeightSemibold, t.Foreground)
-			if l.closeButton(c.Key("close"), spec.CloseLabel, DurationDefault) {
+			ui.Key("title")
+			l.Heading(2, spec.Title, TextLG, WeightSemibold, t.Foreground)
+			ui.Key("close")
+			if l.closeButton(spec.CloseLabel, DurationDefault) {
 				closed = true
 			}
 		})
@@ -144,13 +157,13 @@ func (l *Look) closeDialogHeader(c ui.C, spec CloseDialogSpec) bool {
 // hover:bg-accent hover:border-<accent>/50，transition-all（150 ms）；左边的图标块 p-2 rounded-lg，
 // 平时 bg-<accent>/10 text-<accent>，随整枚选项悬停（group-hover）变成 bg-<accent> text-<accent>-foreground；文字 font-medium text-foreground。
 // 返回是否被点击。
-func (l *Look) closeDialogOption(c ui.C, icon gfx.Icon, label string, accent, accentFg tokens.Color) bool {
+func (l *Look) closeDialogOption(icon gfx.Icon, label string, accent, accentFg tokens.Color) bool {
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	radius := l.Rem(0.75)
-	row := ui.Row(c).FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(3)).Pad(l.Space(4)+1).
+	row := ui.Row().FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(3)).Pad(l.Space(4)+1).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
-	p := l.hoverTo(c.Canvas(), id, 0, row.State().Hovered, DurationDefault)
+	p := l.hoverTo(ui.Canvas(), id, 0, row.State().Hovered, DurationDefault)
 	row = row.Draw(func(d *ui.DrawContext) {
 		if d.State.FocusVisible {
 			l.PaintRing(d, 2, l.ringColor(), radius)
@@ -162,12 +175,17 @@ func (l *Look) closeDialogOption(c ui.C, icon gfx.Icon, label string, accent, ac
 	})
 	row.Children(func() {
 		side := l.Rem(2.25) // p-2 + 20px 图标 + p-2
-		ui.Row(c.Key("icon")).Size(side, side).Shrink(0).Items(ui.Center).Justify(ui.Center).
+		ui.Key("icon")
+		ui.Row().Size(side, side).Shrink(0).Items(ui.Center).Justify(ui.Center).
 			Draw(func(d *ui.DrawContext) {
 				l.PaintSurface(d, Surface{Bg: MixToken(accent.WithAlpha(0.1), accent, p), Radius: radius})
 			}).
-			Children(func() { l.Icon(c.Key("glyph"), icon, l.Rem(1.25), MixToken(accent, accentFg, p)) })
-		l.Text(c.Key("label"), label, TextBase, WeightMedium, t.Foreground)
+			Children(func() {
+				ui.Key("glyph")
+				l.Icon(icon, l.Rem(1.25), MixToken(accent, accentFg, p))
+			})
+		ui.Key("label")
+		l.Text(label, TextBase, WeightMedium, t.Foreground)
 	})
 	return row.Clicked()
 }

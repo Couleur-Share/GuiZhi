@@ -30,7 +30,7 @@ var noKernGolden = []struct {
 func canvasOf(t *testing.T) (*Look, *gfx.Canvas) {
 	t.Helper()
 	var canvas *gfx.Canvas
-	h := openPage(t, still(), 400, 100, func(_ *Look, c ui.C) { canvas = c.Canvas() })
+	h := openPage(t, still(), 400, 100, func(_ *Look) { canvas = ui.Canvas() })
 	return h.look, canvas
 }
 
@@ -150,12 +150,15 @@ func TestCollapseSpaces(t *testing.T) {
 func TestTextNoKernLayoutInPage(t *testing.T) {
 	title := "YouTube: The Future of Local-First Software"
 	var look *Look
-	natural := openPage(t, still(), 600, 200, func(l *Look, c ui.C) {
+	natural := openPage(t, still(), 600, 200, func(l *Look) {
 		look = l
 		// 与知识库表格的标题钮同构：行里一个可收缩的列，文字盒在里面。
-		ui.Row(c.Key("row")).Children(func() {
-			ui.Column(c.Key("btn")).Shrink(1).MinWidth(0).Children(func() {
-				l.TextNoKern(c.Key("t"), title, 14, 20, WeightMedium, l.T.Foreground, NoKernOptions{MaxLines: 2})
+		ui.Key("row")
+		ui.Row().Children(func() {
+			ui.Key("btn")
+			ui.Column().Shrink(1).MinWidth(0).Children(func() {
+				ui.Key("t")
+				l.TextNoKern(title, 14, 20, WeightMedium, l.T.Foreground, NoKernOptions{MaxLines: 2})
 			})
 		})
 	})
@@ -164,14 +167,16 @@ func TestTextNoKernLayoutInPage(t *testing.T) {
 		t.Fatalf("放得下时应一个 Label：%+v", texts)
 	}
 	var canvas *gfx.Canvas
-	openPage(t, still(), 400, 100, func(_ *Look, c ui.C) { canvas = c.Canvas() })
+	openPage(t, still(), 400, 100, func(_ *Look) { canvas = ui.Canvas() })
 	if want := look.NoKernWidth(canvas, title, 14, WeightMedium); math.Abs(float64(texts[0].Bounds.Width-want)) > 0.01 {
 		t.Errorf("按内容定宽：文字盒宽 %v，期望不做字偶距的整行宽 %v", texts[0].Bounds.Width, want)
 	}
 
-	narrow := openPage(t, still(), 600, 200, func(l *Look, c ui.C) {
-		ui.Column(c.Key("host")).Width(284.125).Children(func() {
-			l.TextNoKern(c.Key("t"), title, 14, 20, WeightMedium, l.T.Foreground, NoKernOptions{MaxLines: 2})
+	narrow := openPage(t, still(), 600, 200, func(l *Look) {
+		ui.Key("host")
+		ui.Column().Width(284.125).Children(func() {
+			ui.Key("t")
+			l.TextNoKern(title, 14, 20, WeightMedium, l.T.Foreground, NoKernOptions{MaxLines: 2})
 		})
 	})
 	lines := narrow.session.Snapshot().Texts
@@ -191,10 +196,12 @@ func TestTextNoKernUnderlinesEveryLine(t *testing.T) {
 	const text = "本地优先软件本地优先软件本地优先软件" // 18 个全角字：200 px 宽的盒子里第一行 14 个、第二行 4 个
 	white := gfx.RGBA(255, 255, 255, 1)
 	black := tokens.RGBA(0, 0, 0, 1)
-	h := openPage(t, still(), 400, 160, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Background(white).Children(func() {
-			ui.Column(c.Key("host")).Absolute().Left(10).Top(10).Width(200).Children(func() {
-				l.TextNoKern(c.Key("t"), text, 14, 20, WeightMedium, black, NoKernOptions{Underline: true})
+	h := openPage(t, still(), 400, 160, func(l *Look) {
+		ui.Column().Fill().Background(white).Children(func() {
+			ui.Key("host")
+			ui.Column().Absolute().Left(10).Top(10).Width(200).Children(func() {
+				ui.Key("t")
+				l.TextNoKern(text, 14, 20, WeightMedium, black, NoKernOptions{Underline: true})
 			})
 		})
 	})

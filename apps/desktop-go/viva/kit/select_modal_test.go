@@ -16,12 +16,13 @@ type selectInModalPage struct {
 	closed int
 }
 
-func (p *selectInModalPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Children(func() {})
+func (p *selectInModalPage) view(l *Look) {
+	ui.Column().Fill().Children(func() {})
 	spec := ModalSpec{
 		Open: true, Title: modalTitle, DialogLabel: modalDialog, CloseLabel: modalClose,
-		Body: func(c ui.C) {
-			if v, ok := l.Select(c.Key("select"), &p.st, SelectSpec{
+		Body: func() {
+			ui.Key("select")
+			if v, ok := l.Select(&p.st, SelectSpec{
 				Label: "关闭窗口行为", Value: p.value, Width: l.Rem(10),
 				Options: []SelectOption{{Value: "ask", Label: "每次询问"}, {Value: "minimize", Label: "最小化到托盘"}, {Value: "exit", Label: "退出应用"}},
 			}); ok {
@@ -29,7 +30,7 @@ func (p *selectInModalPage) view(l *Look, c ui.C) {
 			}
 		},
 	}
-	if l.Modal(c, &p.modal, spec) {
+	if l.Modal(&p.modal, spec) {
 		p.closed++
 	}
 }

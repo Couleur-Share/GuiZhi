@@ -123,7 +123,7 @@ func Run(opts Options) error {
 	})
 	return vapp.RunApplication(func(a *vapp.Application) error {
 		look := root.Look()
-		config := ui.Configure(page, vapp.Config{
+		config := kit.ConfigurePage(page, vapp.Config{
 			Title: opts.Title, Class: opts.Class, Web: opts.Web,
 			Width: opts.Width, Height: opts.Height,
 			MinWidth: opts.MinWidth, MinHeight: opts.MinHeight,

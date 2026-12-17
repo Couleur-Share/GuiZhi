@@ -177,14 +177,14 @@ func TestProviderBrandIconPaintsInsideItsBox(t *testing.T) {
 	for _, size := range []float32{16, 20} {
 		var rect gfx.Rect
 		var which string
-		view := func(l *Look, c ui.C) {
-			ui.Column(c).Fill().Pad(24).Children(func() {
-				ui.Row(c).Gap(8).Children(func() {
+		view := func(l *Look) {
+			ui.Column().Fill().Pad(24).Children(func() {
+				ui.Row().Gap(8).Children(func() {
 					for _, category := range categories[:len(categories)] {
 						if category != which {
 							continue
 						}
-						l.ProviderBrandIcon(c, category, size).Draw(func(d *ui.DrawContext) { rect = d.Rect })
+						l.ProviderBrandIcon(category, size).Draw(func(d *ui.DrawContext) { rect = d.Rect })
 					}
 				})
 			})
@@ -227,8 +227,8 @@ func TestProviderBrandIconLetterFallbackAndTextFreeIcons(t *testing.T) {
 		{"GPT", ""}, {"Claude", ""}, {"Custom", ""}, {"Other", ""},
 	}
 	for _, tc := range cases {
-		view := func(l *Look, c ui.C) {
-			ui.Column(c).Fill().Pad(24).Children(func() { l.ProviderBrandIcon(c, tc.category, 20) })
+		view := func(l *Look) {
+			ui.Column().Fill().Pad(24).Children(func() { l.ProviderBrandIcon(tc.category, 20) })
 		}
 		h := openPage(t, still(), 120, 80, view)
 		var texts []string

@@ -53,7 +53,7 @@ func TestWrapBreakAllFillsTheLineLikeChromium(t *testing.T) {
 	const url = "https://www.zhihu.com/question/123456789/answer/987654321"
 	// 度量要用装好界面字体的画布：取无头会话里那一块。
 	var canvas *gfx.Canvas
-	openPage(t, still(), 400, 200, func(_ *Look, c ui.C) { canvas = c.Canvas() })
+	openPage(t, still(), 400, 200, func(_ *Look) { canvas = ui.Canvas() })
 	measure := func(s string) float32 { return canvas.TextWidthWeight(s, 12, WeightNormal) }
 	got := WrapBreakAll(url, 367, measure)
 	want := []string{"https://www.zhihu.com/question/123456789/answer/98765432", "1"}
@@ -67,10 +67,13 @@ func TestWrapBreakAllFillsTheLineLikeChromium(t *testing.T) {
 
 func TestTextBreakAllSizesItselfByTheLinesItBreaks(t *testing.T) {
 	const url = "https://www.zhihu.com/question/123456789/answer/987654321"
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Width(367).Children(func() {
-			l.TextBreakAll(c.Key("url"), url, TextXS, WeightNormal, l.T.Foreground)
-			l.Text(c.Key("after"), "after", TextXS, WeightNormal, l.T.Foreground)
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Width(367).Children(func() {
+			ui.Key("url")
+			l.TextBreakAll(url, TextXS, WeightNormal, l.T.Foreground)
+			ui.Key("after")
+			l.Text("after", TextXS, WeightNormal, l.T.Foreground)
 		})
 	})
 	var lines []string
@@ -97,14 +100,18 @@ func TestTextBreakAllSizesItselfByTheLinesItBreaks(t *testing.T) {
 
 func TestTextBreakAllWidthChangeReflows(t *testing.T) {
 	text := strings.Repeat("a", 60)
-	narrow := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Width(100).Children(func() {
-			l.TextBreakAll(c.Key("t"), text, TextXS, WeightNormal, l.T.Foreground)
+	narrow := openPage(t, still(), 400, 200, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Width(100).Children(func() {
+			ui.Key("t")
+			l.TextBreakAll(text, TextXS, WeightNormal, l.T.Foreground)
 		})
 	})
-	wide := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Width(300).Children(func() {
-			l.TextBreakAll(c.Key("t"), text, TextXS, WeightNormal, l.T.Foreground)
+	wide := openPage(t, still(), 400, 200, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Width(300).Children(func() {
+			ui.Key("t")
+			l.TextBreakAll(text, TextXS, WeightNormal, l.T.Foreground)
 		})
 	})
 	if n, w := len(narrow.session.Texts()), len(wide.session.Texts()); n <= w {

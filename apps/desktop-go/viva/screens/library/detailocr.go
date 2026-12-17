@@ -3,8 +3,6 @@ package library
 import (
 	"strings"
 
-	"github.com/vivaui/viva/ui"
-
 	"guizhi-mygo-shell/native/notes"
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/viva/icons"
@@ -16,7 +14,7 @@ import (
 // 只对图片条目、且正文里有本地配图引用时出现；识别、写回与提示在 Store（store_ai.go）。
 
 // ocrCard 声明图中文字动作钮。
-func (s *Screen) ocrCard(c ui.C, v View, item services.LibraryItem) {
+func (s *Screen) ocrCard(v View, item services.LibraryItem) {
 	if item.ItemType != services.LibraryTypeImage || len(notes.ExtractLocalAssetRefs(item.Content, notes.LocalImage)) == 0 {
 		return
 	}
@@ -33,7 +31,7 @@ func (s *Screen) ocrCard(c ui.C, v View, item services.LibraryItem) {
 	if !running {
 		spec.Icon, spec.IconSize = icons.ScanText, l.Rem(0.875)
 	}
-	if box := l.Button(c, spec, s.actionChipStyle()); box.Clicked() {
+	if box := l.Button(spec, s.actionChipStyle()); box.Clicked() {
 		s.Store.RecognizeImages(s.Ctx)
 	}
 }

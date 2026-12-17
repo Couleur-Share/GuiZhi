@@ -50,7 +50,7 @@ const VisibleInkAlpha = 0.01
 // 真机测试若不通过，整体替换这一处的实现，业务界面不用改。
 //
 // 给了 spec.Placeholder 时返回的盒子用了 DrawOver：调用方不要再对它调 DrawOver（会顶掉占位符的绘制）。
-func (l *Look) Input(c ui.C, f *ui.Field, label, placeholder string, spec InputSpec) ui.Box {
+func (l *Look) Input(f *ui.Field, label, placeholder string, spec InputSpec) ui.Box {
 	top, bottom := InputPad(spec.Weight, spec.Size, spec.Height, l.Scale)
 	if spec.LineHeight > 0 {
 		top, bottom = TextareaPad(spec.Weight, spec.Size, spec.Height, spec.PadTop, spec.LineHeight, l.Scale)
@@ -71,7 +71,7 @@ func (l *Look) Input(c ui.C, f *ui.Field, label, placeholder string, spec InputS
 		// 与背景相差不到半级，看不出来（对照工具也据此把它当作「看不见的文字」，parity/render.go）。
 		ink = tokens.RGBA(0, 0, 0, invisibleInkAlpha)
 	}
-	box := ui.TextFieldBase(c, f, label, shown).
+	box := ui.TextFieldBase(f, label, shown).
 		Height(spec.Height).
 		PadSides(top, spec.Right, bottom, spec.Left).
 		FontSize(spec.Size).

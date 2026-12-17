@@ -24,15 +24,15 @@ import (
 // waitTextPrefix 每轮先 Frame，必须等得到。
 func TestWaitTextPrefixSeesStateChangedByAGoroutineWithoutInvalidate(t *testing.T) {
 	var ready atomic.Bool
-	page := ui.NewPage(ui.PageConfig{View: func(c ui.C) {
+	page := ui.NewPage(ui.PageConfig{View: func() {
 		if ready.Load() {
-			ui.Text(c, "ready: 3 items")
+			ui.Text("ready: 3 items")
 			return
 		}
-		ui.Text(c, "waiting")
+		ui.Text("waiting")
 	}})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(kit.ConfigurePage(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}
@@ -56,9 +56,9 @@ func TestWaitTextPrefixSeesStateChangedByAGoroutineWithoutInvalidate(t *testing.
 
 // 等不到时要如实返回 (false, nil)，而不是挂住或报成功。
 func TestWaitTextPrefixReportsAbsence(t *testing.T) {
-	page := ui.NewPage(ui.PageConfig{View: func(c ui.C) { ui.Text(c, "waiting") }})
+	page := ui.NewPage(ui.PageConfig{View: func() { ui.Text("waiting") }})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(kit.ConfigurePage(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}
@@ -120,9 +120,9 @@ func TestWaitSidebarLoadedWaitsForEachOfTheThreeReads(t *testing.T) {
 			store.Spawn = func(fn func()) { go fn() }
 			store.Load(context.Background())
 
-			page := ui.NewPage(ui.PageConfig{View: func(c ui.C) { ui.Text(c, "sidebar") }})
+			page := ui.NewPage(ui.PageConfig{View: func() { ui.Text("sidebar") }})
 			var canvas gfx.Canvas
-			session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
+			session, err := headless.Open(kit.ConfigurePage(page, app.Config{Title: t.Name(), Width: 320, Height: 120}), &canvas, headless.Options{Scale: 1})
 			if err != nil {
 				t.Fatalf("打开无头会话失败：%v", err)
 			}

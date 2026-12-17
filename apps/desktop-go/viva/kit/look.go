@@ -9,6 +9,7 @@ package kit
 
 import (
 	"github.com/vivaui/viva/gfx"
+	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/viva/tokens"
 )
@@ -84,6 +85,8 @@ type Look struct {
 	inside insideHits
 	// markShapes 是命中词底色的圆角矩形（按尺寸与圆角缓存，见 marktext.go 的 markShape）。
 	markShapes map[markShapeKey]gfx.Icon
+	// redeclare 供绘制回调回读版面尺寸或程序化滚动后请求下一帧重新执行声明（跳过 Viva v0.7.0 悬停/计时器帧复用）。
+	redeclare ui.Var[uint64]
 }
 
 // IconDraw 是 IconSink 收到的一次图标绘制：外框（窗口坐标），以及它是否画在浮层层级里（对话框、下拉面板、提示）。
@@ -120,4 +123,13 @@ func gfxColor(c tokens.Color) gfx.Color { return gfx.RGBA(c.R, c.G, c.B, c.A) }
 // ShadowStyle 把令牌阴影换成 Viva 的阴影样式与颜色。
 func ShadowStyle(s tokens.Shadow) (gfx.ShadowStyle, gfx.Color) {
 	return gfx.ShadowStyle{OffsetX: s.X, OffsetY: s.Y, Blur: s.Blur, Spread: s.Spread}, gfxColor(s.Color)
+}
+
+// WatchLayout 在声明期间订阅绘制期量尺寸触发的重排信号；稳态不写入，不影响 Viva 的帧复用优化。
+func (l *Look) WatchLayout() { _ = l.redeclare.Get() }
+
+// RequestLayout 在绘制回调量到新尺寸或程序化调整滚动后请求下一帧重新声明并重算版面。
+func (l *Look) RequestLayout(d *ui.DrawContext) {
+	l.redeclare.Update(func(n *uint64) { *n++ })
+	d.Canvas.RequestFrame()
 }

@@ -58,9 +58,10 @@ func TestDisabledInk(t *testing.T) {
 // disabledPage 在 spec 下画一枚按钮，返回无头会话。
 func disabledPage(t *testing.T, spec Spec, button ButtonSpec, style func(l *Look) ButtonStyle) *harness {
 	t.Helper()
-	return openPage(t, spec, 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Pad(24).Children(func() {
-			l.Button(c.Key("b"), button, style(l))
+	return openPage(t, spec, 400, 200, func(l *Look) {
+		ui.Column().Fill().Pad(24).Children(func() {
+			ui.Key("b")
+			l.Button(button, style(l))
 		})
 	})
 }

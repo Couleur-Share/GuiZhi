@@ -64,11 +64,11 @@ func (l *Look) wash(light, dark float32) tokens.Color {
 // Toasts 画窗口的提示：在页面视图里每帧调用一次，放在最后声明（它是覆盖层）。
 // 先领走 Notifier 里排队的操作并推进计时，再按渲染层 Toast 的样子画：右下角、最新的在下、
 // 错误与警告不自动消失、「查看详情」展开后可复制原文。没有提示时什么都不声明。
-func (l *Look) Toasts(c ui.C, n *Notifier) {
+func (l *Look) Toasts(n *Notifier) {
 	if n == nil {
 		return
 	}
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	now := canvas.Now()
 	if next, ok := n.advance(now); ok {
 		canvas.RequestFrameIn(next - now)
@@ -80,14 +80,16 @@ func (l *Look) Toasts(c ui.C, n *Notifier) {
 	// 容器：fixed bottom-6 right-6 z-[99999] flex flex-col gap-3；宽度是最宽那张卡片的宽度，卡片都撑满它
 	// 卡片的命中区借用打开着的 Modal 的作用域（渲染层里提示在窗口之上，窗口打开时照样能点关闭钮与复制）。
 	var popScope func()
-	host := ui.Overlay(c.Key("toasts"), ui.OverlaySpec{Band: bandToast, Bounds: c.Bounds()}).
+	ui.Key("toasts")
+	host := ui.Overlay(ui.OverlaySpec{Band: bandToast, Bounds: ui.PageBounds()}).
 		Justify(ui.End).Items(ui.End).Pad(l.Space(6)).
 		Draw(func(d *ui.DrawContext) { popScope = l.pushModalScope(d.Canvas) }).
 		DrawOver(func(d *ui.DrawContext) { popScope() })
 	host.Children(func() {
-		ui.Column(c.Key("stack")).Width(width).Gap(l.Space(3)).Children(func() {
+		ui.Key("stack")
+		ui.Column().Width(width).Gap(l.Space(3)).Children(func() {
 			for _, t := range n.toasts {
-				l.toastCard(c, n, t, width, now)
+				l.toastCard(n, t, width, now)
 			}
 		})
 	})
@@ -145,17 +147,20 @@ func monoMaxContent(text string, size float32) float32 {
 // tailwindcss-animate 不设 fill-mode，退场动画播完（120 ms）到卸载（140 ms）之间卡片会以原样回到画面里一下——
 // 渲染层的真实行为，这里照做（leaving 的后 20 ms 画静态卡片）。
 // 退场动画由 Viva 回放最后一帧：卡片这一帧不再声明 Presence，版面里用同样大小的空位占着，卸载时才一次让出。
-func (l *Look) toastCard(c ui.C, n *Notifier, t *toast, width float32, now time.Duration) {
+func (l *Look) toastCard(n *Notifier, t *toast, width float32, now time.Duration) {
 	key := "toast-" + strconv.FormatUint(t.seq, 10)
 	if t.leaving && now-t.leaveAt < l.Dur(DurationQuick) {
-		ui.Column(c.Key(key)).Height(t.size.Y)
+		ui.Key(key)
+		ui.Column().Height(t.size.Y)
 		return
 	}
 	live := !t.leaving
 	tint := l.toastTint(t.kind)
 	radius := l.Rem(1) // rounded-2xl
-	scope := ui.ID(c.Key("scope-" + key))
-	card := ui.Column(c.Key(key)).PadX(1 + l.Space(4)).PadY(1 + l.Space(3)).
+	ui.Key("scope-" + key)
+	scope := ui.ID()
+	ui.Key(key)
+	card := ui.Column().PadX(1 + l.Space(4)).PadY(1 + l.Space(3)).
 		Draw(func(d *ui.DrawContext) {
 			t.size = gfx.Point{X: d.Rect.Width, Y: d.Rect.Height}
 			if live {
@@ -171,9 +176,9 @@ func (l *Look) toastCard(c ui.C, n *Notifier, t *toast, width float32, now time.
 			}
 		})
 	card.Children(func() {
-		l.toastMainRow(c, n, t, tint, now)
+		l.toastMainRow(n, t, tint, now)
 		if t.detail != "" {
-			l.toastDetail(c, n, t, width, now)
+			l.toastDetail(n, t, width, now)
 		}
 	})
 }
@@ -206,9 +211,9 @@ func (l *Look) paintToastSurface(d *ui.DrawContext, tint toastTint, radius float
 // pressable 声明一个带命中区的按钮盒子，返回盒子与悬停进度（0…1，transition-colors 150 ms）。
 // 盒子的圆角、悬停底色与键盘聚焦的环（全局 button:focus-visible 的 ring-2 ring-primary/50）都在这里画。
 // hoverBg 的透明度是悬停完成时的值；零值表示悬停不改底色。
-func (l *Look) pressable(c ui.C, id gfx.ID, label string, radius float32, hoverBg tokens.Color, opts gfx.HitOptions) (ui.Box, float32) {
-	box := ui.Row(c).HitWith(id, label, opts)
-	p := l.hoverTo(c.Canvas(), id, 0, box.State().Hovered, DurationDefault)
+func (l *Look) pressable(id gfx.ID, label string, radius float32, hoverBg tokens.Color, opts gfx.HitOptions) (ui.Box, float32) {
+	box := ui.Row().HitWith(id, label, opts)
+	p := l.hoverTo(ui.Canvas(), id, 0, box.State().Hovered, DurationDefault)
 	return box.Draw(func(d *ui.DrawContext) {
 		if d.State.FocusVisible {
 			l.PaintRing(d, 2, l.T.Primary.WithAlpha(0.5), radius)
@@ -221,17 +226,22 @@ func (l *Look) pressable(c ui.C, id gfx.ID, label string, radius float32, hoverB
 
 // toastMainRow 是卡片的主行：flex items-center gap-3，图标 / 文案 / [动作] / 关闭。
 // 用 items-center：关闭按钮比文字高，顶对齐会让图标和文案贴着上沿、下面多出一截空白。
-func (l *Look) toastMainRow(c ui.C, n *Notifier, t *toast, tint toastTint, now time.Duration) {
+func (l *Look) toastMainRow(n *Notifier, t *toast, tint toastTint, now time.Duration) {
 	_ = n
-	ui.Row(c.Key("row")).Items(ui.Center).Gap(l.Space(3)).Children(func() {
-		l.Icon(c.Key("icon"), tint.glyph, l.Rem(1.25), tint.icon)
+	ui.Key("row")
+	ui.Row().Items(ui.Center).Gap(l.Space(3)).Children(func() {
+		ui.Key("icon")
+		l.Icon(tint.glyph, l.Rem(1.25), tint.icon)
 		sm := l.Rem(0.875)
-		l.TextPx(c.Key("message"), t.message, sm, sm*1.375, WeightSemibold, l.T.Foreground, Wrapped()).
+		ui.Key("message")
+		l.TextPx(t.message, sm, sm*1.375, WeightSemibold, l.T.Foreground, Wrapped()).
 			Grow(1).Shrink(1).MinWidth(0)
 		if t.action != "" {
 			// shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-primary hover:bg-primary/10
-			id := ui.ID(c.Key("action-id"))
-			box, _ := l.pressable(c.Key("action"), id, t.action, l.Rem(0.75), l.T.Primary.WithAlpha(0.1),
+			ui.Key("action-id")
+			id := ui.ID()
+			ui.Key("action")
+			box, _ := l.pressable(id, t.action, l.Rem(0.75), l.T.Primary.WithAlpha(0.1),
 				gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 			box = box.Shrink(0).Items(ui.Center).PadX(l.Space(2)).PadY(l.Space(1))
 			if box.Clicked() {
@@ -241,20 +251,24 @@ func (l *Look) toastMainRow(c ui.C, n *Notifier, t *toast, tint toastTint, now t
 				t.startLeave(now)
 			}
 			box.Children(func() {
-				l.Text(c.Key("label"), t.action, TextSM, WeightSemibold, l.T.Primary)
+				ui.Key("label")
+				l.Text(t.action, TextSM, WeightSemibold, l.T.Primary)
 			})
 		}
 		// shrink-0 rounded-lg p-1 hover:bg-black/10 dark:hover:bg-white/10；aria-label 是「关闭」
-		id := ui.ID(c.Key("close-id"))
+		ui.Key("close-id")
+		id := ui.ID()
 		side := l.Rem(1) + 2*l.Space(1)
-		box, _ := l.pressable(c.Key("close"), id, locales.CommonClose(), l.Rem(0.75), l.wash(0.1, 0.1),
+		ui.Key("close")
+		box, _ := l.pressable(id, locales.CommonClose(), l.Rem(0.75), l.wash(0.1, 0.1),
 			gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 		box = box.Size(side, side).Shrink(0).Justify(ui.Center).Items(ui.Center)
 		if box.Clicked() {
 			t.startLeave(now)
 		}
 		box.Children(func() {
-			l.Icon(c.Key("x"), icons.X, l.Rem(1), l.T.MutedForeground)
+			ui.Key("x")
+			l.Icon(icons.X, l.Rem(1), l.T.MutedForeground)
 		})
 	})
 }
@@ -285,12 +299,14 @@ func (l *Look) inlineLine(aBtn, dBtn float32) (offset, height float32) {
 // toastDetail 是折叠在主行下面的报错原文：pl-8（与文案对齐，不钻到图标下面）> mt-1.5 > 折叠钮 [+ 展开块]。
 // 展开而不是直接铺开：提示语要短才有人读，但原因不能因此丢掉；「复制」是这一块的重点——
 // 用户拿到原文才谈得上去搜或者提 issue。
-func (l *Look) toastDetail(c ui.C, n *Notifier, t *toast, cardWidth float32, now time.Duration) {
-	ui.Column(c.Key("detail")).PadLeft(l.Space(8)).Children(func() {
-		ui.Column(c.Key("detail-box")).MarginTop(l.Space(1.5)).Children(func() {
-			l.toastToggle(c, t)
+func (l *Look) toastDetail(n *Notifier, t *toast, cardWidth float32, now time.Duration) {
+	ui.Key("detail")
+	ui.Column().PadLeft(l.Space(8)).Children(func() {
+		ui.Key("detail-box")
+		ui.Column().MarginTop(l.Space(1.5)).Children(func() {
+			l.toastToggle(t)
 			if t.expanded {
-				l.toastDetailBody(c, n, t, cardWidth, now)
+				l.toastDetailBody(n, t, cardWidth, now)
 			}
 		})
 	})
@@ -298,17 +314,20 @@ func (l *Look) toastDetail(c ui.C, n *Notifier, t *toast, cardWidth float32, now
 
 // toastToggle 是「查看详情 / 收起」：inline-flex items-center gap-0.5 rounded-md text-xs font-medium
 // text-muted-foreground transition-colors hover:text-foreground，图标 h-3.5 w-3.5 展开时转 90°（transition-transform）。
-func (l *Look) toastToggle(c ui.C, t *toast) {
+func (l *Look) toastToggle(t *toast) {
 	chevron, line := l.Rem(0.875), l.Rem(1) // text-xs 的行高 1rem
 	aBtn := line - (line-chevron)/2         // 基线 = 图标的下边缘
 	off, height := l.inlineLine(aBtn, line-aBtn)
-	ui.Row(c.Key("toggle-line")).Height(height).Items(ui.Start).Children(func() {
-		id := ui.ID(c.Key("toggle-id"))
+	ui.Key("toggle-line")
+	ui.Row().Height(height).Items(ui.Start).Children(func() {
+		ui.Key("toggle-id")
+		id := ui.ID()
 		label := locales.CommonViewDetail()
 		if t.expanded {
 			label = locales.CommonCollapse()
 		}
-		box, p := l.pressable(c.Key("toggle"), id, label, l.Rem(0.625), tokens.Color{},
+		ui.Key("toggle")
+		box, p := l.pressable(id, label, l.Rem(0.625), tokens.Color{},
 			gfx.HitOptions{Role: gfx.RoleButton, Expandable: true, Expanded: t.expanded, Cursor: gfx.PointerCursorHand})
 		box = box.Height(line).Items(ui.Center).Gap(l.Space(0.5)).MarginTop(off)
 		if box.Clicked() {
@@ -319,19 +338,21 @@ func (l *Look) toastToggle(c ui.C, t *toast) {
 		if t.expanded {
 			target = 1
 		}
-		angle := c.Canvas().Animate(id, slotChevron, target, l.Motion(DurationDefault, EaseStandard))
+		angle := ui.Canvas().Animate(id, slotChevron, target, l.Motion(DurationDefault, EaseStandard))
 		box.Children(func() {
-			l.toastChevron(c.Key("chevron"), chevron, angle, fg)
-			l.Text(c.Key("label"), label, TextXS, WeightMedium, fg)
+			ui.Key("chevron")
+			l.toastChevron(chevron, angle, fg)
+			ui.Key("label")
+			l.Text(label, TextXS, WeightMedium, fg)
 		})
 	})
 }
 
 // toastChevron 画折叠钮里的 ChevronRight：turn 是 0…1 的转动进度，1 即 rotate-90。
 // 静止（0° 与 90°）时用精确栅格化的图标——lucide 的 chevron-down 正是 chevron-right 转 90° 的结果；只有转动中途才走 Viva 的旋转绘制。
-func (l *Look) toastChevron(c ui.C, size, turn float32, color tokens.Color) ui.Box {
+func (l *Look) toastChevron(size, turn float32, color tokens.Color) ui.Box {
 	col := l.Col(color)
-	return ui.Slot(c).Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
+	return ui.Slot().Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
 		mark := l.markIcon(d)
 		tint := d.Fade(col)
 		switch {
@@ -348,8 +369,9 @@ func (l *Look) toastChevron(c ui.C, size, turn float32, color tokens.Color) ui.B
 
 // toastDetailBody 是展开的原文块：mt-1.5 rounded-lg bg-black/5 p-2 dark:bg-white/5，
 // 里面是等宽原文（max-h-40 可滚动）与「复制」按钮。
-func (l *Look) toastDetailBody(c ui.C, n *Notifier, t *toast, cardWidth float32, now time.Duration) {
-	body := ui.Column(c.Key("body")).MarginTop(l.Space(1.5)).Pad(l.Space(2)).
+func (l *Look) toastDetailBody(n *Notifier, t *toast, cardWidth float32, now time.Duration) {
+	ui.Key("body")
+	body := ui.Column().MarginTop(l.Space(1.5)).Pad(l.Space(2)).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, Surface{Bg: l.wash(0.05, 0.05), Radius: l.Rem(0.75)})
 		})
@@ -366,23 +388,25 @@ func (l *Look) toastDetailBody(c ui.C, n *Notifier, t *toast, cardWidth float32,
 		text := strings.Join(lines, "\n")
 		pre := func() {
 			// MaxLines(0)：不限行数，并认 \n 为硬换行（单行文字会把换行符当空格）；每行都已按渲染层的宽度折好，Viva 不会再折
-			box := ui.Text(c.Key("pre"), text).Mono().MaxLines(0).FontSize(toastDetailPx).LineHeight(lineH).
+			box := ui.Text(text).Mono().MaxLines(0).FontSize(toastDetailPx).LineHeight(lineH).
 				Color(l.Col(l.T.MutedForeground)).FillWidth()
 			// Mono 文字与渲染层 font-mono（Consolas 的行盒度量）的基线差零到一行（台账 B-022，见 baseline_mono.go）。
 			shiftBaseline(box, MonoBaselineShift(toastDetailPx, toastDetailPx, lineH, l.Scale))
 		}
 		if scrolls {
-			l.ScrollArea(c.Key("pre-scroll"), [4]float32{}, pre).Height(maxH)
+			ui.Key("pre-scroll")
+			l.ScrollArea([4]float32{}, pre).Height(maxH)
 		} else {
-			ui.Column(c.Key("pre-box")).Children(pre)
+			ui.Key("pre-box")
+			ui.Column().Children(pre)
 		}
-		l.toastCopyLine(c, n, t, now)
+		l.toastCopyLine(n, t, now)
 	})
 }
 
 // toastCopyLine 是「复制」按钮所在的行：按钮 mt-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5
 // text-[11px] font-medium text-muted-foreground hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10。
-func (l *Look) toastCopyLine(c ui.C, n *Notifier, t *toast, now time.Duration) {
+func (l *Look) toastCopyLine(n *Notifier, t *toast, now time.Duration) {
 	icon := l.Rem(0.75)
 	content := toastDetailPx * 1.5 // 按钮文字的行高：从 body 继承的 1.5 倍
 	py, mt := l.Space(0.5), l.Space(1.5)
@@ -390,13 +414,16 @@ func (l *Look) toastCopyLine(c ui.C, n *Notifier, t *toast, now time.Duration) {
 	// 基线 = 图标的下边缘；外边距盒（含 mt-1.5）在基线之上 mt + 基线位置，之下 btnH − 基线位置
 	baseline := py + (max(icon, content)-icon)/2 + icon
 	off, height := l.inlineLine(mt+baseline, btnH-baseline)
-	ui.Row(c.Key("copy-line")).Height(height).Items(ui.Start).Children(func() {
-		id := ui.ID(c.Key("copy-id"))
+	ui.Key("copy-line")
+	ui.Row().Height(height).Items(ui.Start).Children(func() {
+		ui.Key("copy-id")
+		id := ui.ID()
 		label := locales.CommonCopy()
 		if t.copied {
 			label = locales.ToastCopied()
 		}
-		box, p := l.pressable(c.Key("copy"), id, label, l.Rem(0.625), l.wash(0.05, 0.1),
+		ui.Key("copy")
+		box, p := l.pressable(id, label, l.Rem(0.625), l.wash(0.05, 0.1),
 			gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 		box = box.Height(btnH).Items(ui.Center).PadX(l.Space(1.5)).Gap(l.Space(1)).MarginTop(off + mt)
 		if box.Clicked() {
@@ -408,8 +435,10 @@ func (l *Look) toastCopyLine(c ui.C, n *Notifier, t *toast, now time.Duration) {
 		}
 		fg := MixToken(l.T.MutedForeground, l.T.Foreground, p)
 		box.Children(func() {
-			l.Icon(c.Key("icon"), icons.Copy, icon, fg)
-			l.TextPx(c.Key("label"), label, toastDetailPx, content, WeightMedium, fg)
+			ui.Key("icon")
+			l.Icon(icons.Copy, icon, fg)
+			ui.Key("label")
+			l.TextPx(label, toastDetailPx, content, WeightMedium, fg)
 		})
 	})
 }

@@ -73,9 +73,9 @@ func PaintIconExact(canvas *gfx.Canvas, ic gfx.Icon, bounds gfx.Rect, tint gfx.C
 // 落笔位置按上面的规则算：group 是容器变换之后的外框（由外层在绘制时填好，比图标先画），
 // 图标在容器里的偏移取自它自己的外框与 group 的差。容器是几个并排的子元素时用它（搜索框右端的清除钮与快捷键提示一组），
 // 容器自己就是图标按钮时用 Button 的 TranslateCentered。外框（IconSink 报的）仍是版面位置。
-func (l *Look) IconInTranslated(c ui.C, ic gfx.Icon, size float32, color tokens.Color, group *gfx.Rect) ui.Box {
+func (l *Look) IconInTranslated(ic gfx.Icon, size float32, color tokens.Color, group *gfx.Rect) ui.Box {
 	col := l.Col(color)
-	return ui.Slot(c).Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
+	return ui.Slot().Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
 		mark := l.markIcon(d)
 		dx := snapShiftLocal(group.X, 0, d.Rect.X-group.X)
 		dy := snapShiftLocal(group.Y, -group.Height/2, d.Rect.Y-group.Y)
@@ -86,9 +86,9 @@ func (l *Look) IconInTranslated(c ui.C, ic gfx.Icon, size float32, color tokens.
 
 // IconShifted 是 Icon 的一种：落笔位置在版面位置上再加 *shift（逻辑像素，由外层在绘制时填好，见 Button 的 TranslateCentered），
 // 且不吸附到整设备像素。外框（IconSink 报的、对照里与渲染层的 SVG 外框配对的）仍是版面位置。
-func (l *Look) IconShifted(c ui.C, ic gfx.Icon, size float32, color tokens.Color, shift *gfx.Point) ui.Box {
+func (l *Look) IconShifted(ic gfx.Icon, size float32, color tokens.Color, shift *gfx.Point) ui.Box {
 	col := l.Col(color)
-	return ui.Slot(c).Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
+	return ui.Slot().Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
 		mark := l.markIcon(d)
 		PaintIconExact(d.Canvas, ic, d.Rect, d.Fade(col), shift.X, shift.Y)
 		l.reportIcon(d, mark)

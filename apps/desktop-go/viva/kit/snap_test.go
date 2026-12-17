@@ -34,9 +34,9 @@ func firstInk(img image.Image) (col, row int) {
 func renderInkOrigins(t *testing.T, offs []float32) [][2]int {
 	t.Helper()
 	const width = 40
-	img := renderCells(t, len(offs), width, func(c ui.C, i int) {
-		ui.Column(c).Width(width).PadLeft(offs[i]).PadTop(offs[i]).Children(func() {
-			ui.Text(c, "H").FontSize(14).LineHeight(20).Color(gfx.RGBA(0, 0, 0, 1))
+	img := renderCells(t, len(offs), width, func(i int) {
+		ui.Column().Width(width).PadLeft(offs[i]).PadTop(offs[i]).Children(func() {
+			ui.Text("H").FontSize(14).LineHeight(20).Color(gfx.RGBA(0, 0, 0, 1))
 		})
 	})
 	out := make([][2]int, len(offs))

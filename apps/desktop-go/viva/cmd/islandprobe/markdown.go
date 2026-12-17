@@ -14,6 +14,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/markdown"
+	"github.com/vivaui/viva/ui"
 )
 
 // markdownArticle 生成约 size 字节的中文 Markdown 长文：标题、段落、列表、引用、代码块与表格交替出现
@@ -303,7 +304,7 @@ func benchMarkdown(src string) map[string]any {
 
 	// 跨块选择与复制：整篇选中取文本；再用坐标反查偏移（最近一次 Paint 的原点）。
 	t := time.Now()
-	text := view.SelectedText(components.MarkdownSelection{Anchor: 0, Focus: view.TextLen()})
+	text := view.SelectedText(ui.TextRange{Anchor: 0, Focus: view.TextLen()})
 	out["selectAllCopyMs"] = ms(time.Since(t))
 	out["selectAllCopyChars"] = len([]rune(text))
 	if off, ok := view.OffsetAt(gfx.Point{X: 200, Y: 300}); ok {

@@ -84,19 +84,20 @@ func (s *ConfigTransferSection) Close() {
 }
 
 // Page 声明「配置迁移」一块：两行说明加一枚按钮。
-func (s *ConfigTransferSection) Page(c ui.C) {
+func (s *ConfigTransferSection) Page() {
 	l := s.Look
 	s.w.drain()
 	idle := s.busy == xferIdle
 	secondary := func() kit.ButtonStyle {
 		return outlineBtn(l, shape(l, 2.25, 3, 1.5, kit.TextSM, kit.WeightMedium), l.T.Muted.WithAlpha(0.6))
 	}
-	l.SettingSection(c, locales.SettingsConfigTransferSection(), []kit.SettingRow{
+	l.SettingSection(locales.SettingsConfigTransferSection(), []kit.SettingRow{
 		{
 			Label: locales.SettingsConfigExport(), Description: locales.SettingsConfigExportDesc(),
 			Control: func() {
 				spec := kit.ButtonSpec{Label: locales.SettingsConfigExportStart(), Icon: icons.PackageOpen, Disabled: !idle}
-				if btn(l, c.Key("export"), spec, secondary(), s.busy == xferExport) {
+				ui.Key("export")
+				if btn(l, spec, secondary(), s.busy == xferExport) {
 					s.openExport()
 				}
 			},
@@ -105,7 +106,8 @@ func (s *ConfigTransferSection) Page(c ui.C) {
 			Label: locales.SettingsConfigImport(), Description: locales.SettingsConfigImportDesc(),
 			Control: func() {
 				spec := kit.ButtonSpec{Label: locales.SettingsConfigImportStart(), Icon: icons.FolderInput, Disabled: !idle}
-				if btn(l, c.Key("import"), spec, secondary(), s.busy == xferRead || s.busy == xferApply) {
+				ui.Key("import")
+				if btn(l, spec, secondary(), s.busy == xferRead || s.busy == xferApply) {
 					s.pickFile()
 				}
 			},
@@ -114,9 +116,11 @@ func (s *ConfigTransferSection) Page(c ui.C) {
 }
 
 // Dialogs 声明导出与导入两个对话框（浮层，不占版面）。
-func (s *ConfigTransferSection) Dialogs(c ui.C) {
-	s.exportDialog(c.Key("export-dialog"))
-	s.importDialog(c.Key("import-dialog"))
+func (s *ConfigTransferSection) Dialogs() {
+	ui.Key("export-dialog")
+	s.exportDialog()
+	ui.Key("import-dialog")
+	s.importDialog()
 }
 
 // ── 导出 ──

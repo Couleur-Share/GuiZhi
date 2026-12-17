@@ -19,16 +19,19 @@ type fieldPage struct {
 
 func openFieldPage(t *testing.T, p *fieldPage) *harness {
 	t.Helper()
-	return openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Fill().Pad(l.Space(6)).Gap(l.Space(4)).Children(func() {
-			input := l.FieldInput(c.Key("field"), &p.field, p.spec)
+	return openPage(t, still(), 400, 200, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Fill().Pad(l.Space(6)).Gap(l.Space(4)).Children(func() {
+			ui.Key("field")
+			input := l.FieldInput(&p.field, p.spec)
 			if input.Changed() {
 				p.changed++
 			}
 			if input.Submitted() {
 				p.submitted++
 			}
-			l.Button(c.Key("other"), ButtonSpec{Label: "别处"}, ButtonStyle{Height: l.Rem(2), PadX: l.Space(3)})
+			ui.Key("other")
+			l.Button(ButtonSpec{Label: "别处"}, ButtonStyle{Height: l.Rem(2), PadX: l.Space(3)})
 		})
 	})
 }

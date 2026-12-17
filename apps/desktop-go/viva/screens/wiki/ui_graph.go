@@ -116,7 +116,7 @@ func (s *Screen) GraphWheel(e gfx.ScrollEvent) gfx.EventResult {
 }
 
 // graphView 是关系图谱区（WikiGraphView）：读取中、读取失败、还没有页面关系，或画布加图例与截断提示。
-func (s *Screen) graphView(c ui.C, v View) {
+func (s *Screen) graphView(v View) {
 	l := s.Look
 	t := l.T
 	g := &s.graph
@@ -128,41 +128,46 @@ func (s *Screen) graphView(c ui.C, v View) {
 			s.spawn(func() { s.Store.LoadGraph() })
 		}
 	}
-	c = c.Key("graph")
+	ui.Key("graph")
 	switch {
 	case v.Graph == nil && v.GraphError != "":
 		g.rect = gfx.Rect{}
-		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).Children(func() {
-			if l.LoadErrorState(c.Key("error"), v.GraphError) {
+		ui.Column().Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).Children(func() {
+			ui.Key("error")
+			if l.LoadErrorState(v.GraphError) {
 				s.spawn(func() { s.Store.LoadGraph() })
 			}
 		})
 	case v.Graph == nil:
 		g.rect = gfx.Rect{}
-		ui.Row(c).Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).Children(func() {
-			l.Spinner(c.Key("spin"), l.Rem(1), t.MutedForeground)
+		ui.Row().Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).Children(func() {
+			ui.Key("spin")
+			l.Spinner(l.Rem(1), t.MutedForeground)
 		})
 	case v.Graph.Empty():
 		g.rect = gfx.Rect{}
-		ui.Row(c).Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).PadSides(0, l.Space(6), 0, l.Space(6)).Children(func() {
-			l.Text(c.Key("empty"), locales.WikiGraphEmpty(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped())
+		ui.Row().Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).PadSides(0, l.Space(6), 0, l.Space(6)).Children(func() {
+			ui.Key("empty")
+			l.Text(locales.WikiGraphEmpty(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped())
 		})
 	default:
-		s.graphCanvas(c, v)
+		s.graphCanvas(v)
 	}
 }
 
 // graphCanvas 是画布：relative min-h-0 flex-1 overflow-hidden，铺满的一块绘制区，上面叠图例与截断提示。
-func (s *Screen) graphCanvas(c ui.C, v View) {
+func (s *Screen) graphCanvas(v View) {
 	g := &s.graph
 	model := v.Graph
-	ui.Stack(c).Grow(1).MinWidth(0).FillHeight().Clip().Children(func() {
-		id := ui.ID(c.Key("canvas"))
+	ui.Stack().Grow(1).MinWidth(0).FillHeight().Clip().Children(func() {
+		ui.Key("canvas")
+		id := ui.ID()
 		cursor := gfx.PointerCursorDefault
 		if g.dragging && g.moved {
 			cursor = gfx.PointerCursorGrabbing
 		}
-		ui.Row(c.Key("canvas-box")).Absolute().Inset(0).
+		ui.Key("canvas-box")
+		ui.Row().Absolute().Inset(0).
 			HitWith(id, locales.WikiViewGraph(), gfx.HitOptions{Role: gfx.RoleGroup, Cursor: cursor}).
 			Draw(func(d *ui.DrawContext) {
 				g.rect = d.Rect
@@ -170,9 +175,9 @@ func (s *Screen) graphCanvas(c ui.C, v View) {
 				s.paintGraph(d, model, v.SelectedPageID)
 			})
 		if model.Truncated() {
-			s.truncatedBadge(c, model)
+			s.truncatedBadge(model)
 		}
-		s.graphLegend(c)
+		s.graphLegend()
 	})
 }
 
@@ -300,36 +305,41 @@ func (s *Screen) paintGraph(d *ui.DrawContext, m *GraphModel, selectedID string)
 
 // truncatedBadge 是左上角的「按连接度显示 N / M 个页面」：pointer-events-none absolute left-3 top-3 rounded-lg border border-border/70
 // bg-background/85 px-2.5 py-1 text-[11px] text-muted-foreground。
-func (s *Screen) truncatedBadge(c ui.C, m *GraphModel) {
+func (s *Screen) truncatedBadge(m *GraphModel) {
 	l := s.Look
 	t := l.T
-	ui.Row(c.Key("truncated")).Absolute().Top(l.Space(3)).Left(l.Space(3)).Items(ui.Center).
+	ui.Key("truncated")
+	ui.Row().Absolute().Top(l.Space(3)).Left(l.Space(3)).Items(ui.Center).
 		PadSides(l.Space(1)+1, l.Space(2.5)+1, l.Space(1)+1, l.Space(2.5)+1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Background.WithAlpha(0.85), Border: t.Border.WithAlpha(0.7), BorderW: 1, Radius: s.radiusLG()})
 		}).Children(func() {
-		l.TextPx(c.Key("text"), locales.WikiGraphTruncated(len(m.Nodes), m.Total), 11, px11Line, kit.WeightNormal, t.MutedForeground)
+		ui.Key("text")
+		l.TextPx(locales.WikiGraphTruncated(len(m.Nodes), m.Total), 11, px11Line, kit.WeightNormal, t.MutedForeground)
 	})
 }
 
 // graphLegend 是左下角的图例：pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-lg border border-border/60
 // bg-background/70 px-3 py-1.5，每项是一枚 10px 的色点加类型名（text-[11px]，间距 1.5）。
-func (s *Screen) graphLegend(c ui.C) {
+func (s *Screen) graphLegend() {
 	l := s.Look
 	t := l.T
 	names := [3]string{locales.WikiKindTopic(), locales.WikiKindEntity(), locales.WikiKindConcept()}
-	ui.Row(c.Key("legend")).Absolute().Bottom(l.Space(3)).Left(l.Space(3)).Items(ui.Center).Gap(l.Space(3)).
+	ui.Key("legend")
+	ui.Row().Absolute().Bottom(l.Space(3)).Left(l.Space(3)).Items(ui.Center).Gap(l.Space(3)).
 		PadSides(l.Space(1.5)+1, l.Space(3)+1, l.Space(1.5)+1, l.Space(3)+1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Background.WithAlpha(0.7), Border: t.Border.WithAlpha(0.6), BorderW: 1, Radius: s.radiusLG()})
 		}).Children(func() {
 		for i, name := range names {
 			color := graphKindColors[i]
-			ui.Row(c.Key("legend-" + name)).Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
-				ui.Slot(c.Key("dot")).Size(l.Space(2.5), l.Space(2.5)).Shrink(0).Draw(func(d *ui.DrawContext) {
+			ui.Key("legend-" + name)
+			ui.Row().Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
+				ui.Slot().Size(l.Space(2.5), l.Space(2.5)).Shrink(0).Draw(func(d *ui.DrawContext) {
 					d.Canvas.Rounded(d.Rect, d.Rect.Width/2, d.Fade(l.Col(color)))
 				})
-				l.TextPx(c.Key("text"), name, 11, px11Line, kit.WeightNormal, t.MutedForeground)
+				ui.Key("text")
+				l.TextPx(name, 11, px11Line, kit.WeightNormal, t.MutedForeground)
 			})
 		}
 	})

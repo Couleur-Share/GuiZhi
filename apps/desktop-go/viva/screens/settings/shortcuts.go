@@ -119,63 +119,70 @@ func (s *Shortcuts) load() {
 }
 
 // Page 声明整页：快捷键分区加使用提示分区。
-func (s *Shortcuts) Page(c ui.C) {
+func (s *Shortcuts) Page() {
 	l := s.Look
 	s.init()
 	s.mb.drain()
 	s.load()
-	l.SettingsContent(c, locales.SettingsShortcuts(), func() {
-		l.SettingSections(c, func() {
-			l.SettingSectionBody(c, locales.SettingsShortcutOptions(), func() {
+	l.SettingsContent(locales.SettingsShortcuts(), func() {
+		l.SettingSections(func() {
+			l.SettingSectionBody(locales.SettingsShortcutOptions(), func() {
 				for i, it := range shortcutItems {
-					s.item(c.Key(it.action), i, it)
+					ui.Key(it.action)
+					s.item(i, it)
 				}
 			})
-			l.SettingSectionBody(c.Key("tips"), locales.SettingsShortcutTips(), func() { s.tips(c) })
+			ui.Key("tips")
+			l.SettingSectionBody(locales.SettingsShortcutTips(), func() { s.tips() })
 		})
 	})
 }
 
 // tips 是使用提示（p-4 text-sm text-muted-foreground space-y-2）。
-func (s *Shortcuts) tips(c ui.C) {
+func (s *Shortcuts) tips() {
 	l := s.Look
-	ui.Column(c).FillWidth().Pad(l.Space(4)).Gap(l.Space(2)).Children(func() {
+	ui.Column().FillWidth().Pad(l.Space(4)).Gap(l.Space(2)).Children(func() {
 		for i, tip := range []string{
 			locales.SettingsShortcutTip1(), locales.SettingsShortcutTip2(), locales.SettingsShortcutTip3(), locales.SettingsShortcutModeDesc(),
 		} {
 			// 渲染层是 <p>• {tip}</p>：「• 」与正文是两个相邻文本节点，拆成两段画对照才逐段对得上。
-			l.TextRuns(c.Key(string(rune('a'+i))), kit.TextSM, kit.WeightNormal, l.T.MutedForeground, "• ", tip)
+			ui.Key(string(rune('a' + i)))
+			l.TextRuns(kit.TextSM, kit.WeightNormal, l.T.MutedForeground, "• ", tip)
 		}
 	})
 }
 
 // item 声明一项快捷键：左侧标签、说明与冲突提示，右侧模式下拉、录制框与清除按钮。
-func (s *Shortcuts) item(c ui.C, idx int, it shortcutItem) {
+func (s *Shortcuts) item(idx int, it shortcutItem) {
 	l := s.Look
 	t := l.T
 	label := it.label()
-	l.ShortcutRow(c, idx == len(shortcutItems)-1, func() {
-		l.Text(c, label, kit.TextSM, kit.WeightMedium, t.Foreground, kit.Wrapped())
-		l.Text(c.Key("desc"), it.desc(), textXSNormal, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1.5))
+	l.ShortcutRow(idx == len(shortcutItems)-1, func() {
+		l.Text(label, kit.TextSM, kit.WeightMedium, t.Foreground, kit.Wrapped())
+		ui.Key("desc")
+		l.Text(it.desc(), textXSNormal, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1.5))
 		if other := s.conflicts[it.action]; other != "" {
-			ui.Row(c.Key("conflict")).Items(ui.Center).Gap(l.Space(1.5)).MarginTop(l.Space(2)).Children(func() {
-				l.Icon(c, icons.TriangleAlert, l.Space(3.5), red500)
-				l.Text(c.Key("text"), locales.SettingsConflictWith(s.labelOf(other)), kit.TextXS, kit.WeightMedium, red500, kit.Wrapped())
+			ui.Key("conflict")
+			ui.Row().Items(ui.Center).Gap(l.Space(1.5)).MarginTop(l.Space(2)).Children(func() {
+				l.Icon(icons.TriangleAlert, l.Space(3.5), red500)
+				ui.Key("text")
+				l.Text(locales.SettingsConflictWith(s.labelOf(other)), kit.TextXS, kit.WeightMedium, red500, kit.Wrapped())
 			})
 		}
 	}, func() {
-		s.modeSelect(c, idx, it)
-		s.recorders[idx].declare(l, c.Key("recorder"), locales.SettingsShortcutInputLabel(label), s.accelerators[it.action], func(accel string) {
+		s.modeSelect(idx, it)
+		ui.Key("recorder")
+		s.recorders[idx].declare(l, locales.SettingsShortcutInputLabel(label), s.accelerators[it.action], func(accel string) {
 			s.change(it.action, accel)
 		})
-		s.clearSlot(c, it, label)
+		s.clearSlot(it, label)
 	})
 }
 
 // modeSelect 是「全局 / 局部」下拉：外层 <div class="w-[110px]">，className 的 h-9 text-xs 落在 Select 的容器上，
 // 触发按钮自己仍是 w-full h-10 text-sm，所以按钮（40px）比容器（36px）高，向下溢出 4px；容器让一行的对齐按 36px 算。
 // 按钮没有 aria-label，可访问名取按钮里的文字（当前模式的名称）。
-func (s *Shortcuts) modeSelect(c ui.C, idx int, it shortcutItem) {
+func (s *Shortcuts) modeSelect(idx int, it shortcutItem) {
 	l := s.Look
 	options := []kit.SelectOption{
 		{Value: services.ShortcutModeGlobal, Label: locales.SettingsShortcutModeGlobal()},
@@ -187,8 +194,10 @@ func (s *Shortcuts) modeSelect(c ui.C, idx int, it shortcutItem) {
 			current = o.Label
 		}
 	}
-	ui.Column(c.Key("mode-box")).Width(110).Height(l.Rem(2.25)).Shrink(0).Children(func() {
-		picked, changed := l.Select(c.Key("mode"), &s.modeSels[idx], kit.SelectSpec{
+	ui.Key("mode-box")
+	ui.Column().Width(110).Height(l.Rem(2.25)).Shrink(0).Children(func() {
+		ui.Key("mode")
+		picked, changed := l.Select(&s.modeSels[idx], kit.SelectSpec{
 			Label: current, Value: s.modes[it.action], MenuMinWidth: 110, Width: 110, Options: options,
 		})
 		if changed {
@@ -198,25 +207,29 @@ func (s *Shortcuts) modeSelect(c ui.C, idx int, it shortcutItem) {
 }
 
 // clearSlot 是 w-8 的清除按钮位：有快捷键才显示（p-2 圆形图标按钮，悬停 bg-muted、text-destructive）。
-func (s *Shortcuts) clearSlot(c ui.C, it shortcutItem, label string) {
+func (s *Shortcuts) clearSlot(it shortcutItem, label string) {
 	l := s.Look
 	t := l.T
-	slot := ui.Row(c.Key("clear-slot")).Width(l.Rem(2)).Shrink(0).Height(l.Rem(2)).Center()
+	ui.Key("clear-slot")
+	slot := ui.Row().Width(l.Rem(2)).Shrink(0).Height(l.Rem(2)).Center()
 	slot.Children(func() {
 		if s.accelerators[it.action] == "" {
 			return
 		}
 		name := locales.SettingsClearShortcutFor(label)
 		size := l.Rem(2)
-		cc := c.Key("clear")
-		btn := ui.Row(cc).Size(size, size).Center().Radius(size/2).
-			HitWith(ui.ID(cc), name, hitButton)
+		ui.Key("clear")
+		btn := ui.Row().Size(size, size).Center().Radius(size/2).
+			HitWith(ui.ID(), name, hitButton)
 		ink := t.MutedForeground
 		if btn.State().Hovered {
 			ink = t.Destructive
 			btn = btn.Background(l.Col(t.Muted))
 		}
-		btn.Children(func() { l.Icon(c.Key("icon"), icons.X, l.Rem(1), ink) })
+		btn.Children(func() {
+			ui.Key("icon")
+			l.Icon(icons.X, l.Rem(1), ink)
+		})
 		if btn.Clicked() {
 			s.clear(it.action)
 		}

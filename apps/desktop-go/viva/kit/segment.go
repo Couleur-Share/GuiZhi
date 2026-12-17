@@ -39,14 +39,14 @@ type SegmentSpec struct {
 
 // SegmentGrid 是一排等宽的分段按钮（grid grid-cols-N gap-3）：按钮横向均分，高度取最高的一枚。
 // 内边距由调用方决定（主题模式与字号档的 p-4，动效偏好是 space-y-3 里的一块）。
-func (l *Look) SegmentGrid(c ui.C, body func()) ui.Box {
-	return ui.Row(c).FillWidth().Gap(l.Space(3)).Children(body)
+func (l *Look) SegmentGrid(body func()) ui.Box {
+	return ui.Row().FillWidth().Gap(l.Space(3)).Children(body)
 }
 
 // Segment 画一枚分段按钮，返回按钮盒（Clicked() 取点击）。须放在 SegmentGrid 里。
-func (l *Look) Segment(c ui.C, spec SegmentSpec) ui.Box {
+func (l *Look) Segment(spec SegmentSpec) ui.Box {
 	t := l.T
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	radius := l.Rem(1)
 	liftPx := l.Rem(0.125) // -translate-y-0.5
 	// 内边距之外是 app-settings-subtle 的 1px 边框；选中项在渲染层没有边框，但同一行的按钮被网格拉到同样的高度、
@@ -55,9 +55,9 @@ func (l *Look) Segment(c ui.C, spec SegmentSpec) ui.Box {
 
 	var box ui.Box
 	// 槽占住网格单元（flex-1，高度由内容与同行最高的一枚决定）；按钮在槽里整体上移，版面不动。
-	ui.Row(c).Grow(1).Basis(0).MinWidth(0).Items(ui.Stretch).Children(func() {
-		id := ui.ID(c)
-		row := ui.Row(c).Grow(1).MinWidth(0).Items(ui.Center).Justify(ui.Center).PadSides(padY, padX, padY, padX)
+	ui.Row().Grow(1).Basis(0).MinWidth(0).Items(ui.Stretch).Children(func() {
+		id := ui.ID()
+		row := ui.Row().Grow(1).MinWidth(0).Items(ui.Center).Justify(ui.Center).PadSides(padY, padX, padY, padX)
 		box = row.HitWith(id, spec.Name, gfx.HitOptions{Role: gfx.RoleButton, Selected: spec.On, Cursor: gfx.PointerCursorHand})
 		l.noteStop(box)
 		state := box.State()

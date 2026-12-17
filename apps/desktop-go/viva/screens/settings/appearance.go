@@ -75,22 +75,22 @@ func (a *Appearance) save(mutate func(*settings.Values)) bool {
 }
 
 // Page 声明整页：标题加五个分区。
-func (a *Appearance) Page(c ui.C) {
+func (a *Appearance) Page() {
 	l := a.Look
 	a.finishPick()
-	l.SettingsContent(c, locales.SettingsAppearance(), func() {
-		l.SettingSections(c, func() {
-			a.themeMode(c)
-			a.themeColor(c)
-			a.fontSize(c)
-			a.motion(c)
-			a.backgroundImage(c)
+	l.SettingsContent(locales.SettingsAppearance(), func() {
+		l.SettingSections(func() {
+			a.themeMode()
+			a.themeColor()
+			a.fontSize()
+			a.motion()
+			a.backgroundImage()
 		})
 	})
 }
 
 // themeMode 是「主题模式」分区：浅色、深色、跟随系统三个等宽分段按钮。
-func (a *Appearance) themeMode(c ui.C) {
+func (a *Appearance) themeMode() {
 	l := a.Look
 	cur := a.Store.Values().UI.ThemeMode
 	modes := []struct {
@@ -102,14 +102,15 @@ func (a *Appearance) themeMode(c ui.C) {
 		{settings.ThemeDark, locales.SettingsDark(), icons.Moon},
 		{settings.ThemeSystem, locales.SettingsSystem(), icons.Monitor},
 	}
-	l.SettingSectionBody(c, locales.SettingsThemeMode(), func() {
-		ui.Column(c).FillWidth().Pad(l.Space(4)).Children(func() {
-			l.SegmentGrid(c, func() {
+	l.SettingSectionBody(locales.SettingsThemeMode(), func() {
+		ui.Column().FillWidth().Pad(l.Space(4)).Children(func() {
+			l.SegmentGrid(func() {
 				for _, m := range modes {
-					seg := l.Segment(c.Key(string(m.id)), kit.SegmentSpec{Name: m.label, On: cur == m.id, Content: func(fg tokens.Color) {
-						ui.Row(c).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-							l.Icon(c, m.icon, l.Rem(1), fg)
-							l.TextPx(c, m.label, 13, 19.5, kit.WeightMedium, fg)
+					ui.Key(string(m.id))
+					seg := l.Segment(kit.SegmentSpec{Name: m.label, On: cur == m.id, Content: func(fg tokens.Color) {
+						ui.Row().Items(ui.Center).Gap(l.Space(2)).Children(func() {
+							l.Icon(m.icon, l.Rem(1), fg)
+							l.TextPx(m.label, 13, 19.5, kit.WeightMedium, fg)
 						})
 					}})
 					if seg.Clicked() {
@@ -122,25 +123,26 @@ func (a *Appearance) themeMode(c ui.C) {
 }
 
 // fontSize 是「字体大小」分区：小、中、大三档，每档两行（名称与像素值）。
-func (a *Appearance) fontSize(c ui.C) {
+func (a *Appearance) fontSize() {
 	l := a.Look
 	cur := a.Store.Values().UI.FontSize
 	names := map[string]string{
 		"small": locales.SettingsFontSmall(), "medium": locales.SettingsFontMedium(), "large": locales.SettingsFontLarge(),
 	}
-	l.SettingSectionBody(c, locales.SettingsFontSize(), func() {
-		ui.Column(c).FillWidth().Pad(l.Space(4)).Children(func() {
-			l.SegmentGrid(c, func() {
+	l.SettingSectionBody(locales.SettingsFontSize(), func() {
+		ui.Column().FillWidth().Pad(l.Space(4)).Children(func() {
+			l.SegmentGrid(func() {
 				for _, f := range tokens.FontSizes {
 					name, px := names[f.ID], strconv.Itoa(f.Px)
-					seg := l.Segment(c.Key(f.ID), kit.SegmentSpec{
+					ui.Key(f.ID)
+					seg := l.Segment(kit.SegmentSpec{
 						// aria-label 是「名称, 像素px」
 						Name: name + ", " + px + "px", On: string(cur) == f.ID,
 						Content: func(fg tokens.Color) {
-							ui.Column(c).Items(ui.Center).Children(func() {
-								l.TextPx(c, name, 13, 19.5, kit.WeightMedium, fg)
+							ui.Column().Items(ui.Center).Children(func() {
+								l.TextPx(name, 13, 19.5, kit.WeightMedium, fg)
 								// span.block text-[11px] opacity-70 mt-0.5：{size.value}px 在 DOM 里是两个文本节点
-								l.TextRunsPx(c, 11, 16.5, kit.WeightMedium, kit.Fade(fg, 0.7), px, "px").MarginTop(l.Space(0.5))
+								l.TextRunsPx(11, 16.5, kit.WeightMedium, kit.Fade(fg, 0.7), px, "px").MarginTop(l.Space(0.5))
 							})
 						},
 					})
@@ -154,7 +156,7 @@ func (a *Appearance) fontSize(c ui.C) {
 }
 
 // motion 是「动画」分区：一段说明加四个等宽分段按钮。
-func (a *Appearance) motion(c ui.C) {
+func (a *Appearance) motion() {
 	l := a.Look
 	t := l.T
 	cur := a.Store.Values().UI.MotionPreference
@@ -167,13 +169,14 @@ func (a *Appearance) motion(c ui.C) {
 		{settings.MotionReduced, locales.SettingsMotionReduced()},
 		{settings.MotionStandard, locales.SettingsMotionStandard()},
 	}
-	l.SettingSectionBody(c, locales.SettingsMotionTitle(), func() {
-		ui.Column(c).FillWidth().Pad(l.Space(4)).Gap(l.Space(3)).Children(func() {
-			l.Text(c, locales.SettingsMotionDesc(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
-			l.SegmentGrid(c, func() {
+	l.SettingSectionBody(locales.SettingsMotionTitle(), func() {
+		ui.Column().FillWidth().Pad(l.Space(4)).Gap(l.Space(3)).Children(func() {
+			l.Text(locales.SettingsMotionDesc(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+			l.SegmentGrid(func() {
 				for _, o := range options {
-					seg := l.Segment(c.Key(string(o.id)), kit.SegmentSpec{Name: o.label, On: cur == o.id, Content: func(fg tokens.Color) {
-						l.TextPx(c, o.label, 13, 19.5, kit.WeightMedium, fg)
+					ui.Key(string(o.id))
+					seg := l.Segment(kit.SegmentSpec{Name: o.label, On: cur == o.id, Content: func(fg tokens.Color) {
+						l.TextPx(o.label, 13, 19.5, kit.WeightMedium, fg)
 					}})
 					if seg.Clicked() {
 						a.save(func(v *settings.Values) { v.UI.MotionPreference = o.id })

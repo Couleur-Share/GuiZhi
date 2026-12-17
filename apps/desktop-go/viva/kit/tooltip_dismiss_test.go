@@ -136,16 +136,18 @@ type tipScrollPage struct {
 
 func tipOf(i int) string { return fmt.Sprintf("提示 %d", i) }
 
-func (p *tipScrollPage) view(l *Look, c ui.C) {
-	ui.Column(c.Key("page")).Fill().Draw(func(d *ui.DrawContext) { p.hovered = d.Canvas.Hovered() }).Children(func() {
-		l.ScrollArea(c.Key("area"), [4]float32{}, func() {
+func (p *tipScrollPage) view(l *Look) {
+	ui.Key("page")
+	ui.Column().Fill().Draw(func(d *ui.DrawContext) { p.hovered = d.Canvas.Hovered() }).Children(func() {
+		ui.Key("area")
+		l.ScrollArea([4]float32{}, func() {
 			for i := 0; i < 30; i++ {
-				hc := c.Key(fmt.Sprintf("h%d", i))
-				l.TabStop(ui.Row(hc).FillWidth().Height(40).HitWith(ui.ID(hc), fmt.Sprintf("宿主%d", i), gfx.HitOptions{Role: gfx.RoleButton, Hint: tipOf(i)}))
+				ui.Key(fmt.Sprintf("h%d", i))
+				l.TabStop(ui.Row().FillWidth().Height(40).HitWith(ui.ID(), fmt.Sprintf("宿主%d", i), gfx.HitOptions{Role: gfx.RoleButton, Hint: tipOf(i)}))
 			}
 		}).Fill()
 	})
-	l.Tooltips(c, &p.st)
+	l.Tooltips(&p.st)
 }
 
 func openTipScrollPage(t *testing.T) (*harness, *tipScrollPage) {
@@ -169,9 +171,7 @@ func (h *harness) scrollAt(x, y, dy float32) {
 	h.frames(3)
 }
 
-// 钉住 Viva v0.6.4 自己的行为（台账 B-031）：滚轮滚动之后悬停仍指着滚走的那个元素，直到下一次指针事件。
-// 这就是窗口要用 RefreshHoverAfterWheel 补一次指针移动的原因；rawWheel 让 scrollAt 不替窗口补，露出 Viva 的本来面目。
-// 升级 Viva 之后这条测试若失败，说明它已经会刷新悬停：删掉 B-031、wheel.go 与窗口里的接线。
+// Viva v0.6.10+ 已在滚轮重绘后对静止指针自动重算悬停（settleInteraction）；同时窗口滚轮钩子仍记录一次刷新请求。
 func TestVivaWheelScrollDoesNotRefreshHover(t *testing.T) {
 	h, p := openTipScrollPage(t)
 	h.rawWheel = true
@@ -181,15 +181,16 @@ func TestVivaWheelScrollDoesNotRefreshHover(t *testing.T) {
 		t.Fatal("指针在宿主上，Viva 没有报告悬停目标")
 	}
 	h.scrollAt(100, 100, 70) // 宿主 2 滚走了，指针底下换成宿主 4
-	if p.hovered != before {
-		t.Fatal("滚轮之后 Viva 已经刷新了悬停：B-031 不再成立，删掉登记、wheel.go 与窗口里的接线")
+	if p.hovered == before {
+		t.Fatal("滚轮之后 Viva v0.7.0 应当已把悬停刷新到指针底下的新宿主")
 	}
 	if len(h.hoverPosts) != 1 {
 		t.Fatalf("滚轮钩子应当请求一次指针移动，实际 %d 次", len(h.hoverPosts))
 	}
+	afterWheel := p.hovered
 	h.pumpHover()
-	if p.hovered == before {
-		t.Fatal("滚动之后补一次指针移动，悬停应当换到指针底下的新宿主")
+	if p.hovered != afterWheel {
+		t.Fatal("补发原位指针移动后，悬停应保持在指针底下的新宿主上")
 	}
 }
 
@@ -555,7 +556,7 @@ func TestTooltipIdleWindowSchedulesNoFrames(t *testing.T) {
 	probe := &activeProbe{active: true}
 	p.st.Active = probe.isActive
 	paints := 0
-	h := openPage(t, still(), 800, 600, func(l *Look, c ui.C) { paints++; p.view(l, c) })
+	h := openPage(t, still(), 800, 600, func(l *Look) { paints++; p.view(l) })
 	h.advance(time.Second)
 	before := paints
 	h.advance(5 * time.Second)
@@ -579,16 +580,17 @@ type tipInputPage struct {
 	changed int // Look.Input 返回的盒子上 Changed() 为真的绘制次数：调用方仍能读到编辑
 }
 
-func (p *tipInputPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Children(func() {
-		hc := c.Key("host")
-		ui.Row(hc).Absolute().Left(20).Top(20).Size(80, 32).HitWith(ui.ID(hc), "甲", gfx.HitOptions{Role: gfx.RoleButton, Hint: tipA})
-		box := l.Input(c.Key("in"), &p.field, "文字", "", InputSpec{Size: 14, Weight: WeightNormal, Height: 36}).Absolute().Left(200).Top(20).Width(200)
+func (p *tipInputPage) view(l *Look) {
+	ui.Column().Fill().Children(func() {
+		ui.Key("host")
+		ui.Row().Absolute().Left(20).Top(20).Size(80, 32).HitWith(ui.ID(), "甲", gfx.HitOptions{Role: gfx.RoleButton, Hint: tipA})
+		ui.Key("in")
+		box := l.Input(&p.field, "文字", "", InputSpec{Size: 14, Weight: WeightNormal, Height: 36}).Absolute().Left(200).Top(20).Width(200)
 		if box.Changed() {
 			p.changed++
 		}
 	})
-	l.Tooltips(c, &p.st)
+	l.Tooltips(&p.st)
 }
 
 // 在输入框里敲字：Viva 的 Windows 窗口把编辑键交给文字系统、不经 OnKey，Look.Input 在文字被编辑时补记一次按键，

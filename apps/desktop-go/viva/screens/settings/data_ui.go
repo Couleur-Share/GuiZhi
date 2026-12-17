@@ -114,13 +114,13 @@ func iconBtn(l *kit.Look, size float32, hoverBg, hoverFg tokens.Color) kit.Butto
 }
 
 // btn 声明一枚按钮并返回是否被点击。busy 时图标换成转圈（渲染层 Loader2Icon animate-spin 顶替图标），按钮同时禁用。
-func btn(l *kit.Look, c ui.C, spec kit.ButtonSpec, st kit.ButtonStyle, busy bool) bool {
+func btn(l *kit.Look, spec kit.ButtonSpec, st kit.ButtonStyle, busy bool) bool {
 	if busy {
 		spec.Busy, spec.Icon = true, gfx.Icon{}
 		spec.Disabled = true
 	}
 	st.DisabledOpacity = disabledOpacity(st)
-	return l.Button(c, spec, st).Clicked()
+	return l.Button(spec, st).Clicked()
 }
 
 func disabledOpacity(st kit.ButtonStyle) float32 {
@@ -131,32 +131,35 @@ func disabledOpacity(st kit.ButtonStyle) float32 {
 }
 
 // spinnerBox 是列表加载中的占位：h-24 居中的小转圈（Spinner size="sm" tone="muted"）。
-func spinnerBox(l *kit.Look, c ui.C) {
-	ui.Row(c).FillWidth().Height(l.Rem(6)).Items(ui.Center).Justify(ui.Center).Children(func() {
-		l.Spinner(c.Key("spinner"), l.Rem(1), l.T.MutedForeground)
+func spinnerBox(l *kit.Look) {
+	ui.Row().FillWidth().Height(l.Rem(6)).Items(ui.Center).Justify(ui.Center).Children(func() {
+		ui.Key("spinner")
+		l.Spinner(l.Rem(1), l.T.MutedForeground)
 	})
 }
 
 // ── 胶囊徽标 ──
 
 // pill 画一枚圆角全满的徽标：px-2 py-0.5，文字 text-xs 或 text-[11px]。
-func pill(l *kit.Look, c ui.C, text string, bg, fg tokens.Color, px float32, shrink0 bool) {
-	row := ui.Row(c).Items(ui.Center).PadSides(l.Space(0.5), l.Space(2), l.Space(0.5), l.Space(2)).
+func pill(l *kit.Look, text string, bg, fg tokens.Color, px float32, shrink0 bool) {
+	row := ui.Row().Items(ui.Center).PadSides(l.Space(0.5), l.Space(2), l.Space(0.5), l.Space(2)).
 		Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: bg, Radius: d.Rect.Height / 2}) })
 	if shrink0 {
 		row = row.Shrink(0)
 	}
 	row.Children(func() {
 		if px > 0 {
-			l.TextPx(c.Key("text"), text, px, px*1.5, kit.WeightNormal, fg) // text-[11px]：px 字面量，行高继承 1.5
+			ui.Key("text")
+			l.TextPx(text, px, px*1.5, kit.WeightNormal, fg) // text-[11px]：px 字面量，行高继承 1.5
 			return
 		}
-		l.Text(c.Key("text"), text, kit.TextXS, kit.WeightNormal, fg)
+		ui.Key("text")
+		l.Text(text, kit.TextXS, kit.WeightNormal, fg)
 	})
 }
 
 // backupKindBadge 是旧快照行首的来源徽标（BackupKindBadge）：手动 primary，自动 muted，升级前琥珀，恢复前紫罗兰。
-func backupKindBadge(l *kit.Look, c ui.C, kind string) {
+func backupKindBadge(l *kit.Look, kind string) {
 	t := l.T
 	pick := func(light, dark string) tokens.Color {
 		if l.Dark {
@@ -175,15 +178,15 @@ func backupKindBadge(l *kit.Look, c ui.C, kind string) {
 	case "pre-restore":
 		label, bg, fg = locales.SettingsBackupKindPreRestore(), tokens.Tailwind("violet-500").WithAlpha(0.15), pick("violet-600", "violet-400")
 	}
-	pill(l, c, label, bg, fg, 11, true)
+	pill(l, label, bg, fg, 11, true)
 }
 
 // ── 文本框 ──
 
 // labeledField 是 components/ui/Input：可选的标签（text-sm font-medium）、文本框（h-10）与错误行（text-xs text-destructive）纵排，gap-1.5。
 // width 为 0 时撑满容器；secure 为真时内容是圆点。返回里面的输入元素，调用方用 Changed() 感知编辑。
-func labeledField(l *kit.Look, c ui.C, f *ui.Field, label, placeholder, errText string, width float32, secure bool) ui.Box {
-	return namedField(l, c, f, label, "", placeholder, errText, width, secure)
+func labeledField(l *kit.Look, f *ui.Field, label, placeholder, errText string, width float32, secure bool) ui.Box {
+	return namedField(l, f, label, "", placeholder, errText, width, secure)
 }
 
 // intrinsicInputWidth 是没有显式宽度的 <input>（size=20，px-4，border）的外框宽度。
@@ -195,9 +198,9 @@ func intrinsicInputWidth(l *kit.Look) float32 {
 }
 
 // namedField 同 labeledField，另可给出与可见标签不同的可访问名（aria-label）；name 为空时取标签，再取占位文字。
-func namedField(l *kit.Look, c ui.C, f *ui.Field, label, name, placeholder, errText string, width float32, secure bool) ui.Box {
+func namedField(l *kit.Look, f *ui.Field, label, name, placeholder, errText string, width float32, secure bool) ui.Box {
 	t := l.T
-	col := ui.Column(c).Gap(l.Space(1.5))
+	col := ui.Column().Gap(l.Space(1.5))
 	if width > 0 {
 		col = col.Width(width).Shrink(0)
 	} else {
@@ -206,7 +209,8 @@ func namedField(l *kit.Look, c ui.C, f *ui.Field, label, name, placeholder, errT
 	var input ui.Box
 	col.Children(func() {
 		if label != "" {
-			l.Text(c.Key("label"), label, kit.TextSM, kit.WeightMedium, t.Foreground)
+			ui.Key("label")
+			l.Text(label, kit.TextSM, kit.WeightMedium, t.Foreground)
 		}
 		f.Secure = secure
 		if name == "" {
@@ -215,9 +219,11 @@ func namedField(l *kit.Look, c ui.C, f *ui.Field, label, name, placeholder, errT
 		if name == "" {
 			name = placeholder
 		}
-		input = l.FieldInput(c.Key("input"), f, kit.FieldSpec{Name: name, Placeholder: placeholder, PlaceholderInk: t.MutedForeground})
+		ui.Key("input")
+		input = l.FieldInput(f, kit.FieldSpec{Name: name, Placeholder: placeholder, PlaceholderInk: t.MutedForeground})
 		if errText != "" {
-			l.Text(c.Key("error"), errText, kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped())
+			ui.Key("error")
+			l.Text(errText, kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped())
 		}
 	})
 	return input
@@ -226,15 +232,18 @@ func namedField(l *kit.Look, c ui.C, f *ui.Field, label, name, placeholder, errT
 // ── 折叠行 ──
 
 // summaryRow 声明一行 <summary>：行内的 disclosure 标记加文字，整行可点；返回是否被点击（调用方切换展开）。
-func summaryRow(l *kit.Look, c ui.C, name string, open bool, fg tokens.Color) bool {
+func summaryRow(l *kit.Look, name string, open bool, fg tokens.Color) bool {
 	size := kit.TextSM
 	marker := kit.ChromeDisclosureMarker(l.Rem(size.Size), l.Rem(size.Line), l.Scale)
-	sc := c.Key("summary")
-	row := ui.Row(sc).FillWidth().Items(ui.Center).PadSides(0, 0, 0, marker.Advance).
-		HitWith(ui.ID(sc), name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand, Expandable: true, Expanded: open}).
+	ui.Key("summary")
+	row := ui.Row().FillWidth().Items(ui.Center).PadSides(0, 0, 0, marker.Advance).
+		HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand, Expandable: true, Expanded: open}).
 		Draw(func(d *ui.DrawContext) { kit.PaintDisclosure(d, d.Rect, marker, open, fg) })
 	l.TabStop(row)
-	row.Children(func() { l.Text(sc.Key("label"), name, size, kit.WeightMedium, fg) })
+	row.Children(func() {
+		ui.Key("label")
+		l.Text(name, size, kit.WeightMedium, fg)
+	})
 	return row.Clicked()
 }
 

@@ -207,9 +207,9 @@ func TestVivaBaselineConstant(t *testing.T) {
 	}
 	samples := []sample{{12, 16}, {14, 20}, {18, 28}, {16, 24}, {20, 28}, {24, 32}}
 	const top, width = 10, 120
-	img := renderCells(t, len(samples), width, func(c ui.C, i int) {
-		ui.Column(c).Width(width).Pad(top).Children(func() {
-			ui.Text(c, "HHHH").FontSize(samples[i].size).LineHeight(samples[i].height).Color(gfx.RGBA(0, 0, 0, 1))
+	img := renderCells(t, len(samples), width, func(i int) {
+		ui.Column().Width(width).Pad(top).Children(func() {
+			ui.Text("HHHH").FontSize(samples[i].size).LineHeight(samples[i].height).Color(gfx.RGBA(0, 0, 0, 1))
 		})
 	})
 	for i, s := range samples {

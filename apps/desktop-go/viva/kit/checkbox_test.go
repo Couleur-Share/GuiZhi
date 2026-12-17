@@ -14,10 +14,11 @@ import (
 func TestCheckboxValueIsWrittenBeforeTheCallReturns(t *testing.T) {
 	var stored bool // 外部状态（表格里是 Store 的勾选集合）
 	flips := 0
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 400, 200, func(l *Look) {
 		on := stored // 每帧一个新的局部副本，与 tableRow 的写法相同
-		ui.Column(c).Fill().Pad(24).Children(func() {
-			l.Checkbox(c.Key("cb"), &on, CheckboxSpec{Name: "选择本行"})
+		ui.Column().Fill().Pad(24).Children(func() {
+			ui.Key("cb")
+			l.Checkbox(&on, CheckboxSpec{Name: "选择本行"})
 		})
 		if on != stored {
 			flips++
@@ -45,9 +46,10 @@ func TestCheckboxValueIsWrittenBeforeTheCallReturns(t *testing.T) {
 // 节点标成禁用；启用时照常翻转。
 func TestCheckboxDisabledIsInertAndFaded(t *testing.T) {
 	var on, disabled bool
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Pad(24).Children(func() {
-			l.Checkbox(c.Key("cb"), &on, CheckboxSpec{Label: "同时清除", Disabled: disabled})
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		ui.Column().Fill().Pad(24).Children(func() {
+			ui.Key("cb")
+			l.Checkbox(&on, CheckboxSpec{Label: "同时清除", Disabled: disabled})
 		})
 	})
 	alpha := func() float32 {
@@ -96,9 +98,10 @@ func TestCheckboxDisabledIsInertAndFaded(t *testing.T) {
 func TestCheckboxIndeterminateIsMixedAndClickFlipsTheBoundValue(t *testing.T) {
 	var on, mixed bool
 	mixed = true
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Pad(24).Children(func() {
-			l.Checkbox(c.Key("cb"), &on, CheckboxSpec{Label: "全选", Indeterminate: mixed})
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		ui.Column().Fill().Pad(24).Children(func() {
+			ui.Key("cb")
+			l.Checkbox(&on, CheckboxSpec{Label: "全选", Indeterminate: mixed})
 		})
 	})
 	n, ok := h.node(gfx.RoleCheckbox, "全选")

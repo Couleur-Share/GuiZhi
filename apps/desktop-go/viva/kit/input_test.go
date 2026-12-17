@@ -75,10 +75,10 @@ func TestInputPadLandsOnChromeBaseline(t *testing.T) {
 		fields[i].SetText("HHHH")
 	}
 	topOf := func(i int) float32 { return 20 + fracs[i%len(fracs)] }
-	img := renderCells(t, len(fields), cellInputW, func(c ui.C, i int) {
+	img := renderCells(t, len(fields), cellInputW, func(i int) {
 		b := boxes[i/len(fracs)]
-		ui.Column(c).Width(cellInputW).PadTop(topOf(i)).PadLeft(10).Children(func() {
-			look.Input(c, &fields[i], "测试", "", InputSpec{Size: b.size, Weight: WeightNormal, Color: black, Height: b.height}).Width(100)
+		ui.Column().Width(cellInputW).PadTop(topOf(i)).PadLeft(10).Children(func() {
+			look.Input(&fields[i], "测试", "", InputSpec{Size: b.size, Weight: WeightNormal, Color: black, Height: b.height}).Width(100)
 		})
 	})
 	for i := range fields {
@@ -116,10 +116,10 @@ func TestInputTextareaLineMatchesChromium(t *testing.T) {
 		fields[i].SetText("HHHH")
 	}
 	at := func(i int) (b box, frac float32) { return boxes[i/len(fracs)], fracs[i%len(fracs)] }
-	img := renderCells(t, n, cellInputW, func(c ui.C, i int) {
+	img := renderCells(t, n, cellInputW, func(i int) {
 		b, frac := at(i)
-		ui.Column(c).Width(cellInputW).PadTop(20 + frac).PadLeft(10).Children(func() {
-			look.Input(c, &fields[i], "测试", "", InputSpec{
+		ui.Column().Width(cellInputW).PadTop(20 + frac).PadLeft(10).Children(func() {
+			look.Input(&fields[i], "测试", "", InputSpec{
 				Size: b.size, Weight: b.weight, Color: black, Height: b.height, PadTop: b.padTop, LineHeight: b.lineHeight,
 			}).Width(100)
 		})

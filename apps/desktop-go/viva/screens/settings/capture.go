@@ -84,36 +84,42 @@ func (p *Capture) bind() {
 }
 
 // Page 声明整页：标题、「采集」分区与 FlareSolverr 块。
-func (p *Capture) Page(c ui.C) {
+func (p *Capture) Page() {
 	l := p.Look
 	p.bind()
-	l.SettingsContent(c, locales.SettingsCaptureAndTranscription(), func() {
-		l.SettingSections(c, func() {
-			l.SettingSectionBody(c, locales.SettingsCaptureSection(), func() {
-				p.accounts.Rows(c.Key("accounts"))
-				p.ytdlp.Row(c.Key("ytdlp"))
-				p.ffmpeg.Row(c.Key("ffmpeg"))
-				p.funasr.Row(c.Key("funasr"))
-				p.diarize(c.Key("diarize"))
+	l.SettingsContent(locales.SettingsCaptureAndTranscription(), func() {
+		l.SettingSections(func() {
+			l.SettingSectionBody(locales.SettingsCaptureSection(), func() {
+				ui.Key("accounts")
+				p.accounts.Rows()
+				ui.Key("ytdlp")
+				p.ytdlp.Row()
+				ui.Key("ffmpeg")
+				p.ffmpeg.Row()
+				ui.Key("funasr")
+				p.funasr.Row()
+				ui.Key("diarize")
+				p.diarize()
 			})
-			p.flare.Page(c.Key("flaresolverr"))
+			ui.Key("flaresolverr")
+			p.flare.Page()
 		})
 	})
 }
 
 // diarize 是「采集时区分说话人」开关：转写会慢一倍，且只有内置本地引擎支持；本平台不支持时开关禁用并显示为关。
-func (p *Capture) diarize(c ui.C) {
+func (p *Capture) diarize() {
 	l := p.Look
 	available := p.diarizeAvailable()
 	desc := locales.SettingsTranscribeDiarizeDesc()
 	if !available {
 		desc = locales.SettingsTranscribeDiarizeUnavailable()
 	}
-	l.SettingItem(c, kit.SettingRow{
+	l.SettingItem(kit.SettingRow{
 		Label: locales.SettingsTranscribeDiarize(), Description: desc,
 		Control: func() {
 			on := available && p.Store.Values().App.TranscribeDiarize
-			sw := l.SwitchWith(c, &on, kit.SwitchSpec{Label: locales.SettingsTranscribeDiarize(), Disabled: !available})
+			sw := l.SwitchWith(&on, kit.SwitchSpec{Label: locales.SettingsTranscribeDiarize(), Disabled: !available})
 			if sw.Clicked() && available {
 				next := on
 				save(p.Guard, p.Store, func(v *settings.Values) { v.App.TranscribeDiarize = next })

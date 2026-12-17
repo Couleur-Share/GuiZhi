@@ -68,7 +68,7 @@ func lookupPlatform(platform string) platformMeta {
 func PlatformLabel(platform string) string { return lookupPlatform(platform).label() }
 
 // PlatformIcon 画平台图标，边长 size；current 是图标所在位置的文字色（text-current 的平台用它）。
-func (l *Look) PlatformIcon(c ui.C, platform string, size float32, current tokens.Color) ui.Box {
+func (l *Look) PlatformIcon(platform string, size float32, current tokens.Color) ui.Box {
 	meta := lookupPlatform(platform)
-	return l.Icon(c, meta.icon, size, meta.color.resolve(l.T, current, l.Dark))
+	return l.Icon(meta.icon, size, meta.color.resolve(l.T, current, l.Dark))
 }

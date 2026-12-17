@@ -56,7 +56,7 @@ const (
 // bulkTagView 声明批量打标签浮层：fixed rounded-xl border border-border bg-popover p-3 shadow-xl，宽 260。
 // 提示、输入加「添加」、选择已有标签（全部标签，不排除任何一个）。输入框回车、点「添加」、点某个已有标签都是提交：
 // 去掉首尾空白，空的不提交；提交就给选中的每一条追加这个标签并关闭浮层。
-func (s *Screen) bulkTagView(c ui.C, v View) {
+func (s *Screen) bulkTagView(v View) {
 	l := s.Look
 	tp := &s.bulk.bulkTag
 	if !tp.pop.Open {
@@ -71,24 +71,26 @@ func (s *Screen) bulkTagView(c ui.C, v View) {
 		s.bulkUpdate(selection(v), services.LibraryEntryPatch{AddTagNames: []string{name}})
 		tp.pop.Close()
 	}
-	l.Popover(c.Key("bulk-tag"), &tp.pop, kit.PopoverSpec{
+	ui.Key("bulk-tag")
+	l.Popover(&tp.pop, kit.PopoverSpec{
 		Name: locales.LibraryBulkAddTag(), Width: tagPanelWidth, Margin: tagViewportGap, Pad: l.Space(3),
 		Radius: l.Rem(0.75), Shadows: kit.ShadowXL, StayOnBlur: true,
 		Content: func() {
 			// mb-2 text-[11px] text-muted-foreground：px 字面量，行高继承根的 1.5。
-			l.TextPx(c.Key("hint"), locales.LibraryBulkAddTagHint(count), 11, 16.5, kit.WeightNormal, l.T.MutedForeground, kit.Wrapped()).
+			ui.Key("hint")
+			l.TextPx(locales.LibraryBulkAddTagHint(count), 11, 16.5, kit.WeightNormal, l.T.MutedForeground, kit.Wrapped()).
 				MarginBottom(l.Space(2))
-			if s.tagInputRow(c, &tp.draft) {
+			if s.tagInputRow(&tp.draft) {
 				commit(tp.draft.Text())
 			}
-			s.tagChoices(c, v.Tags, func(tag services.LibraryTag) { commit(tag.Name) })
+			s.tagChoices(v.Tags, func(tag services.LibraryTag) { commit(tag.Name) })
 		},
 	})
 }
 
 // tagPickerView 声明单条标签选择浮层：宽 272，当前标签、输入加「添加」、选择已有标签、AI 建议四段。
 // 每个改动都立刻写回条目（onChange），浮层不关；下一帧条目带着新标签回来，浮层里的内容随之更新。
-func (s *Screen) tagPickerView(c ui.C, v View) {
+func (s *Screen) tagPickerView(v View) {
 	p := &s.bulk.picker
 	if !p.pop.Open {
 		p.ai.reset() // 关着的帧清掉 AI 建议：点外面、Esc 与别处的 Close 都走这里，下次打开不会带着上一次的候选
@@ -106,7 +108,7 @@ func (s *Screen) tagPickerView(c ui.C, v View) {
 		return
 	}
 	id := entry.ID
-	s.tagPickerPanel(c, "tag-picker", &p.pop, &p.draft, tagPickerData{
+	s.tagPickerPanel("tag-picker", &p.pop, &p.draft, tagPickerData{
 		tags: entry.Tags, all: v.Tags, apply: func(names []string) { s.setItemTags(id, names) },
 		itemID: id, ai: p.suggest(),
 	})
@@ -127,7 +129,7 @@ type tagPickerData struct {
 
 // tagPickerPanel 声明单条标签选择浮层的面板（key 是它在 c 下的键）：宽 272，当前标签、输入加「添加」、选择已有标签、AI 建议四段。
 // 每个改动都立刻写回条目（apply），浮层不关；下一帧条目带着新标签回来，浮层里的内容随之更新。
-func (s *Screen) tagPickerPanel(c ui.C, key string, pop *kit.PopoverState, draft *ui.Field, d tagPickerData) {
+func (s *Screen) tagPickerPanel(key string, pop *kit.PopoverState, draft *ui.Field, d tagPickerData) {
 	l := s.Look
 	names := make([]string, 0, len(d.tags))
 	for _, tag := range d.tags {
@@ -153,26 +155,29 @@ func (s *Screen) tagPickerPanel(c ui.C, key string, pop *kit.PopoverState, draft
 		}
 		d.apply(append(append([]string(nil), names...), name))
 	}
-	l.Popover(c.Key(key), pop, kit.PopoverSpec{
+	ui.Key(key)
+	l.Popover(pop, kit.PopoverSpec{
 		Name: locales.LibraryEditTags(), Width: tagPickerWidth, Margin: tagViewportGap, Pad: l.Space(3),
 		Radius: l.Rem(0.75), Shadows: kit.ShadowXL, StayOnBlur: true, Trigger: d.trigger,
 		Content: func() {
 			if len(d.tags) > 0 {
 				// mb-2.5 flex flex-wrap gap-1
-				ui.Flow(c.Key("current")).FillWidth().Gap(l.Space(1)).LineGap(l.Space(1)).MarginBottom(l.Space(2.5)).Children(func() {
+				ui.Key("current")
+				ui.Flow().FillWidth().Gap(l.Space(1)).LineGap(l.Space(1)).MarginBottom(l.Space(2.5)).Children(func() {
 					for _, tag := range d.tags {
-						if s.pickerChip(c.Key("chip-"+tag.ID), tag) {
+						ui.Key("chip-" + tag.ID)
+						if s.pickerChip(tag) {
 							d.apply(without(names, tag.Name))
 						}
 					}
 				})
 			}
-			if s.tagInputRow(c, draft) {
+			if s.tagInputRow(draft) {
 				addTag(draft.Text())
 				draft.SetText("")
 			}
-			s.tagChoices(c, unused, func(tag services.LibraryTag) { addTag(tag.Name) })
-			s.aiTagSuggest(c, names, d)
+			s.tagChoices(unused, func(tag services.LibraryTag) { addTag(tag.Name) })
+			s.aiTagSuggest(names, d)
 		},
 	})
 }
@@ -180,24 +185,28 @@ func (s *Screen) tagPickerPanel(c ui.C, key string, pop *kit.PopoverState, draft
 // tagInputRow 是「输入框加添加钮」一行（flex items-center gap-1.5）：输入框 h-7 min-w-0 flex-1 rounded-md border border-border
 // bg-background px-2 text-xs，聚焦时边框 border-primary/60；添加钮 h-7 bg-primary px-2 text-xs font-medium，草稿去掉首尾空白
 // 为空时禁用（opacity-40）。返回这一帧是否要提交草稿（输入框回车，或点了添加）。
-func (s *Screen) tagInputRow(c ui.C, f *ui.Field) (commit bool) {
+func (s *Screen) tagInputRow(f *ui.Field) (commit bool) {
 	l := s.Look
 	t := l.T
 	height := l.Rem(1.75)
 	empty := jsTrim(f.Text()) == ""
-	ui.Row(c.Key("input-row")).FillWidth().Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
+	ui.Key("input-row")
+	ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
 		placeholder := locales.LibraryTagsNewPlaceholder()
 		var input ui.Box
 		focused := false // 底板先声明、输入后声明：绘制闭包在绘制时读
-		ui.Stack(c.Key("field")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Height(height).Children(func() {
-			ui.Row(c.Key("surface")).Absolute().Inset(0).Draw(func(d *ui.DrawContext) {
+		ui.Key("field")
+		ui.Stack().Grow(1).Shrink(1).Basis(0).MinWidth(0).Height(height).Children(func() {
+			ui.Key("surface")
+			ui.Row().Absolute().Inset(0).Draw(func(d *ui.DrawContext) {
 				border := t.Border
 				if focused {
 					border = t.Primary.WithAlpha(0.6)
 				}
 				l.PaintSurface(d, kit.Surface{Bg: t.Background, Border: border, BorderW: 1, Radius: l.Rem(0.75) - 2})
 			})
-			input = l.Input(c.Key("input"), f, placeholder, placeholder, kit.InputSpec{
+			ui.Key("input")
+			input = l.Input(f, placeholder, placeholder, kit.InputSpec{
 				Size: l.Rem(0.75), Weight: kit.WeightNormal, Color: t.Foreground, Placeholder: t.MutedForeground.WithAlpha(0.6),
 				Height: height, Left: l.Space(2) + 1, Right: l.Space(2) + 1,
 			}).Absolute().Inset(0).AutoFocus()
@@ -206,7 +215,8 @@ func (s *Screen) tagInputRow(c ui.C, f *ui.Field) (commit bool) {
 		if input.Submitted() {
 			commit = true
 		}
-		add := l.Button(c.Key("add"), kit.ButtonSpec{Label: locales.CommonAdd(), Icon: icons.Plus, IconSize: l.Rem(0.75), Disabled: empty}, kit.ButtonStyle{
+		ui.Key("add")
+		add := l.Button(kit.ButtonSpec{Label: locales.CommonAdd(), Icon: icons.Plus, IconSize: l.Rem(0.75), Disabled: empty}, kit.ButtonStyle{
 			Height: height, PadX: l.Space(2), Radius: l.Rem(0.75) - 2, Gap: l.Space(1), Text: kit.TextXS, Weight: kit.WeightMedium,
 			Fg: t.PrimaryForeground, Bg: t.Primary, BgHover: t.Primary.WithAlpha(0.9), Transition: kit.DurationDefault, DisabledOpacity: 0.4, Surface: t.Popover,
 		})
@@ -219,26 +229,33 @@ func (s *Screen) tagInputRow(c ui.C, f *ui.Field) (commit bool) {
 
 // tagChoices 是「选择已有标签」一段：mt-3 border-t border-border/60 pt-2.5，标题（text-xs font-medium uppercase tracking-wide）
 // 在没有可选标签时跟一句淡色提示，否则是一排可点的小块（mt-1.5 flex max-h-28 flex-wrap gap-1 overflow-y-auto）。
-func (s *Screen) tagChoices(c ui.C, tags []services.LibraryTag, pick func(services.LibraryTag)) {
+func (s *Screen) tagChoices(tags []services.LibraryTag, pick func(services.LibraryTag)) {
 	l := s.Look
 	t := l.T
-	ui.Column(c.Key("existing")).FillWidth().MarginTop(l.Space(3)).PadSides(l.Space(2.5)+1, 0, 0, 0).
+	ui.Key("existing")
+	ui.Column().FillWidth().MarginTop(l.Space(3)).PadSides(l.Space(2.5)+1, 0, 0, 0).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border.WithAlpha(0.6)) }).
 		Children(func() {
 			// 标题是行内的 span，落在继承根字号（1rem / 1.5rem 行高）的块里：文字盒上沿离行顶 0.5rem−3px，下沿离行底 3px
 			// （与列设置菜单的标题同一口径，见 tablecolmenu.go）。
-			ui.Column(c.Key("title-line")).FillWidth().PadSides(l.Rem(0.5)-3, 0, 3, 0).Children(func() {
-				l.TextTracked(c.Key("title"), strings.ToUpper(locales.LibraryTagsExisting()), kit.TextXS, kit.WeightMedium, t.MutedForeground, 0.025)
+			ui.Key("title-line")
+			ui.Column().FillWidth().PadSides(l.Rem(0.5)-3, 0, 3, 0).Children(func() {
+				ui.Key("title")
+				l.TextTracked(strings.ToUpper(locales.LibraryTagsExisting()), kit.TextXS, kit.WeightMedium, t.MutedForeground, 0.025)
 			})
 			if len(tags) == 0 {
-				l.Text(c.Key("empty"), locales.LibraryTagsExistingEmpty(), kit.TextXS, kit.WeightNormal, t.MutedForeground.WithAlpha(0.6), kit.Wrapped()).
+				ui.Key("empty")
+				l.Text(locales.LibraryTagsExistingEmpty(), kit.TextXS, kit.WeightNormal, t.MutedForeground.WithAlpha(0.6), kit.Wrapped()).
 					MarginTop(l.Space(1.5))
 				return
 			}
-			l.ScrollAreaView(c.Key("chips"), [4]float32{}, func(kit.ScrollView) {
-				ui.Flow(c.Key("flow")).FillWidth().Gap(l.Space(1)).LineGap(l.Space(1)).Children(func() {
+			ui.Key("chips")
+			l.ScrollAreaView([4]float32{}, func(kit.ScrollView) {
+				ui.Key("flow")
+				ui.Flow().FillWidth().Gap(l.Space(1)).LineGap(l.Space(1)).Children(func() {
 					for _, tag := range tags {
-						if s.tagChoice(c.Key("tag-"+tag.ID), tag) {
+						ui.Key("tag-" + tag.ID)
+						if s.tagChoice(tag) {
 							pick(tag)
 						}
 					}
@@ -249,15 +266,15 @@ func (s *Screen) tagChoices(c ui.C, tags []services.LibraryTag, pick func(servic
 
 // tagChoice 是一个可选的已有标签：inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs
 // text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground，前面一枚 6px 的色点。返回是否被点击。
-func (s *Screen) tagChoice(c ui.C, tag services.LibraryTag) bool {
+func (s *Screen) tagChoice(tag services.LibraryTag) bool {
 	l := s.Look
 	t := l.T
-	id := ui.ID(c)
-	box := ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(1)).
+	id := ui.ID()
+	box := ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).
 		PadSides(l.Space(0.5)+1, l.Space(2)+1, l.Space(0.5)+1, l.Space(2)+1).
 		HitWith(id, tag.Name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 	l.TabStop(box)
-	p := l.HoverProgress(c, id, 0, box.State().Hovered, kit.DurationDefault)
+	p := l.HoverProgress(id, 0, box.State().Hovered, kit.DurationDefault)
 	fg := kit.MixToken(t.MutedForeground, t.Foreground, p)
 	border := kit.MixToken(t.Border, t.Primary.WithAlpha(0.5), p)
 	box.Draw(func(d *ui.DrawContext) {
@@ -267,24 +284,28 @@ func (s *Screen) tagChoice(c ui.C, tag services.LibraryTag) bool {
 		l.PaintSurface(d, kit.Surface{Border: border, BorderW: 1, Radius: 9999})
 	}).Children(func() {
 		dot := l.Rem(0.375)
-		ui.Row(c.Key("dot")).Size(dot, dot).Shrink(0).Draw(func(d *ui.DrawContext) {
+		ui.Key("dot")
+		ui.Row().Size(dot, dot).Shrink(0).Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: tagDotColor(tag.ColorKey), Radius: 9999})
 		})
-		l.Text(c.Key("name"), tag.Name, kit.TextXS, kit.WeightNormal, fg)
+		ui.Key("name")
+		l.Text(tag.Name, kit.TextXS, kit.WeightNormal, fg)
 	})
 	return box.Clicked()
 }
 
 // pickerChip 是当前标签的小块：inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs（底色与文字色同表格的标签小块），
 // 后面一枚移除钮。返回是否点了移除。
-func (s *Screen) pickerChip(c ui.C, tag services.LibraryTag) (remove bool) {
+func (s *Screen) pickerChip(tag services.LibraryTag) (remove bool) {
 	l := s.Look
 	bg, fg := s.tagChipColors(tag.ColorKey)
-	ui.Row(c).Shrink(0).Height(l.Rem(1.5)).Items(ui.Center).Gap(l.Space(1)).PadSides(0, l.Space(2.5), 0, l.Space(2.5)).
+	ui.Row().Shrink(0).Height(l.Rem(1.5)).Items(ui.Center).Gap(l.Space(1)).PadSides(0, l.Space(2.5), 0, l.Space(2.5)).
 		Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: bg, Radius: 9999}) }).
 		Children(func() {
-			l.Text(c.Key("name"), tag.Name, kit.TextXS, kit.WeightNormal, fg)
-			remove = s.chipRemove(c.Key("remove"), tag.Name, fg)
+			ui.Key("name")
+			l.Text(tag.Name, kit.TextXS, kit.WeightNormal, fg)
+			ui.Key("remove")
+			remove = s.chipRemove(tag.Name, fg)
 		})
 	return remove
 }
@@ -292,23 +313,24 @@ func (s *Screen) pickerChip(c ui.C, tag services.LibraryTag) (remove bool) {
 // chipRemove 是小块里的移除钮：rounded-full opacity-60 transition-opacity hover:opacity-100，里面一枚 h-3 w-3 的 X。
 // 渲染层里 svg 是块级（Tailwind 预检样式 svg { display: block }），按钮就是 12×12，在 h-6 的小块里被 items-center 居中
 // （实测按钮外框 12×12；早先按「行内 svg 按基线对齐」算成 12×16，台账 L2 外框差 4px）。
-func (s *Screen) chipRemove(c ui.C, name string, fg tokens.Color) bool {
+func (s *Screen) chipRemove(name string, fg tokens.Color) bool {
 	l := s.Look
 	t := l.T
 	size := l.Rem(0.75)
-	id := ui.ID(c)
+	id := ui.ID()
 	label := locales.LibraryRemoveTag(name)
-	box := ui.Column(c).Size(size, size).Shrink(0).
+	box := ui.Column().Size(size, size).Shrink(0).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 	l.TabStop(box)
-	p := l.HoverProgress(c, id, 0, box.State().Hovered, kit.DurationDefault)
+	p := l.HoverProgress(id, 0, box.State().Hovered, kit.DurationDefault)
 	ink := fg.WithAlpha(fg.A * (0.6 + 0.4*p))
 	box.Draw(func(d *ui.DrawContext) {
 		if d.State.FocusVisible {
 			l.PaintRingBand(d, 2, t.Primary.WithAlpha(0.5), 9999)
 		}
 	}).Children(func() {
-		l.Icon(c.Key("icon"), icons.X, size, ink)
+		ui.Key("icon")
+		l.Icon(icons.X, size, ink)
 	})
 	return box.Clicked()
 }

@@ -24,8 +24,8 @@ func openLayerPage(t *testing.T, loader *wallpaperLoader) *layerPage {
 	p := &layerPage{opacity: 1}
 	p.cache, _ = newTestCache(loader)
 	t.Cleanup(p.cache.Close)
-	p.h = openPage(t, still(), 200, 100, func(l *Look, c ui.C) {
-		ui.Row(c).Fill().Draw(func(d *ui.DrawContext) {
+	p.h = openPage(t, still(), 200, 100, func(l *Look) {
+		ui.Row().Fill().Draw(func(d *ui.DrawContext) {
 			l.PaintWallpaperLayer(d, WallpaperLayer{Cache: p.cache, File: p.file, Opacity: p.opacity, Blur: p.blur, Tokens: l.T})
 		})
 	})
@@ -113,8 +113,8 @@ func TestPaintWallpaperLayerFallbackFollowsOpacity(t *testing.T) {
 
 // 没有缓存时什么也不画，也不 panic。
 func TestPaintWallpaperLayerWithoutCache(t *testing.T) {
-	h := openPage(t, still(), 80, 40, func(l *Look, c ui.C) {
-		ui.Row(c).Fill().Draw(func(d *ui.DrawContext) { l.PaintWallpaperLayer(d, WallpaperLayer{File: "a.png", Opacity: 1}) })
+	h := openPage(t, still(), 80, 40, func(l *Look) {
+		ui.Row().Fill().Draw(func(d *ui.DrawContext) { l.PaintWallpaperLayer(d, WallpaperLayer{File: "a.png", Opacity: 1}) })
 	})
 	h.frames(2)
 }
@@ -151,10 +151,10 @@ func TestPaintWallpaperLayerFallbackUsesGivenTokens(t *testing.T) {
 	loader := &wallpaperLoader{errs: map[string]error{"gone.png": errors.New("open gone.png: file not found")}}
 	cache, _ := newTestCache(loader)
 	t.Cleanup(cache.Close)
-	h := openPage(t, still(), 200, 100, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 200, 100, func(l *Look) {
 		tk := l.T
 		tk.Muted = tokens.RGBA(0, 0, 255, 1)
-		ui.Row(c).Fill().Draw(func(d *ui.DrawContext) {
+		ui.Row().Fill().Draw(func(d *ui.DrawContext) {
 			l.PaintWallpaperLayer(d, WallpaperLayer{Cache: cache, File: "gone.png", Opacity: 1, Tokens: tk})
 		})
 	})

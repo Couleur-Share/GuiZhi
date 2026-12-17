@@ -38,7 +38,7 @@ type paletteUI struct {
 }
 
 // paletteView 声明命令面板。每一帧都要经过它：关着的那一帧负责复位。
-func (s *Screen) paletteView(c ui.C) {
+func (s *Screen) paletteView() {
 	l := s.Look
 	v := s.Palette.View()
 	p := &s.palette
@@ -56,31 +56,34 @@ func (s *Screen) paletteView(c ui.C) {
 		s.Palette.SetQuery(text)
 		v = s.Palette.View()
 	}
-	if l.PaletteLayer(c.Key("palette"), kit.PaletteLayerSpec{
+	ui.Key("palette")
+	if l.PaletteLayer(kit.PaletteLayerSpec{
 		Open: true, Label: locales.CommandPaletteTitle(),
-		Body: func(c ui.C) { s.paletteBody(c, v) },
+		Body: func() { s.paletteBody(v) },
 	}) {
 		s.Palette.Close()
 	}
 }
 
 // paletteBody 是面板内容：搜索框、结果列表与底部提示条。
-func (s *Screen) paletteBody(c ui.C, v PaletteView) {
-	ui.Column(c.Key("body")).FillWidth().MinHeight(0).Children(func() {
-		s.paletteSearchBox(c)
-		s.paletteList(c, v)
-		s.paletteFooter(c, v)
+func (s *Screen) paletteBody(v PaletteView) {
+	ui.Key("body")
+	ui.Column().FillWidth().MinHeight(0).Children(func() {
+		s.paletteSearchBox()
+		s.paletteList(v)
+		s.paletteFooter(v)
 	})
 }
 
 // paletteSearchBox 是搜索框：relative border-b border-border，左侧 16px 搜索图标（left-4），输入框 h-12 pl-11 pr-4 text-sm。
-func (s *Screen) paletteSearchBox(c ui.C) {
+func (s *Screen) paletteSearchBox() {
 	l := s.Look
 	t := l.T
-	c = c.Key("search")
-	anim := ui.ID(c.Key("ring"))
+	ui.Key("search")
+	ui.Key("ring")
+	anim := ui.ID()
 	var ring float32 // 聚焦环进度：输入后声明、环在绘制时读（同 SettingsInput）
-	ui.Stack(c).FillWidth().Height(l.Rem(3) + 1).Draw(func(d *ui.DrawContext) {
+	ui.Stack().FillWidth().Height(l.Rem(3) + 1).Draw(func(d *ui.DrawContext) {
 		l.PaintEdge(d, kit.EdgeBottom, 1, t.Border)
 		// 渲染层的 input:focus-visible { ring-2 ring-primary/50 }：输入框 h-12 铺满面板，环只剩下沿 2px 可见（面板 overflow-hidden）。
 		box := d.Rect
@@ -89,14 +92,16 @@ func (s *Screen) paletteSearchBox(c ui.C) {
 		sub.Rect = box
 		l.PaintInputRingBelow(&sub, ring)
 	}).Children(func() {
-		box := l.Input(c.Key("input"), &s.palette.input, locales.CommandPalettePlaceholder(), locales.CommandPalettePlaceholder(), kit.InputSpec{
+		ui.Key("input")
+		box := l.Input(&s.palette.input, locales.CommandPalettePlaceholder(), locales.CommandPalettePlaceholder(), kit.InputSpec{
 			Size: l.Rem(0.875), Weight: kit.WeightNormal, Color: t.Foreground,
 			Placeholder: tokens.Tailwind("gray-400"), // 渲染层的 <input> 没有 placeholder 类：Tailwind 预检的默认占位色 gray-400
 			Height:      l.Rem(3), Left: l.Space(11), Right: l.Space(4),
 		}).Absolute().Inset(0).AutoFocus()
-		ring = l.InputRing(c, anim, box.State().Focused)
+		ring = l.InputRing(anim, box.State().Focused)
 		box.OnKey(s.paletteKey)
-		l.Icon(c.Key("icon"), icons.Search, l.Rem(1), t.MutedForeground).
+		ui.Key("icon")
+		l.Icon(icons.Search, l.Rem(1), t.MutedForeground).
 			Absolute().Left(l.Space(4)).Top((l.Rem(3) - l.Rem(1)) / 2)
 	})
 }
@@ -127,31 +132,36 @@ func (s *Screen) paletteKey(e gfx.KeyEvent) gfx.EventResult {
 }
 
 // paletteList 是结果列表：max-h-[60vh] overflow-y-auto p-2。没有结果是居中的一句话（搜索中则说「正在搜索」，不是「没有匹配结果」）。
-func (s *Screen) paletteList(c ui.C, v PaletteView) {
+func (s *Screen) paletteList(v PaletteView) {
 	l := s.Look
 	t := l.T
 	p := &s.palette
 	pad := l.Space(2)
-	maxHeight := c.Bounds().Height * paletteListMaxFraction
-	c = c.Key("list")
-	l.ScrollAreaView(c, [4]float32{pad, pad, pad, pad}, func(view kit.ScrollView) {
+	maxHeight := ui.PageBounds().Height * paletteListMaxFraction
+	ui.Key("list")
+	l.ScrollAreaView([4]float32{pad, pad, pad, pad}, func(view kit.ScrollView) {
 		p.state = view.State
 		if len(v.Items) == 0 {
 			text := locales.CommandPaletteNoResults()
 			if v.Searching {
 				text = locales.NativePaletteSearching()
 			}
-			ui.Column(c.Key("empty")).FillWidth().PadSides(l.Space(8), l.Space(3), l.Space(8), l.Space(3)).Children(func() {
-				l.Text(c.Key("text"), text, kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped(), kit.Centered())
+			ui.Key("empty")
+			ui.Column().FillWidth().PadSides(l.Space(8), l.Space(3), l.Space(8), l.Space(3)).Children(func() {
+				ui.Key("text")
+				l.Text(text, kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped(), kit.Centered())
 			})
 			return
 		}
-		ui.Column(c.Key("items")).FillWidth().Children(func() {
+		ui.Key("items")
+		ui.Column().FillWidth().Children(func() {
 			for i, it := range v.Items {
 				if i == 0 || v.Items[i-1].Group != it.Group {
-					s.paletteGroup(c.Key("group-"+it.Key), it.Group)
+					ui.Key("group-" + it.Key)
+					s.paletteGroup(it.Group)
 				}
-				s.paletteRow(c.Key("row-"+it.Key), v, i, it)
+				ui.Key("row-" + it.Key)
+				s.paletteRow(v, i, it)
 			}
 		})
 	}).FillWidth().MinHeight(0).Shrink(1).MaxHeight(maxHeight).Draw(func(d *ui.DrawContext) {
@@ -160,10 +170,11 @@ func (s *Screen) paletteList(c ui.C, v PaletteView) {
 }
 
 // paletteGroup 是分组标题：px-3 pb-1 pt-2 text-[11px] font-medium text-muted-foreground。
-func (s *Screen) paletteGroup(c ui.C, title string) {
+func (s *Screen) paletteGroup(title string) {
 	l := s.Look
-	ui.Column(c).FillWidth().PadSides(l.Space(2), l.Space(3), l.Space(1), l.Space(3)).Children(func() {
-		l.TextPx(c.Key("text"), title, 11, 16.5, kit.WeightMedium, l.T.MutedForeground)
+	ui.Column().FillWidth().PadSides(l.Space(2), l.Space(3), l.Space(1), l.Space(3)).Children(func() {
+		ui.Key("text")
+		l.TextPx(title, 11, 16.5, kit.WeightMedium, l.T.MutedForeground)
 	})
 }
 
@@ -184,13 +195,13 @@ func paletteIcon(it PaletteItem) gfx.Icon {
 
 // paletteRow 是一行结果：flex w-full items-center gap-3 rounded-lg px-3 py-2，选中项 bg-accent；
 // 图标 16px muted，标题 text-sm 单行截断，副标题 text-xs muted 单行截断。点击执行，指针进入时设为选中项。
-func (s *Screen) paletteRow(c ui.C, v PaletteView, index int, it PaletteItem) {
+func (s *Screen) paletteRow(v PaletteView, index int, it PaletteItem) {
 	l := s.Look
 	t := l.T
 	p := &s.palette
 	active := index == v.Active
-	id := ui.ID(c)
-	box := ui.Row(c).FillWidth().Items(ui.Center).Gap(l.Space(3)).PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).
+	id := ui.ID()
+	box := ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(3)).PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).
 		HitWith(id, strings.TrimSpace(it.Title+" "+it.Subtitle), gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 	hovered := box.State().Hovered
 	switch {
@@ -216,11 +227,15 @@ func (s *Screen) paletteRow(c ui.C, v PaletteView, index int, it PaletteItem) {
 		}
 	})
 	box.Children(func() {
-		l.Icon(c.Key("icon"), paletteIcon(it), l.Rem(1), t.MutedForeground)
-		ui.Column(c.Key("text")).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-			l.Text(c.Key("title"), it.Title, kit.TextSM, kit.WeightNormal, t.Foreground, kit.Ellipsis())
+		ui.Key("icon")
+		l.Icon(paletteIcon(it), l.Rem(1), t.MutedForeground)
+		ui.Key("text")
+		ui.Column().Grow(1).Shrink(1).MinWidth(0).Children(func() {
+			ui.Key("title")
+			l.Text(it.Title, kit.TextSM, kit.WeightNormal, t.Foreground, kit.Ellipsis())
 			if it.Subtitle != "" {
-				l.Text(c.Key("subtitle"), it.Subtitle, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis())
+				ui.Key("subtitle")
+				l.Text(it.Subtitle, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis())
 			}
 		})
 	})
@@ -249,27 +264,30 @@ func (s *Screen) paletteReveal(d *ui.DrawContext, index int) {
 		p.reveal = false
 		return
 	}
-	d.Canvas.RequestFrame()
+	s.Look.RequestLayout(d)
 }
 
 // paletteFooter 是底部状态条：「正在搜索」或部分来源搜索失败的说明；没有可说的就不画（空的状态条会让面板比渲染层多出一截）。
 // 渲染层没有这一条，也没有按键提示行；失败来源的说明是 Viva 版的补充（渲染层把任何一个来源失败都吞成「没有结果」，用户无从得知）。
-func (s *Screen) paletteFooter(c ui.C, v PaletteView) {
+func (s *Screen) paletteFooter(v PaletteView) {
 	if len(v.FailedSources) == 0 && !v.Searching {
 		return
 	}
 	l := s.Look
 	t := l.T
-	c = c.Key("footer")
-	ui.Row(c).FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(2)).PadSides(l.Space(2)+1, l.Space(4), l.Space(2), l.Space(4)).
+	ui.Key("footer")
+	ui.Row().FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(2)).PadSides(l.Space(2)+1, l.Space(4), l.Space(2), l.Space(4)).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border) }).
 		Children(func() {
 			if len(v.FailedSources) > 0 {
-				l.Text(c.Key("failed"), locales.NativePaletteFailedSources(s.sourceNames(v.FailedSources)), kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped())
+				ui.Key("failed")
+				l.Text(locales.NativePaletteFailedSources(s.sourceNames(v.FailedSources)), kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped())
 				return
 			}
-			l.Spinner(c.Key("spinner"), l.Rem(0.75), t.MutedForeground)
-			l.Text(c.Key("searching"), locales.NativePaletteSearching(), kit.TextXS, kit.WeightNormal, t.MutedForeground)
+			ui.Key("spinner")
+			l.Spinner(l.Rem(0.75), t.MutedForeground)
+			ui.Key("searching")
+			l.Text(locales.NativePaletteSearching(), kit.TextXS, kit.WeightNormal, t.MutedForeground)
 		})
 }
 

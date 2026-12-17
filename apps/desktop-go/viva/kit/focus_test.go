@@ -14,14 +14,16 @@ func TestFocusOfTellsTextFieldsFromButtons(t *testing.T) {
 	var canvas *gfx.Canvas
 	var field ui.Field
 	var st ButtonStyle
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		canvas = c.Canvas()
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		canvas = ui.Canvas()
 		if st.Height == 0 {
 			st = l.UIGhostButton(UIButtonSM)
 		}
-		ui.Column(c).Fill().Gap(12).Children(func() {
-			l.FieldInput(c.Key("name"), &field, FieldSpec{Name: "名称", Placeholder: "名称"})
-			l.Button(c.Key("ok"), ButtonSpec{Label: "确定"}, st)
+		ui.Column().Fill().Gap(12).Children(func() {
+			ui.Key("name")
+			l.FieldInput(&field, FieldSpec{Name: "名称", Placeholder: "名称"})
+			ui.Key("ok")
+			l.Button(ButtonSpec{Label: "确定"}, st)
 		})
 	})
 	if got := FocusOf(canvas); got.Held {

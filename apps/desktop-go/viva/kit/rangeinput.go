@@ -122,7 +122,7 @@ func rangeOnThumb(x, y float32, area gfx.Rect, thumbD float32, hitR float64, val
 
 // RangeInput 画一个撑满宽度的滑块。state.Value 是此刻的值，由调用方在声明前写入（受控）；
 // 返回的 changed 表示这一帧用户改了它（拖动、点轨道、键盘），新值在 state.Value 里。
-func (l *Look) RangeInput(c ui.C, state *RangeState, spec RangeSpec) (changed bool) {
+func (l *Look) RangeInput(state *RangeState, spec RangeSpec) (changed bool) {
 	// 调用方写入的受控值也要落回范围与步长（原生 input 的取值清理）。
 	state.Value = float32(rangeSnap(float64(state.Value), spec))
 	apply := func(v float64) {
@@ -131,7 +131,7 @@ func (l *Look) RangeInput(c ui.C, state *RangeState, spec RangeSpec) (changed bo
 		}
 	}
 	// 键盘：快捷键挂在外壳上，滑块本体才是拿焦点的那一个（理由同取色器的色相条 pickerHue：具名容器按「焦点落在容器里面」匹配）。
-	shell := ui.Column(c).FillWidth().Height(l.Rem(rangeHeightRem))
+	shell := ui.Column().FillWidth().Height(l.Rem(rangeHeightRem))
 	lo, hi := float64(spec.Min), float64(spec.Max)
 	step := float64(spec.Step)
 	if step <= 0 {
@@ -145,7 +145,10 @@ func (l *Look) RangeInput(c ui.C, state *RangeState, spec RangeSpec) (changed bo
 			}
 		}
 	}
-	shell.Children(func() { l.rangeTrack(c.Key("slider"), state, spec, apply) })
+	shell.Children(func() {
+		ui.Key("slider")
+		l.rangeTrack(state, spec, apply)
+	})
 	return changed
 }
 
@@ -165,10 +168,10 @@ func rangeModifiers(bits int) gfx.Modifiers {
 }
 
 // rangeTrack 是滑块本体：接指针、画轨道与滑块头，并以 role=slider 登记给无障碍。
-func (l *Look) rangeTrack(c ui.C, state *RangeState, spec RangeSpec, apply func(float64)) {
+func (l *Look) rangeTrack(state *RangeState, spec RangeSpec, apply func(float64)) {
 	t := l.T
-	id := ui.ID(c)
-	canvas := c.Canvas()
+	id := ui.ID()
+	canvas := ui.Canvas()
 	trackH, thumbD := l.Rem(rangeTrackRem), l.Rem(rangeThumbRem)
 	p := l.hoverTo(canvas, id, 0, canvas.Hovered() == id || state.drag, DurationQuick)
 
@@ -194,7 +197,7 @@ func (l *Look) rangeTrack(c ui.C, state *RangeState, spec RangeSpec, apply func(
 	if step <= 0 {
 		step = 1
 	}
-	box := ui.Column(c).FillWidth().Grow(1).HitWith(id, spec.Name, gfx.HitOptions{
+	box := ui.Column().FillWidth().Grow(1).HitWith(id, spec.Name, gfx.HitOptions{
 		Role: gfx.RoleSlider, Cursor: gfx.PointerCursorHand,
 		Value: strconv.FormatFloat(float64(state.Value), 'f', -1, 32),
 		Range: gfx.ValueRange{Now: float64(state.Value), Min: float64(spec.Min), Max: float64(spec.Max), Step: step, Set: true},

@@ -23,14 +23,14 @@ func (m *moreMenu) close()            { m.open = false }
 
 // moreButton 是「更多」钮与它的菜单：inline-flex h-7 w-7 rounded-md border border-border text-muted-foreground hover:bg-accent hover:text-foreground，
 // 菜单开在按钮下方 4px，横向取按钮中心（渲染层取点击的 clientX，落在按钮宽度之内）；菜单开着时再点按钮是收起。
-func (s *Screen) moreButton(c ui.C, v View) {
+func (s *Screen) moreButton(v View) {
 	l := s.Look
 	t := l.T
 	d := &s.detail
-	mc := c.Key("more")
-	id := ui.ID(mc)
-	box := ui.Row(mc).Shrink(0).Width(l.Rem(1.75)).Height(l.Rem(1.75)).Items(ui.Center).Justify(ui.Center)
-	box, hover := s.hitButton(mc, id, box, locales.CommonMore(), "", false)
+	ui.Key("more")
+	id := ui.ID()
+	box := ui.Row().Shrink(0).Width(l.Rem(1.75)).Height(l.Rem(1.75)).Items(ui.Center).Justify(ui.Center)
+	box, hover := s.hitButton(id, box, locales.CommonMore(), "", false)
 	bg := kit.MixToken(tokens.Transparent, t.Accent, hover)
 	fg := s.ghostFg(hover)
 	box.Draw(func(dc *ui.DrawContext) {
@@ -40,7 +40,8 @@ func (s *Screen) moreButton(c ui.C, v View) {
 		}
 		l.PaintSurface(dc, kit.Surface{Bg: bg, Border: t.Border, BorderW: 1, Radius: s.radiusMD()})
 	}).Children(func() {
-		l.Icon(mc.Key("icon"), icons.Ellipsis, l.Rem(0.875), fg)
+		ui.Key("icon")
+		l.Icon(icons.Ellipsis, l.Rem(0.875), fg)
 	})
 	if box.Clicked() {
 		if d.more.open {
@@ -50,18 +51,19 @@ func (s *Screen) moreButton(c ui.C, v View) {
 			d.more.show(gfx.Point{X: r.X + r.Width/2, Y: r.Y + r.Height + 4})
 		}
 	}
-	s.moreMenuView(c, v)
+	s.moreMenuView(v)
 }
 
 // moreMenuView 声明「更多」菜单。每一帧都要经过 ContextMenu：关着的那一帧它负责复位。
-func (s *Screen) moreMenuView(c ui.C, v View) {
+func (s *Screen) moreMenuView(v View) {
 	d := &s.detail
 	var items []kit.MenuItem
 	if d.more.open && v.Detail != nil {
 		items = s.moreMenuItems(v)
 	}
 	keep := d.more.rect
-	if s.Look.ContextMenu(c.Key("more-menu"), &d.more.st, kit.MenuSpec{
+	ui.Key("more-menu")
+	if s.Look.ContextMenu(&d.more.st, kit.MenuSpec{
 		Open: d.more.open, X: d.more.at.X, Y: d.more.at.Y, Items: items, Keep: &keep,
 	}) {
 		d.more.close()
@@ -91,7 +93,7 @@ func (s *Screen) moreMenuItems(v View) []kit.MenuItem {
 }
 
 // deleteConfirm 是删除确认框：删除不可逆，指向它的链接会变成断链。每一帧都要经过 ConfirmDialog。
-func (s *Screen) deleteConfirm(c ui.C, v View) {
+func (s *Screen) deleteConfirm(v View) {
 	d := &s.detail
 	if v.Detail == nil {
 		d.confirmOpen = false
@@ -100,7 +102,8 @@ func (s *Screen) deleteConfirm(c ui.C, v View) {
 	if v.Detail != nil {
 		title = v.Detail.Page.Title
 	}
-	switch s.Look.ConfirmDialog(c.Key("delete-confirm"), &d.confirm, kit.ConfirmSpec{
+	ui.Key("delete-confirm")
+	switch s.Look.ConfirmDialog(&d.confirm, kit.ConfirmSpec{
 		Open: d.confirmOpen, Title: locales.WikiDeletePage(), Message: locales.WikiDeletePageConfirm(title),
 		ConfirmText: locales.CommonDelete(), CancelText: locales.CommonCancel(), Destructive: true,
 	}) {

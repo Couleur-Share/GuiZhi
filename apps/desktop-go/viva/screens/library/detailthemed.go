@@ -36,14 +36,15 @@ func (s *Screen) bindThemed(item services.LibraryItem, caps ItemCaps, active Rea
 
 // themedArea 画 AI 阅读的阅读区：提示条与主体归 themed.Screen.Area；页面文档就绪时它回调这里，把页面放进阅读岛。
 // 没接宿主时（对照与单测）island 为 nil，Area 画页面的无头占位。
-func (s *Screen) themedArea(c ui.C, item services.LibraryItem, caps ItemCaps, active ReadingTab) {
-	col := ui.Column(c.Key("reader")).FillWidth().Grow(1).MinHeight(0)
+func (s *Screen) themedArea(item services.LibraryItem, caps ItemCaps, active ReadingTab) {
+	ui.Key("reader")
+	col := ui.Column().FillWidth().Grow(1).MinHeight(0)
 	host := s.readerHost
-	var island func(c ui.C, v reader.View)
+	var island func(v reader.View)
 	if host != nil {
-		req := s.readerRequest(c, item, caps, active)
+		req := s.readerRequest(item, caps, active)
 		failure := host.Failure(req)
-		island = func(c ui.C, v reader.View) {
+		island = func(v reader.View) {
 			if v.Kind == reader.ViewNone {
 				return // 这一帧没有页面可显示：不调 Frame，宿主在帧末收起岛
 			}
@@ -52,14 +53,17 @@ func (s *Screen) themedArea(c ui.C, item services.LibraryItem, caps ItemCaps, ac
 					host.Frame(d.Canvas, d.Rect, req)
 				}
 			}
-			ui.Column(c).FillWidth().Grow(1).MinHeight(0).Draw(paint).Children(func() {
-				if failure != nil && s.Look.LoadErrorState(c.Key("reader-error"), failure.Error()) {
-					host.Retry()
+			ui.Column().FillWidth().Grow(1).MinHeight(0).Draw(paint).Children(func() {
+				if failure != nil {
+					ui.Key("reader-error")
+					if s.Look.LoadErrorState(failure.Error()) {
+						host.Retry()
+					}
 				}
 			})
 		}
 	}
-	col.Children(func() { s.Themed.Area(c, island) })
+	col.Children(func() { s.Themed.Area(island) })
 }
 
 // ShowThemedTask 是处理中心「主题页任务」里的「查看主题页」的知识库一侧：把条目的阅读标签记成任务对应的那份内容

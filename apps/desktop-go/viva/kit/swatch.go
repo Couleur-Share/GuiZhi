@@ -45,15 +45,15 @@ const (
 )
 
 // Swatch 画一枚 2.5rem 的圆形色板，返回按钮盒（Clicked() 取点击）。
-func (l *Look) Swatch(c ui.C, spec SwatchSpec) ui.Box {
+func (l *Look) Swatch(spec SwatchSpec) ui.Box {
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	size := l.Rem(2.5)
-	box := ui.Row(c).Width(size).Height(size).Shrink(0).Items(ui.Center).Justify(ui.Center).
+	box := ui.Row().Width(size).Height(size).Shrink(0).Items(ui.Center).Justify(ui.Center).
 		HitWith(id, spec.Name, gfx.HitOptions{Role: gfx.RoleButton, Selected: spec.On, Hint: spec.Name, Cursor: gfx.PointerCursorHand})
 	l.noteStop(box)
 	state := box.State()
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	p := l.hoverTo(canvas, id, 0, state.Hovered, DurationBase)
 	on := l.hoverTo(canvas, id, 1, spec.On, DurationBase)
 	focus := l.hoverTo(canvas, id, 2, state.FocusVisible, DurationBase)
@@ -86,7 +86,8 @@ func (l *Look) Swatch(c ui.C, spec SwatchSpec) ui.Box {
 		l.PaintSurface(d, Surface{Bg: fill, Radius: radius})
 	}).Children(func() {
 		if spec.On {
-			l.IconDropShadow(c.Key("check"), icons.Check, l.Rem(1), tokens.RGBA(255, 255, 255, 1), TailwindDropShadow)
+			ui.Key("check")
+			l.IconDropShadow(icons.Check, l.Rem(1), tokens.RGBA(255, 255, 255, 1), TailwindDropShadow)
 		}
 	})
 }

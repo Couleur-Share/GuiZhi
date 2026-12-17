@@ -12,12 +12,12 @@ import (
 // 套着 `.app-settings-input` 的文本框自己写了 box-shadow 的 160ms ease 过渡（globals.css），
 // 环宽 0→2px 与不透明度 0→0.5 一起补间（与 Switch 的环同一做法）。
 // anim 是调用方在文本框旁声明的专用动画 ID（`ui.ID(c.Key("ring"))`），文本框自己的命中 ID 取不到。
-func (l *Look) InputRing(c ui.C, anim gfx.ID, focused bool) float32 {
+func (l *Look) InputRing(anim gfx.ID, focused bool) float32 {
 	target := float32(0)
 	if focused {
 		target = 1
 	}
-	return c.Canvas().Animate(anim, 0, target, l.Motion(DurationSurface, EaseDefault))
+	return ui.Canvas().Animate(anim, 0, target, l.Motion(DurationSurface, EaseDefault))
 }
 
 // PaintInputRing 在文本框的表面之外画聚焦环（进度 p 由 InputRing 给出）；radius 是文本框自己的圆角。

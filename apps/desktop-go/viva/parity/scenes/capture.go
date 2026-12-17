@@ -7,7 +7,6 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -40,7 +39,7 @@ type captureSteps func(s *headless.Session, fix parity.CaptureFixture) error
 // captureDialogScene 是整窗（顶栏 + rail + 设置页）上弹着快速采集对话框的场景：steps 非空时在对话框打开后接着操作。
 func captureDialogScene(id string, steps captureSteps, waivers ...parity.Waiver) parity.Scene {
 	fix := captureFixture()
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		imports := &servicestest.Imports{}
 		imports.SetFiles(fix.Scenes.FilesTags.Files)
 		library := (&servicestest.Library{}).Seed(services.LibraryCounts{}, fix.Collections, nil)
@@ -73,7 +72,7 @@ func captureDialogScene(id string, steps captureSteps, waivers ...parity.Waiver)
 	backdrop := &parity.BackdropSpec{Sigma: 12, ScrimAlpha: 0.6, PanelRole: "group", PanelNameFn: locales.CaptureTitle}
 	return withBackdrop(parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},

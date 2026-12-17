@@ -25,10 +25,10 @@ import (
 // snapshotInlineNotice 画一条这样的通知块：text 是文字，color 是文字色（按钮的文字继承它），gap 是按钮的左外边距（0 或 ml-2），
 // label 是按钮文字；alert 为真时整块是 role="alert"（可访问树里是 status，立即播报）。返回按钮这一帧是否被点。
 // 宽度取上一帧量到的内容宽（sn.noticeW，变了就再出一帧），首帧按一行排。
-func (s *Screen) snapshotInlineNotice(c ui.C, key, text string, color tokens.Color, gap float32, label string, disabled, alert bool) bool {
+func (s *Screen) snapshotInlineNotice(key, text string, color tokens.Color, gap float32, label string, disabled, alert bool) bool {
 	l := s.Look
 	sn := &s.detail.panel.snap
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	size, line := l.Rem(0.875), l.Rem(1.25) // text-sm：0.875rem、行高 1.25rem，随字号档缩放
 	measure := func(str string) float32 { return canvas.TextWidthWeight(str, size, kit.WeightNormal) }
 
@@ -59,21 +59,26 @@ func (s *Screen) snapshotInlineNotice(c ui.C, key, text string, color tokens.Col
 
 	clicked := false
 	button := func() {
-		ui.Row(c.Key(key + "-btn-box")).Shrink(0).MarginTop(btnTop).Children(func() {
-			clicked = l.Button(c.Key(key+"-btn"), kit.ButtonSpec{Label: label, Disabled: disabled}, bs).Clicked()
+		ui.Key(key + "-btn-box")
+		ui.Row().Shrink(0).MarginTop(btnTop).Children(func() {
+			ui.Key(key + "-btn")
+			clicked = l.Button(kit.ButtonSpec{Label: label, Disabled: disabled}, bs).Clicked()
 		})
 	}
-	outer := ui.Column(c.Key(key)).FillWidth().Shrink(0).Pad(l.Space(3))
+	ui.Key(key)
+	outer := ui.Column().FillWidth().Shrink(0).Pad(l.Space(3))
 	if alert {
 		outer = outer.Draw(func(d *ui.DrawContext) {
 			d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleStatus, "", gfx.HitOptions{Live: gfx.LiveAssertive})
 		})
 	}
 	outer.Children(func() {
-		ui.Column(c.Key(key + "-body")).FillWidth().Draw(func(d *ui.DrawContext) {
+		l.WatchLayout()
+		ui.Key(key + "-body")
+		ui.Column().FillWidth().Draw(func(d *ui.DrawContext) {
 			if w := d.Rect.Width; w > 0 && abs32(w-sn.noticeW) > 0.01 {
 				sn.noticeW = w
-				d.Canvas.RequestFrame()
+				l.RequestLayout(d)
 			}
 		}).Children(func() {
 			for i, row := range rows {
@@ -82,20 +87,25 @@ func (s *Screen) snapshotInlineNotice(c ui.C, key, text string, color tokens.Col
 				if last && inline {
 					h, top = boxH, textTop
 				}
-				ui.Row(c.Key(key + "-row" + strconv.Itoa(i))).FillWidth().Height(h).Items(ui.Start).Children(func() {
+				ui.Key(key + "-row" + strconv.Itoa(i))
+				ui.Row().FillWidth().Height(h).Items(ui.Start).Children(func() {
 					shown := strings.TrimRight(row, " \t") // 行尾的空白在 Chromium 里悬挂：不占宽，文字仍是完整的一截
 					if strings.TrimSpace(row) != "" {
-						l.TextPx(c.Key(key+"-text"+strconv.Itoa(i)), row, size, line, kit.WeightNormal, color).Width(measure(shown)).Shrink(0).MarginTop(top)
+						ui.Key(key + "-text" + strconv.Itoa(i))
+						l.TextPx(row, size, line, kit.WeightNormal, color).Width(measure(shown)).Shrink(0).MarginTop(top)
 					}
 					if last && inline {
-						ui.Column(c.Key(key + "-gap")).Width(gap).Shrink(0)
+						ui.Key(key + "-gap")
+						ui.Column().Width(gap).Shrink(0)
 						button()
 					}
 				})
 			}
 			if !inline {
-				ui.Row(c.Key(key + "-row-btn")).FillWidth().Height(boxH).Items(ui.Start).Children(func() {
-					ui.Column(c.Key(key + "-gap")).Width(gap).Shrink(0)
+				ui.Key(key + "-row-btn")
+				ui.Row().FillWidth().Height(boxH).Items(ui.Start).Children(func() {
+					ui.Key(key + "-gap")
+					ui.Column().Width(gap).Shrink(0)
 					button()
 				})
 			}

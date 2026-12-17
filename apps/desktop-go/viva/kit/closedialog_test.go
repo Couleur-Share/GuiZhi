@@ -14,11 +14,12 @@ type closeDialogPage struct {
 	got  []CloseDialogResult
 }
 
-func (p *closeDialogPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Pad(24).Children(func() {
-		l.Text(c, "背后的页面", TextSM, WeightNormal, l.T.Foreground)
+func (p *closeDialogPage) view(l *Look) {
+	ui.Column().Fill().Pad(24).Children(func() {
+		l.Text("背后的页面", TextSM, WeightNormal, l.T.Foreground)
 	})
-	res := l.CloseDialog(c.Key("dlg"), &p.st, CloseDialogSpec{
+	ui.Key("dlg")
+	res := l.CloseDialog(&p.st, CloseDialogSpec{
 		Open: p.open, Title: "关闭应用", Message: "您想要关闭应用还是最小化到系统托盘？",
 		MinimizeText: "最小化到托盘", ExitText: "退出应用", RememberText: "记住我的选择", CloseLabel: "关闭",
 	})
@@ -201,9 +202,10 @@ func TestCloseDialogTabOrderAndSpaceToggles(t *testing.T) {
 // 点标签文字翻转但不取键盘焦点（label 的 onClick 里 preventDefault 了）；点方框则翻转同一个值。
 func TestCheckboxLabelAndSquareToggle(t *testing.T) {
 	var checked bool
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Pad(24).Children(func() {
-			l.Checkbox(c.Key("cb"), &checked, CheckboxSpec{Label: "记住我的选择"})
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		ui.Column().Fill().Pad(24).Children(func() {
+			ui.Key("cb")
+			l.Checkbox(&checked, CheckboxSpec{Label: "记住我的选择"})
 		})
 	})
 	n, ok := h.node(gfx.RoleCheckbox, "记住我的选择")

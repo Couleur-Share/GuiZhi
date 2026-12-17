@@ -56,7 +56,7 @@ type AI struct {
 	// OnManageEngine 是内置转写引擎卡上的「管理引擎」：跳到「采集与转写」分区。可为 nil。
 	OnManageEngine func()
 	// Search 画「联网搜索」设置块（主题阅读的搜索服务，ReadingSearchSettings；台账 B-074），每一帧调用；nil 时这一块不出现，其余版面不变。
-	Search func(c ui.C)
+	Search func()
 	// Locale 是时间的区域写法（系统区域）；零值按中文。
 	Locale kit.DateLocale
 	// Now 给连通性验证时间戳；nil 取系统时间。
@@ -212,7 +212,7 @@ func (a *AI) pump() {
 // ── 页面 ──
 
 // Page 声明整页。
-func (a *AI) Page(c ui.C) {
+func (a *AI) Page() {
 	l := a.Look
 	a.w.drain()
 	if !a.started {
@@ -222,16 +222,16 @@ func (a *AI) Page(c ui.C) {
 	}
 	switch {
 	case a.loadErr != "":
-		l.SettingsContent(c, locales.SettingsAi(), func() {
-			if l.LoadErrorState(c, a.loadErr) {
+		l.SettingsContent(locales.SettingsAi(), func() {
+			if l.LoadErrorState(a.loadErr) {
 				a.reload()
 			}
 		})
 	case !a.loaded:
-		l.SettingsContent(c, locales.SettingsAi(), func() { spinnerBox(l, c) })
+		l.SettingsContent(locales.SettingsAi(), func() { spinnerBox(l) })
 	default:
-		a.workbench(c)
-		a.dialogs(c)
+		a.workbench()
+		a.dialogs()
 	}
 }
 
@@ -257,44 +257,51 @@ func (a *AI) selectedGroup(groups []services.AIEndpointGroup) *services.AIEndpoi
 }
 
 // workbench 是左侧栏加右侧面板；窄窗口上下叠放。
-func (a *AI) workbench(c ui.C) {
+func (a *AI) workbench() {
 	l := a.Look
 	groups := a.groups()
-	wide := l.ViewportWidth(c) >= aiLayoutBreakpoint
-	ui.Column(c).Fill().Draw(func(d *ui.DrawContext) {
+	wide := l.ViewportWidth() >= aiLayoutBreakpoint
+	ui.Column().Fill().Draw(func(d *ui.DrawContext) {
 		d.Canvas.Fill(d.Rect, d.Fade(l.Col(l.T.UiSectionBg)))
 	}).Children(func() {
 		if a.hasLegacyOnlyConfig() {
-			a.legacyBanner(c.Key("legacy"))
+			ui.Key("legacy")
+			a.legacyBanner()
 		}
-		a.workbenchBody(c.Key("body-row"), groups, wide)
+		ui.Key("body-row")
+		a.workbenchBody(groups, wide)
 	})
 }
 
 // workbenchBody 是左侧栏加右侧面板。
-func (a *AI) workbenchBody(c ui.C, groups []services.AIEndpointGroup, wide bool) {
+func (a *AI) workbenchBody(groups []services.AIEndpointGroup, wide bool) {
 	l := a.Look
 	// 宽窗口是一行两列（14rem 加 1fr）；窄窗口是 grid 的两个 auto 行，高度按 aiRowsLayout 分配（不再给侧栏一个固定上限）。
-	box := ui.Row(c)
+	box := ui.Row()
 	if !wide {
-		box = ui.CustomLayout(c, &a.rows)
+		box = ui.CustomLayout(&a.rows)
 	}
 	pad := [4]float32{l.Space(5), l.Space(6), l.Space(5), l.Space(6)}
 	box.FillWidth().Grow(1).MinHeight(0).Children(func() {
-		a.aside(c.Key("aside"), groups, wide)
-		l.ScrollAreaView(c.Key("main"), pad, func(v kit.ScrollView) {
+		ui.Key("aside")
+		a.aside(groups, wide)
+		ui.Key("main")
+		l.ScrollAreaView(pad, func(v kit.ScrollView) {
 			// 面板的自然高度（max-content）是 grid 行高的输入：滚动区自己的预测高度不含内容，取上一帧布局量到的内容高度；
 			// 它变了就补一帧，窄窗口里侧栏与面板的分界在下一帧到位。
 			a.rows.baseDetail = pad[0] + pad[2]
 			if !wide && a.rows.setDetail(v.Content+pad[0]+pad[2]) {
-				c.Canvas().RequestFrame()
+				ui.Canvas().RequestFrame()
 			}
-			ui.Column(c.Key("body")).FillWidth().Children(func() {
-				l.Heading(c, 1, locales.SettingsAi(), kit.TextLG, kit.WeightSemibold, l.T.Foreground).MarginBottom(l.Space(4))
+			ui.Key("body")
+			ui.Column().FillWidth().Children(func() {
+				l.Heading(1, locales.SettingsAi(), kit.TextLG, kit.WeightSemibold, l.T.Foreground).MarginBottom(l.Space(4))
 				if g := a.selectedGroup(groups); a.panel == panelProvider && g != nil {
-					a.endpointCard(c.Key("endpoint"), *g)
+					ui.Key("endpoint")
+					a.endpointCard(*g)
 				} else {
-					a.routing(c.Key("routing"), groups)
+					ui.Key("routing")
+					a.routing(groups)
 				}
 			})
 		}).Grow(1).MinWidth(0)
@@ -302,12 +309,17 @@ func (a *AI) workbenchBody(c ui.C, groups []services.AIEndpointGroup, wide bool)
 }
 
 // dialogs 声明所有弹窗：每一帧都要经过，状态复位由各控件自己负责。
-func (a *AI) dialogs(c ui.C) {
-	a.deleteDialogs(c.Key("delete"))
-	a.endpointModal(c.Key("endpoint-form"))
-	a.modelModal(c.Key("model-form"))
-	a.fetchModal(c.Key("model-fetch"))
-	a.wizardModal(c.Key("wizard"))
+func (a *AI) dialogs() {
+	ui.Key("delete")
+	a.deleteDialogs()
+	ui.Key("endpoint-form")
+	a.endpointModal()
+	ui.Key("model-form")
+	a.modelModal()
+	ui.Key("model-fetch")
+	a.fetchModal()
+	ui.Key("wizard")
+	a.wizardModal()
 }
 
 // trimmed 去掉首尾空白。

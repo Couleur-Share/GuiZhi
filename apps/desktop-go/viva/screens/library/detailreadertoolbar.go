@@ -38,19 +38,22 @@ func (s *Screen) themeButtonStyle() kit.ButtonStyle {
 }
 
 // editActions 是编辑态下读者工具条的内容（渲染层 mode.editing 的分支）：「正在编辑原文」与「完成编辑」；保存期间钮禁用、文字换成「正在保存…」。
-func (s *Screen) editActions(c ui.C, item services.LibraryItem, active ReadingTab, kind string) {
+func (s *Screen) editActions(item services.LibraryItem, active ReadingTab, kind string) {
 	l := s.Look
 	t := l.T
 	saving := s.detail.edit.saveKey == draftKey(item.ID, kind)
 	// px-2 text-xs text-muted-foreground
-	ui.Row(c.Key("editing")).Items(ui.Center).PadSides(0, l.Space(2), 0, l.Space(2)).Children(func() {
-		l.Text(c.Key("editing-text"), locales.ThemedReadingReaderEditing(), kit.TextXS, kit.WeightNormal, t.MutedForeground)
+	ui.Key("editing")
+	ui.Row().Items(ui.Center).PadSides(0, l.Space(2), 0, l.Space(2)).Children(func() {
+		ui.Key("editing-text")
+		l.Text(locales.ThemedReadingReaderEditing(), kit.TextXS, kit.WeightNormal, t.MutedForeground)
 	})
 	label := locales.ThemedReadingReaderFinishEditing()
 	if saving {
 		label = locales.ThemedReadingReaderSaving()
 	}
-	if l.Button(c.Key("finish-edit"), kit.ButtonSpec{Label: label, Disabled: saving, Center: true}, s.themeButtonStyle()).Clicked() {
+	ui.Key("finish-edit")
+	if l.Button(kit.ButtonSpec{Label: label, Disabled: saving, Center: true}, s.themeButtonStyle()).Clicked() {
 		s.finishEdit(item, active)
 	}
 }
@@ -64,7 +67,7 @@ func (s *Screen) editActions(c ui.C, item services.LibraryItem, active ReadingTa
 //
 // 编辑态下整组换成「正在编辑原文」与「完成编辑」（editActions）。接了主题阅读（Themed）时「AI 阅读」在两个版本间切换，
 // AI 阅读下目录让位给生成进度、预览与阅读页设置（themed.Screen.Toolbar）；没接时点「AI 阅读」弹失败提示并写明归属（台账 B-064），不假装成功。
-func (s *Screen) readerToolbar(c ui.C, item services.LibraryItem, caps ItemCaps, active ReadingTab) {
+func (s *Screen) readerToolbar(item services.LibraryItem, caps ItemCaps, active ReadingTab) {
 	l := s.Look
 	t := l.T
 	kind := sourceKindOfActive(active)
@@ -72,12 +75,13 @@ func (s *Screen) readerToolbar(c ui.C, item services.LibraryItem, caps ItemCaps,
 	tocOpen := s.detail.panel.tocOpen
 	editing := s.editing(item, active)
 	aiOn := s.themedOn()
-	ui.Row(c).Items(ui.Center).Gap(l.Space(1.5)).Shrink(0).Children(func() {
+	ui.Row().Items(ui.Center).Gap(l.Space(1.5)).Shrink(0).Children(func() {
 		if editing {
-			s.editActions(c, item, active, kind)
+			s.editActions(item, active, kind)
 			return
 		}
-		ui.Row(c.Key("version")).Items(ui.Center).Gap(l.Space(0.5)).PadSides(l.Space(0.5)+1, l.Space(0.5)+1, l.Space(0.5)+1, l.Space(0.5)+1).
+		ui.Key("version")
+		ui.Row().Items(ui.Center).Gap(l.Space(0.5)).PadSides(l.Space(0.5)+1, l.Space(0.5)+1, l.Space(0.5)+1, l.Space(0.5)+1).
 			Draw(func(d *ui.DrawContext) {
 				// role="group" aria-label="阅读版本"：可访问树里这一组两个版本钮的容器。
 				d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleGroup, locales.ThemedReadingReaderVersion(), gfx.HitOptions{})
@@ -91,10 +95,12 @@ func (s *Screen) readerToolbar(c ui.C, item services.LibraryItem, caps ItemCaps,
 				if aiOn {
 					origStyle, aiStyle = aiStyle, picked
 				}
-				if l.Button(c.Key("original"), kit.ButtonSpec{Label: locales.ThemedReadingReaderOriginal(), Toggle: true, On: !aiOn}, origStyle).Clicked() && aiOn {
+				ui.Key("original")
+				if l.Button(kit.ButtonSpec{Label: locales.ThemedReadingReaderOriginal(), Toggle: true, On: !aiOn}, origStyle).Clicked() && aiOn {
 					s.Themed.Mode.Select(false)
 				}
-				if l.Button(c.Key("ai"), kit.ButtonSpec{Label: locales.ThemedReadingReaderAi(), Toggle: true, On: aiOn}, aiStyle).Clicked() {
+				ui.Key("ai")
+				if l.Button(kit.ButtonSpec{Label: locales.ThemedReadingReaderAi(), Toggle: true, On: aiOn}, aiStyle).Clicked() {
 					if s.Themed == nil {
 						s.notMigrated(locales.ThemedReadingReaderAi(), "M3", "B-064")
 					} else if !aiOn {
@@ -102,14 +108,16 @@ func (s *Screen) readerToolbar(c ui.C, item services.LibraryItem, caps ItemCaps,
 					}
 				}
 			})
-		ui.Row(c.Key("sep")).Width(1).Height(l.Rem(1)).MarginX(l.Space(1)).Shrink(0).Draw(func(d *ui.DrawContext) {
+		ui.Key("sep")
+		ui.Row().Width(1).Height(l.Rem(1)).MarginX(l.Space(1)).Shrink(0).Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Border.WithAlpha(0.7)})
 		})
 		if !aiOn { // 目录只属于原文版本：AI 阅读页的岛里没有目录脚本
 			toc := s.readerButtonStyle(l.Rem(2))
 			toc.BgOn, toc.FgOn = t.Muted, t.Foreground
 			// 目录钮是 aria-expanded（不是 aria-pressed）：展开时 bg-muted，可访问状态取「展开」。
-			if l.Button(c.Key("toc"), kit.ButtonSpec{Label: locales.LibraryCatalog(), Disclosure: true, On: tocOpen}, toc).Clicked() {
+			ui.Key("toc")
+			if l.Button(kit.ButtonSpec{Label: locales.LibraryCatalog(), Disclosure: true, On: tocOpen}, toc).Clicked() {
 				s.setTocOpen(!tocOpen)
 			}
 		}
@@ -118,12 +126,14 @@ func (s *Screen) readerToolbar(c ui.C, item services.LibraryItem, caps ItemCaps,
 			if kind == sourceSummary {
 				name = locales.ThemedReadingReaderEditSummary()
 			}
-			if l.Button(c.Key("edit"), kit.ButtonSpec{Label: locales.ThemedReadingReaderEdit(), Name: name}, s.readerButtonStyle(l.Rem(2))).Clicked() {
+			ui.Key("edit")
+			if l.Button(kit.ButtonSpec{Label: locales.ThemedReadingReaderEdit(), Name: name}, s.readerButtonStyle(l.Rem(2))).Clicked() {
 				s.startEdit(item, active)
 			}
 		}
 		if aiOn { // 生成进度、预览、阅读页设置菜单：只在 AI 阅读时出现，排在编辑之后
-			s.Themed.Toolbar(c.Key("themed"))
+			ui.Key("themed")
+			s.Themed.Toolbar()
 		}
 	})
 }

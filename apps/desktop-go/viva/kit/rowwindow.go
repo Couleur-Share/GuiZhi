@@ -99,8 +99,9 @@ type RowWindow struct {
 	measureAll bool    // RowsSpec.MeasureAll
 
 	// 定高模式下第一条实测高度与 Fixed 不符的行（-1 没有）与它的高度，见 Misfit。
-	misfit  int
-	misfitH float32
+	misfit    int
+	misfitH   float32
+	redeclare ui.Var[uint64] // 实测高度变化时递增，通知 Viva v0.7.0 下一帧重跑声明而非复用旧声明
 }
 
 // windowRow 是本帧声明的一行：序号与它的盒子（布局之后读高度）。
@@ -148,10 +149,11 @@ func (w *RowWindow) fallback() float32 {
 //
 // 列里依次是：窗口之前所有行的空位（有的话）、窗口里的行、窗口之后所有行的空位（有的话）、After。
 // 列的 Gap 会落在相邻的每两个孩子之间，空位的高度因此各减一个 Gap，整列总高与不窗口化时相同。
-func (w *RowWindow) Rows(c ui.C, spec RowsSpec) ui.Box {
+func (w *RowWindow) Rows(spec RowsSpec) ui.Box {
+	_ = w.redeclare.Get()
 	w.n, w.gap, w.fixed, w.measureAll = spec.N, spec.Gap, spec.Fixed, spec.MeasureAll
 	if spec.Fixed > 0 {
-		return w.fixedRows(c, spec)
+		return w.fixedRows(spec)
 	}
 	// 拖滚动条到底、或滚轮一口气滚到底：视口停在「估计的末端」，实际总高要等末尾几行量过才知道。
 	// 估计收敛的这几帧里让视口跟着落到真正的末端，否则会停在离末尾还差几行的地方
@@ -164,7 +166,7 @@ func (w *RowWindow) Rows(c ui.C, spec RowsSpec) ui.Box {
 	}
 	w.converging, w.wasAtEnd = false, atEnd
 	w.align(spec)
-	w.scrollRequested(c, &spec)
+	w.scrollRequested(&spec)
 	first, last := w.visible(spec)
 	w.first, w.last = first, last
 	w.noteTruncation(spec, first, last)
@@ -176,16 +178,17 @@ func (w *RowWindow) Rows(c ui.C, spec RowsSpec) ui.Box {
 		name = "rows"
 	}
 	n := spec.N
-	return ui.Column(c.Key(name)).FillWidth().Gap(spec.Gap).Draw(w.draw).Children(func() {
+	ui.Key(name)
+	return ui.Column().FillWidth().Gap(spec.Gap).Draw(w.draw).Children(func() {
 		w.rows = w.rows[:0]
 		if first > 0 {
-			ui.Slot(c).FillWidth().Shrink(0).Height(float32(w.top[first]) - spec.Gap)
+			ui.Slot().FillWidth().Shrink(0).Height(float32(w.top[first]) - spec.Gap)
 		}
 		for i := first; i < last; i++ {
 			w.rows = append(w.rows, windowRow{index: i, box: spec.Row(i)})
 		}
 		if last < n {
-			ui.Slot(c).FillWidth().Shrink(0).Height(float32(w.top[n]-w.top[last]) - spec.Gap)
+			ui.Slot().FillWidth().Shrink(0).Height(float32(w.top[n]-w.top[last]) - spec.Gap)
 		}
 		if spec.After != nil {
 			spec.After()
@@ -286,6 +289,7 @@ func (w *RowWindow) measure(d *ui.DrawContext) {
 		}
 	}
 	if changed {
+		w.redeclare.Update(func(n *uint64) { *n++ })
 		d.Canvas.RequestFrame()
 	} else if r := w.req; r != nil && r.applied {
 		w.req = nil // 行高稳定了：位置不会再变，滚动请求办完
@@ -294,9 +298,9 @@ func (w *RowWindow) measure(d *ui.DrawContext) {
 
 // fixedRows 是定高模式的 Rows：第 i 行的上沿恰好是 i × (Fixed + Gap)，窗口与两块空位都由算术直接得出，
 // 与行数无关（1 万行与 50 行一样只声明看得见的几行），也不依赖任何实测。
-func (w *RowWindow) fixedRows(c ui.C, spec RowsSpec) ui.Box {
+func (w *RowWindow) fixedRows(spec RowsSpec) ui.Box {
 	w.converging, w.wasAtEnd = false, false // 变高模式留下的标志在定高模式下没有意义
-	w.scrollRequested(c, &spec)
+	w.scrollRequested(&spec)
 	first, last := w.fixedSpan(spec)
 	w.first, w.last = first, last
 	w.noteTruncation(spec, first, last)
@@ -305,16 +309,17 @@ func (w *RowWindow) fixedRows(c ui.C, spec RowsSpec) ui.Box {
 		name = "rows"
 	}
 	n, pitch := spec.N, float64(spec.Fixed+spec.Gap)
-	return ui.Column(c.Key(name)).FillWidth().Gap(spec.Gap).Draw(w.checkFixed).Children(func() {
+	ui.Key(name)
+	return ui.Column().FillWidth().Gap(spec.Gap).Draw(w.checkFixed).Children(func() {
 		w.rows = w.rows[:0]
 		if first > 0 {
-			ui.Slot(c).FillWidth().Shrink(0).Height(float32(float64(first)*pitch) - spec.Gap)
+			ui.Slot().FillWidth().Shrink(0).Height(float32(float64(first)*pitch) - spec.Gap)
 		}
 		for i := first; i < last; i++ {
 			w.rows = append(w.rows, windowRow{index: i, box: spec.Row(i)})
 		}
 		if last < n {
-			ui.Slot(c).FillWidth().Shrink(0).Height(float32(float64(n-last)*pitch) - spec.Gap)
+			ui.Slot().FillWidth().Shrink(0).Height(float32(float64(n-last)*pitch) - spec.Gap)
 		}
 		if spec.After != nil {
 			spec.After()

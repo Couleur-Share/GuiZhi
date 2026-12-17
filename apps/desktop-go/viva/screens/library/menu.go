@@ -79,14 +79,15 @@ func (s *Screen) watchContext(canvas *gfx.Canvas, fn func(gfx.Point), ids ...gfx
 }
 
 // rowMenuView 声明行菜单。每一帧都要经过 ContextMenu：关着的那一帧它负责复位。
-func (s *Screen) rowMenuView(c ui.C, _ View) {
+func (s *Screen) rowMenuView(_ View) {
 	m := &s.menu
 	var keep *gfx.Rect
 	if !m.trigger.IsZero() {
 		r := m.rects[m.trigger]
 		keep = &r
 	}
-	if s.Look.ContextMenu(c.Key("row-menu"), &m.st, kit.MenuSpec{Open: m.open, X: m.x, Y: m.y, Items: m.items, Keep: keep}) {
+	ui.Key("row-menu")
+	if s.Look.ContextMenu(&m.st, kit.MenuSpec{Open: m.open, X: m.x, Y: m.y, Items: m.items, Keep: keep}) {
 		s.closeMenu()
 	}
 }

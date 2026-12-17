@@ -104,10 +104,10 @@ const rangePad = 60
 func openRange(t *testing.T, spec RangeSpec, width float32) *rangeRig {
 	t.Helper()
 	r := &rangeRig{state: &RangeState{Value: spec.Min}, spec: spec}
-	r.harness = openPage(t, still(), 900, 200, func(l *Look, c ui.C) {
-		ui.Column(c).Pad(rangePad).Children(func() {
-			ui.Column(c).Width(width).Children(func() {
-				if l.RangeInput(c, r.state, spec) {
+	r.harness = openPage(t, still(), 900, 200, func(l *Look) {
+		ui.Column().Pad(rangePad).Children(func() {
+			ui.Column().Width(width).Children(func() {
+				if l.RangeInput(r.state, spec) {
 					r.changes++
 				}
 			})
@@ -534,12 +534,15 @@ func TestRangeHoverFeedback(t *testing.T) {
 func TestRangeIsATabStopInScrollAreas(t *testing.T) {
 	const viewH = 110
 	state := &RangeState{}
-	h := openPage(t, still(), 300, viewH, func(l *Look, c ui.C) {
-		l.ScrollArea(c.Key("area"), [4]float32{}, func() {
-			reachButton(l, c, "first", "起点")
-			ui.Column(c.Key("pad")).FillWidth().Height(400).Children(func() {})
-			ui.Column(c.Key("range")).FillWidth().Children(func() {
-				l.RangeInput(c, state, RangeSpec{Name: "可见度", Min: 0, Max: 100, Step: 1})
+	h := openPage(t, still(), 300, viewH, func(l *Look) {
+		ui.Key("area")
+		l.ScrollArea([4]float32{}, func() {
+			reachButton(l, "first", "起点")
+			ui.Key("pad")
+			ui.Column().FillWidth().Height(400).Children(func() {})
+			ui.Key("range")
+			ui.Column().FillWidth().Children(func() {
+				l.RangeInput(state, RangeSpec{Name: "可见度", Min: 0, Max: 100, Step: 1})
 			})
 		}).Fill()
 	})

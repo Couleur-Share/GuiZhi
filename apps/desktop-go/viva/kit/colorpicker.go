@@ -93,7 +93,7 @@ type ColorPickerSpec struct {
 
 // ColorPicker 画触发钮，展开时画弹层。返回这一帧用户选出的颜色（`#rrggbb` 小写）与是否发生了选择；
 // 调用方把它写入设置，下一帧通过 Value 传回来（回声由取色器自己识别）。
-func (l *Look) ColorPicker(c ui.C, st *ColorPickerState, spec ColorPickerSpec) (hex string, changed bool) {
+func (l *Look) ColorPicker(st *ColorPickerState, spec ColorPickerSpec) (hex string, changed bool) {
 	normalized, valid := NormalizeHex(spec.Value)
 	st.sync(normalized, valid)
 	swatch := normalized
@@ -106,8 +106,10 @@ func (l *Look) ColorPicker(c ui.C, st *ColorPickerState, spec ColorPickerSpec) (
 	hang := l.Space(1) + 1
 	slotH := l.Rem(2.25) + max(0, l.StrutDescent()-hang)
 	var trigger ui.Box
-	ui.Column(c.Key("slot")).Width(l.Rem(2.5)).Height(slotH).Shrink(0).Children(func() {
-		trigger = l.pickerTrigger(c.Key("trigger"), &st.trigger, spec.Name, hexToken(swatch), st.Open).
+	ui.Key("slot")
+	ui.Column().Width(l.Rem(2.5)).Height(slotH).Shrink(0).Children(func() {
+		ui.Key("trigger")
+		trigger = l.pickerTrigger(&st.trigger, spec.Name, hexToken(swatch), st.Open).
 			DrawOver(func(d *ui.DrawContext) { st.anchor = d.Rect })
 	})
 	if trigger.Clicked() {
@@ -117,7 +119,7 @@ func (l *Look) ColorPicker(c ui.C, st *ColorPickerState, spec ColorPickerSpec) (
 		st.drag, st.hexOn = dragNone, false
 		return "", false
 	}
-	return l.pickerPanel(c, st, spec, normalized, valid, swatch)
+	return l.pickerPanel(st, spec, normalized, valid, swatch)
 }
 
 // sync 是渲染层的 useState 初值与 useEffect([normalizedValue])：外部改色时（不是自己发出去的回声）重置 HSV 与草稿。
@@ -155,15 +157,15 @@ func hexToken(hex string) tokens.Color {
 }
 
 // pickerTrigger 是 40×36 的触发钮：1px 边框，4px 内边距，里面一块 rounded-md 的色样。
-func (l *Look) pickerTrigger(c ui.C, idOut *gfx.ID, name string, fill tokens.Color, open bool) ui.Box {
+func (l *Look) pickerTrigger(idOut *gfx.ID, name string, fill tokens.Color, open bool) ui.Box {
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	*idOut = id           // 调用方（Esc 关闭时还焦点）需要的就是这个标识：ui.ID 取一次就把 Key 用掉了，不能在外面再算一遍
 	radius := l.Rem(0.75) // rounded-lg
-	box := ui.Column(c).Width(l.Rem(2.5)).Height(l.Rem(2.25)).Shrink(0).Pad(l.Space(1)+1).
+	box := ui.Column().Width(l.Rem(2.5)).Height(l.Rem(2.25)).Shrink(0).Pad(l.Space(1)+1).
 		HitWith(id, name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand, Expandable: true, Expanded: open})
 	l.noteStop(box)
-	p := l.hoverTo(c.Canvas(), id, 0, box.State().Hovered, DurationDefault)
+	p := l.hoverTo(ui.Canvas(), id, 0, box.State().Hovered, DurationDefault)
 	border := MixToken(t.Border, t.Primary.WithAlpha(0.5), p)
 	return box.Draw(func(d *ui.DrawContext) {
 		if d.State.FocusVisible {
@@ -171,7 +173,8 @@ func (l *Look) pickerTrigger(c ui.C, idOut *gfx.ID, name string, fill tokens.Col
 		}
 		l.PaintSurface(d, Surface{Border: border, BorderW: 1, Radius: radius})
 	}).Children(func() {
-		ui.Column(c.Key("fill")).FillWidth().Grow(1).Draw(func(d *ui.DrawContext) {
+		ui.Key("fill")
+		ui.Column().FillWidth().Grow(1).Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, Surface{Bg: fill, Radius: l.Rem(0.75) - 2}) // rounded-md
 		})
 	})
@@ -198,17 +201,18 @@ func pickerPanelRect(anchor gfx.Rect, vw, vh, height float32) gfx.Rect {
 }
 
 // pickerPanel 声明整窗背景层与弹层；返回这一帧选出的颜色。
-func (l *Look) pickerPanel(c ui.C, st *ColorPickerState, spec ColorPickerSpec, normalized string, valid bool, swatch string) (hex string, changed bool) {
+func (l *Look) pickerPanel(st *ColorPickerState, spec ColorPickerSpec, normalized string, valid bool, swatch string) (hex string, changed bool) {
 	t := l.T
-	bounds := c.Bounds()
+	bounds := ui.PageBounds()
 	rect := pickerPanelRect(st.anchor, bounds.Width, bounds.Height, l.pickerPanelHeight())
 
 	var byKey bool
-	if l.dismissLayer(c.Key("dismiss"), dismissSpec{Band: bandSelectDismiss, PassPress: true, Keep: &st.anchor, ByKeyboard: &byKey}) {
+	ui.Key("dismiss")
+	if l.dismissLayer(dismissSpec{Band: bandSelectDismiss, PassPress: true, Keep: &st.anchor, ByKeyboard: &byKey}) {
 		st.Open = false
 		st.drag, st.hexOn = dragNone, false
 		if byKey {
-			c.Canvas().RequestFocus(st.trigger) // triggerRef.current?.focus()
+			ui.Canvas().RequestFocus(st.trigger) // triggerRef.current?.focus()
 		}
 		return "", false
 	}
@@ -224,11 +228,11 @@ func (l *Look) pickerPanel(c ui.C, st *ColorPickerState, spec ColorPickerSpec, n
 	}
 	fill := hexToken(swatch)
 
-	panelC := c.Key("panel")
-	id := ui.ID(panelC)
+	ui.Key("panel")
+	id := ui.ID()
 	motion := l.Motion(DurationQuick, EaseEnter)
 	surface := Surface{Bg: t.Popover, Border: t.Border, BorderW: 1, Radius: l.Rem(0.75), Shadows: ShadowLG} // rounded-xl
-	l.floatingPanel(panelC, bandSelectPanel, rect).
+	l.floatingPanel(bandSelectPanel, rect).
 		Pad(1 + l.Space(3)).
 		Draw(func(d *ui.DrawContext) {
 			enterPresence(d.Canvas, id, 0, motion, 0.95, center(d.Rect))
@@ -239,10 +243,13 @@ func (l *Look) pickerPanel(c ui.C, st *ColorPickerState, spec ColorPickerSpec, n
 		}).
 		DrawOver(func(d *ui.DrawContext) { d.Canvas.EndPresence() }).
 		Children(func() {
-			ui.Column(panelC).FillWidth().Children(func() {
-				l.pickerPad(panelC.Key("pad"), st, fill, apply)
-				l.pickerHue(panelC.Key("hue"), st, apply)
-				l.pickerHexRow(panelC.Key("row"), st, fill, normalized, valid, emit)
+			ui.Column().FillWidth().Children(func() {
+				ui.Key("pad")
+				l.pickerPad(st, fill, apply)
+				ui.Key("hue")
+				l.pickerHue(st, apply)
+				ui.Key("row")
+				l.pickerHexRow(st, fill, normalized, valid, emit)
 			})
 		})
 	return hex, changed
@@ -279,8 +286,8 @@ var hueKeys = [...]struct {
 //
 // 方向键用 Box.Shortcut 注册，而具名的容器按「焦点落在容器里面」匹配，焦点就在容器自己身上时匹配不到；
 // 所以色块放进一层同大小的外壳，快捷键挂在外壳上，色块自己才是拿焦点的那一个。
-func (l *Look) pickerPad(c ui.C, st *ColorPickerState, fill tokens.Color, apply func(HSV)) {
-	shell := ui.Column(c).FillWidth().Height(pickerPadHeight)
+func (l *Look) pickerPad(st *ColorPickerState, fill tokens.Color, apply func(HSV)) {
+	shell := ui.Column().FillWidth().Height(pickerPadHeight)
 	for _, k := range padKeys {
 		if shell.Shortcut(0, k.key) {
 			apply(nudgePad(st.hsv, k.dS*pickerNudge, k.dV*pickerNudge))
@@ -289,16 +296,19 @@ func (l *Look) pickerPad(c ui.C, st *ColorPickerState, fill tokens.Color, apply 
 			apply(nudgePad(st.hsv, k.dS*pickerNudgeShift, k.dV*pickerNudgeShift))
 		}
 	}
-	shell.Children(func() { l.pickerPadSurface(c.Key("surface"), st, fill, apply) })
+	shell.Children(func() {
+		ui.Key("surface")
+		l.pickerPadSurface(st, fill, apply)
+	})
 }
 
 // pickerPadSurface 是色块本体：按下即取色、按住拖动持续取色，并画出渐变与取色点。
-func (l *Look) pickerPadSurface(c ui.C, st *ColorPickerState, fill tokens.Color, apply func(HSV)) {
-	id := ui.ID(c)
-	box := ui.Column(c).FillWidth().Grow(1).
+func (l *Look) pickerPadSurface(st *ColorPickerState, fill tokens.Color, apply func(HSV)) {
+	id := ui.ID()
+	box := ui.Column().FillWidth().Grow(1).
 		HitWith(id, locales.CommonColorSaturationBrightness(), gfx.HitOptions{Role: gfx.RoleGroup, Cursor: gfx.PointerCursorCrosshair})
 
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	if ev, ok := canvas.PointerOn(id); ok {
 		update := false
 		switch ev.Kind {
@@ -358,8 +368,8 @@ func (l *Look) paintKnob(d *ui.DrawContext, cx, cy, size float32, fill tokens.Co
 }
 
 // pickerHue 是色相条（role=slider，mt-3 h-3 w-full cursor-pointer rounded-full）。外壳的缘由同 pickerPad。
-func (l *Look) pickerHue(c ui.C, st *ColorPickerState, apply func(HSV)) {
-	shell := ui.Column(c).FillWidth().Height(l.Space(3)).MarginTop(l.Space(3))
+func (l *Look) pickerHue(st *ColorPickerState, apply func(HSV)) {
+	shell := ui.Column().FillWidth().Height(l.Space(3)).MarginTop(l.Space(3))
 	for _, k := range hueKeys {
 		if shell.Shortcut(0, k.key) {
 			apply(nudgeHue(st.hsv, k.sign*pickerHueNudge))
@@ -368,19 +378,22 @@ func (l *Look) pickerHue(c ui.C, st *ColorPickerState, apply func(HSV)) {
 			apply(nudgeHue(st.hsv, k.sign*pickerHueNudgeShift))
 		}
 	}
-	shell.Children(func() { l.pickerHueSlider(c.Key("slider"), st, apply) })
+	shell.Children(func() {
+		ui.Key("slider")
+		l.pickerHueSlider(st, apply)
+	})
 }
 
 // pickerHueSlider 是色相条本体：按下即取、按住拖动持续取，并画出渐变与取色点。
-func (l *Look) pickerHueSlider(c ui.C, st *ColorPickerState, apply func(HSV)) {
-	id := ui.ID(c)
-	box := ui.Column(c).FillWidth().Grow(1).
+func (l *Look) pickerHueSlider(st *ColorPickerState, apply func(HSV)) {
+	id := ui.ID()
+	box := ui.Column().FillWidth().Grow(1).
 		HitWith(id, locales.CommonColorHue(), gfx.HitOptions{
 			Role: gfx.RoleSlider, Cursor: gfx.PointerCursorHand,
 			Range: gfx.ValueRange{Now: jsRound(st.hsv.H), Min: 0, Max: 360, Set: true},
 		})
 
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	if ev, ok := canvas.PointerOn(id); ok {
 		update := false
 		switch ev.Kind {
@@ -418,24 +431,28 @@ func (l *Look) pickerHueSlider(c ui.C, st *ColorPickerState, apply func(HSV)) {
 }
 
 // pickerHexRow 是最下面一行：28px 的色样与十六进制输入框（gap-2）。
-func (l *Look) pickerHexRow(c ui.C, st *ColorPickerState, fill tokens.Color, normalized string, valid bool, emit func(string)) {
+func (l *Look) pickerHexRow(st *ColorPickerState, fill tokens.Color, normalized string, valid bool, emit func(string)) {
 	t := l.T
 	radius := l.Rem(0.75) - 2 // rounded-md
-	ui.Row(c).FillWidth().MarginTop(l.Space(3)).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-		ui.Column(c.Key("swatch")).Width(l.Rem(1.75)).Height(l.Rem(1.75)).Shrink(0).Draw(func(d *ui.DrawContext) {
+	ui.Row().FillWidth().MarginTop(l.Space(3)).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+		ui.Key("swatch")
+		ui.Column().Width(l.Rem(1.75)).Height(l.Rem(1.75)).Shrink(0).Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, Surface{Bg: fill, Border: t.Border, BorderW: 1, Radius: radius})
 		})
 		// 输入框的底板与输入元素是两个元素：Box.Draw 画在输入内容之上，会把文字盖住（与搜索框同一做法）。
 		pad := l.Space(2) + 1 // px-2 加 1px 边框
 		var input ui.Box
-		ui.Stack(c.Key("field")).Grow(1).Basis(0).MinWidth(0).Height(l.Rem(2)).Children(func() {
-			ui.Row(c.Key("surface")).Absolute().Inset(0).Draw(func(d *ui.DrawContext) {
+		ui.Key("field")
+		ui.Stack().Grow(1).Basis(0).MinWidth(0).Height(l.Rem(2)).Children(func() {
+			ui.Key("surface")
+			ui.Row().Absolute().Inset(0).Draw(func(d *ui.DrawContext) {
 				if st.hexOn {
 					l.PaintRingBand(d, 2, t.Primary.WithAlpha(0.3), radius) // focus:ring-2 focus:ring-primary/30
 				}
 				l.PaintSurface(d, Surface{Bg: t.Background, Border: t.Border, BorderW: 1, Radius: radius})
 			})
-			input = l.Input(c.Key("input"), &st.draft, locales.CommonColorHex(), "", InputSpec{
+			ui.Key("input")
+			input = l.Input(&st.draft, locales.CommonColorHex(), "", InputSpec{
 				Size: l.Rem(0.75), Weight: WeightNormal, Color: t.Foreground, Height: l.Rem(2),
 				Left: pad, Right: pad, Mono: true, Upper: true,
 			}).Absolute().Inset(0)

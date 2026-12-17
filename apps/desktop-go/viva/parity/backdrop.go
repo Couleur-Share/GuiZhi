@@ -8,7 +8,6 @@ import (
 	"math"
 
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/viva/kit"
 )
@@ -97,7 +96,7 @@ func (s *BackdropSpec) Resolve(scene Scene, viva *Facts, withImage bool) (*Backd
 	if s.BaseSteps != nil {
 		// 步骤要用这次渲染自己的 look：经 Prepare 把页面（Build）与步骤一起装配。
 		build, steps := scene.Build, s.BaseSteps
-		base.Prepare = func(look *kit.Look) (func(c ui.C), func(sess *headless.Session) error) {
+		base.Prepare = func(look *kit.Look) (func(), func(sess *headless.Session) error) {
 			return build(look), func(sess *headless.Session) error { return steps(sess, look) }
 		}
 	}

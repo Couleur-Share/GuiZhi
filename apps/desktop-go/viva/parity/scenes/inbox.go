@@ -8,7 +8,6 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -67,7 +66,7 @@ func newFakeInbox(fix parity.InboxFixture, v parity.InboxVariant, opt inboxOptio
 //
 // 页面与步骤由 Prepare 一起装配（理由同 importsScene）：Store 与步骤用的环境每次渲染各一份。
 func inboxScene(id string, opt inboxOptions, steps inboxSteps, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix, err := parity.LoadInboxFixture()
 		if err != nil {
 			panic(err) // 夹具是编译进来的常量，解码失败是程序错误
@@ -95,7 +94,7 @@ func inboxScene(id string, opt inboxOptions, steps inboxSteps, waivers ...parity
 		var themed *themedscreen.Screen
 		if opt.themedTasks {
 			themed = inboxThemedScreen(look, ctx)
-			screen.Hooks.ThemedTasks = func(c ui.C, back func()) { themed.TasksPage(c, back) }
+			screen.Hooks.ThemedTasks = func(back func()) { themed.TasksPage(back) }
 		}
 		w := &shellscreen.Window{
 			Look: look, Page: shellscreen.PageHome, Module: shellscreen.ModuleInbox,
@@ -104,9 +103,9 @@ func inboxScene(id string, opt inboxOptions, steps inboxSteps, waivers ...parity
 				shellscreen.ModuleInbox: {Panel: screen.Panel, Workspace: screen.Workspace},
 			},
 		}
-		view := func(c ui.C) {
+		view := func() {
 			w.InboxTotal = store.View().Total
-			w.View(c)
+			w.View()
 			screen.EndFrame()
 			if themed != nil {
 				themed.EndFrame() // 根每帧都收尾主题阅读（root_themed.go）：任务页这一帧没画出来就算卸载
@@ -120,7 +119,7 @@ func inboxScene(id string, opt inboxOptions, steps inboxSteps, waivers ...parity
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},

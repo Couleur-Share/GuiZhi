@@ -165,7 +165,7 @@ func (p *platformAccounts) description(id string, st *services.PlatformStatus) s
 }
 
 // Rows 声明账号行（放在「采集」分区卡片里，不自带分区标题）；每帧调用。
-func (p *platformAccounts) Rows(c ui.C) {
+func (p *platformAccounts) Rows() {
 	l := p.look
 	p.w.drain()
 	if !p.started {
@@ -174,24 +174,31 @@ func (p *platformAccounts) Rows(c ui.C) {
 	}
 	for _, id := range platformIDs {
 		st := p.status(id)
-		l.SettingItem(c.Key(id), kit.SettingRow{
+		ui.Key(id)
+		l.SettingItem(kit.SettingRow{
 			Label: platformName(id), Description: p.description(id, st),
-			Control: func() { p.controls(c.Key(id+"-controls"), id, st) },
+			Control: func() {
+				ui.Key(id + "-controls")
+				p.controls(id, st)
+			},
 		}, false)
 	}
 	t := l.T
-	l.SettingItem(c.Key("clear"), kit.SettingRow{
+	ui.Key("clear")
+	l.SettingItem(kit.SettingRow{
 		Label: locales.SettingsPlatformClearData(), Description: locales.SettingsPlatformClearDataDesc(),
 		Control: func() {
 			s := outlineBtn(l, shape(l, 2, 3, 1.5, kit.TextXS, kit.WeightMedium), t.Destructive.WithAlpha(0.1))
 			s.Fg, s.Border = t.Destructive, t.Destructive.WithAlpha(0.5)
 			ic, size := iconOf(l, icons.Trash2, true)
-			if btn(l, c.Key("clear-button"), kit.ButtonSpec{Label: locales.CommonClear(), Icon: ic, IconSize: size}, s, false) {
+			ui.Key("clear-button")
+			if btn(l, kit.ButtonSpec{Label: locales.CommonClear(), Icon: ic, IconSize: size}, s, false) {
 				p.clearing = true
 			}
 		},
 	}, false)
-	switch l.ConfirmDialog(c.Key("clear-confirm"), &p.confirm, kit.ConfirmSpec{
+	ui.Key("clear-confirm")
+	switch l.ConfirmDialog(&p.confirm, kit.ConfirmSpec{
 		Open: p.clearing, Title: locales.SettingsPlatformClearData(), Message: locales.SettingsPlatformClearConfirm(),
 		ConfirmText: locales.CommonClear(), CancelText: locales.CommonCancel(), Destructive: true,
 	}) {
@@ -204,28 +211,31 @@ func (p *platformAccounts) Rows(c ui.C) {
 }
 
 // controls 是一行右侧的按钮：进行中只有「取消」；已登录给「重新登录」与「退出账号」；否则给「登录」（LINUX DO 是「验证」）。
-func (p *platformAccounts) controls(c ui.C, id string, st *services.PlatformStatus) {
+func (p *platformAccounts) controls(id string, st *services.PlatformStatus) {
 	l := p.look
 	t := l.T
 	small := shape(l, 2, 3, 1.5, kit.TextXS, kit.WeightNormal) // h-8 px-3 gap-1.5 text-xs
 	outline := func() kit.ButtonStyle { return outlineBtn(l, small, t.Muted.WithAlpha(0.6)) }
-	ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+	ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
 		busy := p.active == id || (st != nil && st.Busy)
 		switch {
 		case busy:
 			ic, size := iconOf(l, icons.X, true)
 			spec := kit.ButtonSpec{Label: locales.CommonCancel(), Icon: ic, IconSize: size, Busy: true, BusySize: l.Rem(0.875)}
 			// 取消按钮在登录进行中仍要可点：转圈只是进行中的标记，不禁用。
-			if l.Button(c.Key("cancel"), spec, outline()).Clicked() {
+			ui.Key("cancel")
+			if l.Button(spec, outline()).Clicked() {
 				p.cancel(id)
 			}
 		case st != nil && st.LoggedIn:
 			ic, size := iconOf(l, icons.LogIn, true)
-			if btn(l, c.Key("relogin"), kit.ButtonSpec{Label: locales.SettingsPlatformRelogin(), Icon: ic, IconSize: size}, outline(), false) {
+			ui.Key("relogin")
+			if btn(l, kit.ButtonSpec{Label: locales.SettingsPlatformRelogin(), Icon: ic, IconSize: size}, outline(), false) {
 				p.login(id, true)
 			}
 			ic, size = iconOf(l, icons.LogOut, true)
-			if btn(l, c.Key("logout"), kit.ButtonSpec{Label: locales.SettingsPlatformLogout(), Icon: ic, IconSize: size}, outline(), false) {
+			ui.Key("logout")
+			if btn(l, kit.ButtonSpec{Label: locales.SettingsPlatformLogout(), Icon: ic, IconSize: size}, outline(), false) {
 				p.logout(id)
 			}
 		default:
@@ -235,7 +245,8 @@ func (p *platformAccounts) controls(c ui.C, id string, st *services.PlatformStat
 			}
 			style := primaryBtn(l, shape(l, 2, 3, 1.5, kit.TextXS, kit.WeightMedium))
 			ic, size := iconOf(l, icons.LogIn, true)
-			if btn(l, c.Key("login"), kit.ButtonSpec{Label: label, Icon: ic, IconSize: size, Disabled: st == nil || !st.Available}, style, false) {
+			ui.Key("login")
+			if btn(l, kit.ButtonSpec{Label: label, Icon: ic, IconSize: size, Disabled: st == nil || !st.Available}, style, false) {
 				p.login(id, false)
 			}
 		}

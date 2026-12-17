@@ -157,9 +157,9 @@ func inDash(spans [][2]float64, total, d float64) bool {
 // 圆角里 Viva 的路径栅格化对弯曲边偏重（最多多算 0.34 的覆盖率，台账 A-021），不在这里比。
 func TestDashedBorderPhaseOnStraightEdges(t *testing.T) {
 	const w, h, r, ox, oy = 118, 32, 12, 6, 6
-	hn := openPage(t, still(), 130, 44, func(l *Look, c ui.C) {
-		ui.Column(c).PadLeft(ox).PadTop(oy).Background(gfx.RGBA(255, 255, 255, 1)).Children(func() {
-			ui.Row(c).Size(w, h).Draw(func(d *ui.DrawContext) {
+	hn := openPage(t, still(), 130, 44, func(l *Look) {
+		ui.Column().PadLeft(ox).PadTop(oy).Background(gfx.RGBA(255, 255, 255, 1)).Children(func() {
+			ui.Row().Size(w, h).Draw(func(d *ui.DrawContext) {
 				l.PaintDashedBorder(d, tokens.RGBA(0, 0, 0, 1), 1, r)
 			})
 		})

@@ -32,23 +32,24 @@ type menuPage struct {
 	behindRect gfx.Rect
 }
 
-func (p *menuPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Pad(24).Gap(24).Children(func() {
-		tc, bc := c.Key("trigger"), c.Key("behind")
-		trigger := ui.Row(tc).Size(120, 40).HitWith(ui.ID(tc), "触发", gfx.HitOptions{Role: gfx.RoleButton}).
+func (p *menuPage) view(l *Look) {
+	ui.Column().Fill().Pad(24).Gap(24).Children(func() {
+		ui.Key("trigger")
+		trigger := ui.Row().Size(120, 40).HitWith(ui.ID(), "触发", gfx.HitOptions{Role: gfx.RoleButton}).
 			DrawOver(func(d *ui.DrawContext) { p.keep = d.Rect })
 		if trigger.Clicked() {
 			p.opens++
 			p.open = !p.open
 		}
-		behind := ui.Row(bc).Size(120, 40).HitWith(ui.ID(bc), "背后的按钮", gfx.HitOptions{Role: gfx.RoleButton}).
+		ui.Key("behind")
+		behind := ui.Row().Size(120, 40).HitWith(ui.ID(), "背后的按钮", gfx.HitOptions{Role: gfx.RoleButton}).
 			DrawOver(func(d *ui.DrawContext) { p.behindRect = d.Rect })
 		if behind.Clicked() {
 			p.behind++
 		}
 	})
 	keep := p.keep
-	if l.ContextMenu(c, &p.st, MenuSpec{Open: p.open, X: p.at.X, Y: p.at.Y, Items: p.items, Keep: &keep}) {
+	if l.ContextMenu(&p.st, MenuSpec{Open: p.open, X: p.at.X, Y: p.at.Y, Items: p.items, Keep: &keep}) {
 		p.open = false
 		p.closed++
 	}

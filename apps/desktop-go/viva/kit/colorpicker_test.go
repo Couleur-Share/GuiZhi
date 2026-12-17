@@ -80,18 +80,19 @@ type pickerPage struct {
 	bottom  bool // 取色器贴在窗口底部（弹层要向上翻）
 }
 
-func (p *pickerPage) view(l *Look, c ui.C) {
-	col := ui.Column(c).Fill().Pad(24).Gap(24)
+func (p *pickerPage) view(l *Look) {
+	col := ui.Column().Fill().Pad(24).Gap(24)
 	if p.bottom {
 		col = col.Justify(ui.End)
 	}
 	col.Children(func() {
-		btn := ui.Row(c).Size(120, 40).Hit(ui.ID(c), "其他按钮")
+		btn := ui.Row().Size(120, 40).Hit(ui.ID(), "其他按钮")
 		if btn.Clicked() {
 			p.pressed++
 		}
-		ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
-			if hex, ok := l.ColorPicker(c.Key("picker"), &p.st, ColorPickerSpec{Name: pickerName, Value: p.value}); ok {
+		ui.Row().FillWidth().Justify(ui.End).Children(func() {
+			ui.Key("picker")
+			if hex, ok := l.ColorPicker(&p.st, ColorPickerSpec{Name: pickerName, Value: p.value}); ok {
 				p.emits = append(p.emits, hex)
 				p.value = hex
 			}

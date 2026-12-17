@@ -297,13 +297,15 @@ func TestFlexColumnLaysOutThroughViva(t *testing.T) {
 		total += luToPx(c.room) + 20
 		layouts = append(layouts, &FlexColumn{})
 	}
-	h := openPage(t, still(), 400, int(total)+40, func(l *Look, c ui.C) {
-		ui.Column(c).Children(func() {
+	h := openPage(t, still(), 400, int(total)+40, func(l *Look) {
+		ui.Column().Children(func() {
 			for ci, fc := range cases {
 				fx := layouts[ci]
 				fx.Begin(luToPx(fc.room))
-				ui.Column(c.Key(fmt.Sprintf("case%d", ci))).Height(luToPx(fc.room) + 20).Children(func() {
-					fx.Box(c.Key("fx")).Children(func() {
+				ui.Key(fmt.Sprintf("case%d", ci))
+				ui.Column().Height(luToPx(fc.room) + 20).Children(func() {
+					ui.Key("fx")
+					fx.Box().Children(func() {
 						for ni, n := range fc.nodes {
 							it := FlexItem{Shrink: true, MarginBottom: luToPx(n.mb), MarginTopAuto: n.auto}
 							if fc.isRow[ni] {
@@ -316,10 +318,11 @@ func TestFlexColumnLaysOutThroughViva(t *testing.T) {
 							}
 							fx.Item(it)
 							name := fmt.Sprintf("c%di%d", ci, ni)
-							cc := c.Key(name)
+							ui.Key(name)
 							// 子项的内容高：用一个定高的孩子撑起外层（外层本身的高由版面决定）
-							ui.Column(cc).HitWith(ui.ID(cc), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {
-								ui.Row(c.Key(name + "-in")).Height(luToPx(n.base)).Width(10).Children(func() {})
+							ui.Column().HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {
+								ui.Key(name + "-in")
+								ui.Row().Height(luToPx(n.base)).Width(10).Children(func() {})
 							})
 						}
 					})
@@ -355,14 +358,15 @@ func TestFlexColumnLaysOutThroughViva(t *testing.T) {
 // 登记的子项数与声明的孩子数不符：退回「全部不收缩」，不崩，并报告不符。
 func TestFlexColumnMismatchFallsBackToNoShrink(t *testing.T) {
 	fx := &FlexColumn{}
-	h := openPage(t, still(), 300, 200, func(l *Look, c ui.C) {
+	h := openPage(t, still(), 300, 200, func(l *Look) {
 		fx.Begin(60) // 容器很矮：若按行收缩，行会被压到 32
-		fx.Box(c.Key("fx")).Children(func() {
+		ui.Key("fx")
+		fx.Box().Children(func() {
 			fx.Item(FlexItem{Shrink: true, MinHeight: 32}) // 只登记了一个，实际声明两个
 			for i := 0; i < 2; i++ {
 				name := fmt.Sprintf("m%d", i)
-				cc := c.Key(name)
-				ui.Row(cc).Height(36).HitWith(ui.ID(cc), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
+				ui.Key(name)
+				ui.Row().Height(36).HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
 			}
 		})
 	})

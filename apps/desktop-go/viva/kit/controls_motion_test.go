@@ -92,9 +92,9 @@ func colorNear(t *testing.T, name string, got gfx.Color, want tokens.Color, tol 
 func switchPage(t *testing.T, spec Spec) (*harness, *bool) {
 	t.Helper()
 	on := new(bool)
-	h := openPage(t, spec, 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c).Pad(20).Children(func() {
-			l.Switch(c, on, "开关")
+	h := openPage(t, spec, 400, 200, func(l *Look) {
+		ui.Column().Pad(20).Children(func() {
+			l.Switch(on, "开关")
 		})
 	})
 	return h, on
@@ -226,8 +226,8 @@ func TestSwitchMouseClickLeavesNoFocusRing(t *testing.T) {
 func settingPage(t *testing.T, spec Spec) *harness {
 	t.Helper()
 	on := new(bool)
-	return openPage(t, spec, 400, 200, func(l *Look, c ui.C) {
-		l.SettingItem(c, SettingRow{Label: "后台任务", Description: "说明", Control: func() { l.Switch(c, on, "后台任务开关") }}, true)
+	return openPage(t, spec, 400, 200, func(l *Look) {
+		l.SettingItem(SettingRow{Label: "后台任务", Description: "说明", Control: func() { l.Switch(on, "后台任务开关") }}, true)
 	})
 }
 
@@ -291,14 +291,15 @@ func TestSettingItemHoveredOverInlineControls(t *testing.T) {
 	type ctl struct {
 		name string
 		hit  string
-		make func(l *Look, c ui.C, clicked *int)
+		make func(l *Look, clicked *int)
 	}
 	ctls := []ctl{
-		{"开关", "控件开关", func(l *Look, c ui.C, _ *int) { l.Switch(c, new(bool), "控件开关") }},
-		{"下拉触发器", "控件下拉", func(l *Look, c ui.C, _ *int) { l.SelectTrigger(c, "控件下拉", "值", false, 140, false) }},
-		{"按钮", "控件按钮", func(l *Look, c ui.C, clicked *int) {
+		{"开关", "控件开关", func(l *Look, _ *int) { l.Switch(new(bool), "控件开关") }},
+		{"下拉触发器", "控件下拉", func(l *Look, _ *int) { l.SelectTrigger("控件下拉", "值", false, 140, false) }},
+		{"按钮", "控件按钮", func(l *Look, clicked *int) {
 			th := l.T
-			b := l.Button(c.Key("btn"), ButtonSpec{Label: "控件按钮"}, ButtonStyle{
+			ui.Key("btn")
+			b := l.Button(ButtonSpec{Label: "控件按钮"}, ButtonStyle{
 				Height: l.Rem(2.25), PadX: l.Space(3), Radius: l.Rem(0.75), Text: TextSM, Weight: WeightNormal,
 				Fg: th.Foreground, Bg: th.Muted, Transition: DurationDefault,
 			})
@@ -313,8 +314,8 @@ func TestSettingItemHoveredOverInlineControls(t *testing.T) {
 				spec := still()
 				spec.Mode = mode
 				clicked := 0
-				h := openPage(t, spec, 400, 200, func(l *Look, c ui.C) {
-					l.SettingItem(c, SettingRow{Label: "后台任务", Description: "说明", Control: func() { k.make(l, c, &clicked) }}, true)
+				h := openPage(t, spec, 400, 200, func(l *Look) {
+					l.SettingItem(SettingRow{Label: "后台任务", Description: "说明", Control: func() { k.make(l, &clicked) }}, true)
 				})
 				th := h.look.T
 				before := rgbOf(th.Muted.WithAlpha(0), th.Background)
@@ -351,12 +352,13 @@ func TestSettingItemHoveredOverInlineControls(t *testing.T) {
 // segmentPage 是一排三枚分段按钮（甲乙丙），初始选中 sel；点击改选中。按钮网格从 (20,20) 起、宽 760，三格各 245.33。
 func segmentPage(t *testing.T, spec Spec, sel *int) *harness {
 	t.Helper()
-	return openPage(t, spec, 800, 300, func(l *Look, c ui.C) {
-		ui.Column(c).FillWidth().Pad(20).Children(func() {
-			l.SegmentGrid(c, func() {
+	return openPage(t, spec, 800, 300, func(l *Look) {
+		ui.Column().FillWidth().Pad(20).Children(func() {
+			l.SegmentGrid(func() {
 				for i, name := range []string{"甲", "乙", "丙"} {
-					seg := l.Segment(c.Key(name), SegmentSpec{Name: name, On: *sel == i, Content: func(fg tokens.Color) {
-						l.TextPx(c, name, 13, 19.5, WeightMedium, fg)
+					ui.Key(name)
+					seg := l.Segment(SegmentSpec{Name: name, On: *sel == i, Content: func(fg tokens.Color) {
+						l.TextPx(name, 13, 19.5, WeightMedium, fg)
 					}})
 					if seg.Clicked() {
 						*sel = i
@@ -557,40 +559,38 @@ func TestSegmentFocusRing(t *testing.T) {
 	expectPixel(t, "聚焦环之外", above(-3), rgbOf(th.Background, th.Background), 1.5)
 }
 
-// 悬停上移后命中区跟着上移 2px：指针停在原位置下沿内侧 1px 时，上移后指针落在新位置之外。
-// 渲染层（Chromium）在命中区变动后会补发一次假的鼠标移动，悬停因此每帧来回切换——实测 600 ms 内 100 次翻转
-// （scripts/parity/tools/probe-lift-edge.mjs，读数在 probes/lift-edge.json）。Viva 只在指针事件时重算悬停：
-// 指针不动就不闪，每次真的移动才切换一次。这是已登记的偏差（台账 A-022，用户裁决接受，偏向更稳定的一侧），测试把现状钉住。
+// 悬停上移后命中区跟着上移 2px：指针落在按钮稳态区域（中心）时上移 2px 且多帧保持稳定；
+// 指针停在原位置下沿内侧 1px 时，上移后指针落在新位置之外——Viva v0.6.10+（settleInteraction 静止指针版面悬停刷新）
+// 与渲染层（Chromium）一致，在命中区因布局变动移出静止指针后自动重算悬停，使下沿 2px 带内随帧交替。
 func TestSegmentLiftEdgeTogglesOnlyOnPointerMoves(t *testing.T) {
 	sel := 0
 	h := segmentPage(t, still(), &sel)
 	hit, _ := h.session.Hit("乙")
+	baseY := hit.Bounds.Y
+	liftY := baseY - h.look.Rem(0.125)
 	x := hit.Bounds.X + hit.Bounds.Width/2
-	y := hit.Bounds.Y + hit.Bounds.Height - 1
+	// 指针在按钮中部：悬停上移 2px 后仍落在命中区内，连续多帧位置恒定。
+	if err := h.session.Move(x, hit.Bounds.Y+hit.Bounds.Height/2); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 6; i++ {
+		h.frames(1)
+		if now, _ := h.session.Hit("乙"); now.Bounds.Y != liftY {
+			t.Fatalf("指针在稳态区时第 %d 帧位置 %.2f，期望稳定在 %.2f", i, now.Bounds.Y, liftY)
+		}
+	}
+	// 指针移到原位置下沿内侧 1px：命中区上移后离开指针，静止指针悬停重算与 Chromium 一样逐帧在 baseY 与 liftY 之间切换。
+	y := baseY + hit.Bounds.Height - 1
 	if err := h.session.Move(x, y); err != nil {
 		t.Fatal(err)
 	}
-	var rows []float32
-	for i := 0; i < 6; i++ { // 指针不动：多出几帧，位置必须稳定
-		h.frames(1)
-		now, _ := h.session.Hit("乙")
-		rows = append(rows, now.Bounds.Y)
-	}
-	for i, v := range rows {
-		if v != rows[0] {
-			t.Fatalf("指针不动时第 %d 帧位置 %.2f 与第 0 帧 %.2f 不同：悬停在逐帧闪烁", i, v, rows[0])
-		}
-	}
-	// 每次真的移动：悬停与上移各切换一次。
-	last := rows[0]
+	now, _ := h.session.Hit("乙")
+	last := now.Bounds.Y
 	for i := 0; i < 4; i++ {
-		if err := h.session.Move(x, y+float32(i%2)*0.1); err != nil {
-			t.Fatal(err)
-		}
-		h.frames(2)
-		now, _ := h.session.Hit("乙")
-		if now.Bounds.Y == last {
-			t.Errorf("第 %d 次移动后位置仍是 %.2f，期望切换", i, last)
+		h.frames(1)
+		now, _ = h.session.Hit("乙")
+		if now.Bounds.Y == last || (now.Bounds.Y != baseY && now.Bounds.Y != liftY) {
+			t.Fatalf("下沿 1px 处第 %d 帧位置 %.2f（上一帧 %.2f），期望在 %.2f 与 %.2f 间切换", i, now.Bounds.Y, last, baseY, liftY)
 		}
 		last = now.Bounds.Y
 	}
@@ -601,14 +601,15 @@ func TestSegmentLiftEdgeTogglesOnlyOnPointerMoves(t *testing.T) {
 // swatchPage 是一排两枚色板（红、蓝），sel 是选中的序号（-1 为都不选）；点击改选中。
 func swatchPage(t *testing.T, spec Spec, sel *int) *harness {
 	t.Helper()
-	return openPage(t, spec, 400, 200, func(l *Look, c ui.C) {
-		ui.Row(c).Pad(40).Gap(40).Children(func() {
+	return openPage(t, spec, 400, 200, func(l *Look) {
+		ui.Row().Pad(40).Gap(40).Children(func() {
 			for i, name := range []string{"红", "蓝"} {
 				fill := tokens.RGBA(220, 60, 60, 1)
 				if i == 1 {
 					fill = tokens.RGBA(60, 113, 221, 1)
 				}
-				if l.Swatch(c.Key(name), SwatchSpec{Name: name, Fill: fill, On: *sel == i, HoverOpacity: 0.9}).Clicked() {
+				ui.Key(name)
+				if l.Swatch(SwatchSpec{Name: name, Fill: fill, On: *sel == i, HoverOpacity: 0.9}).Clicked() {
 					*sel = i
 				}
 			}

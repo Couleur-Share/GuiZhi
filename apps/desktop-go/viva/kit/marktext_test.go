@@ -397,17 +397,21 @@ func TestTextMarkedPaintsBackground(t *testing.T) {
 	white := gfx.RGBA(255, 255, 255, 1)
 	black := tokens.RGBA(0, 0, 0, 1)
 	const left, top = 10, 10
-	h := openPage(t, still(), 320, 80, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Background(white).Children(func() {
-			ui.Column(c.Key("box")).Absolute().Left(left).Top(top).Width(217).Children(func() {
-				box, ok := l.TextMarked(c.Key("m"), "产品设计原则：极简与克制", "设计", 14, 19.25, WeightMedium, black, MarkOptions{})
+	h := openPage(t, still(), 320, 80, func(l *Look) {
+		ui.Column().Fill().Background(white).Children(func() {
+			ui.Key("box")
+			ui.Column().Absolute().Left(left).Top(top).Width(217).Children(func() {
+				ui.Key("m")
+				box, ok := l.TextMarked("产品设计原则：极简与克制", "设计", 14, 19.25, WeightMedium, black, MarkOptions{})
 				if !ok {
 					t.Error("有命中时应返回 true")
 				}
 				_ = box
 			})
-			ui.Column(c.Key("none")).Absolute().Left(left).Top(50).Width(217).Children(func() {
-				if _, ok := l.TextMarked(c.Key("n"), "产品设计原则", "不存在", 14, 19.25, WeightMedium, black, MarkOptions{}); ok {
+			ui.Key("none")
+			ui.Column().Absolute().Left(left).Top(50).Width(217).Children(func() {
+				ui.Key("n")
+				if _, ok := l.TextMarked("产品设计原则", "不存在", 14, 19.25, WeightMedium, black, MarkOptions{}); ok {
 					t.Error("没有命中应返回 false，由调用方改用普通文字")
 				}
 			})
@@ -497,11 +501,13 @@ func TestMarkModelOfIsCached(t *testing.T) {
 	}
 	// TextMarked 把命中词两端的空白去掉后再查：带空白的写法落在同一个缓存项上。
 	var pageCanvas *gfx.Canvas
-	h := openPage(t, still(), 200, 60, func(l *Look, c ui.C) {
-		pageCanvas = c.Canvas()
-		ui.Column(c).Fill().Children(func() {
-			l.TextMarked(c.Key("a"), text, "设计", 14, 19.25, WeightMedium, tokens.RGBA(0, 0, 0, 1), MarkOptions{})
-			l.TextMarked(c.Key("b"), text, "  设计 ", 14, 19.25, WeightMedium, tokens.RGBA(0, 0, 0, 1), MarkOptions{})
+	h := openPage(t, still(), 200, 60, func(l *Look) {
+		pageCanvas = ui.Canvas()
+		ui.Column().Fill().Children(func() {
+			ui.Key("a")
+			l.TextMarked(text, "设计", 14, 19.25, WeightMedium, tokens.RGBA(0, 0, 0, 1), MarkOptions{})
+			ui.Key("b")
+			l.TextMarked(text, "  设计 ", 14, 19.25, WeightMedium, tokens.RGBA(0, 0, 0, 1), MarkOptions{})
 		})
 	})
 	h.frames(2)

@@ -217,7 +217,7 @@ func TestRootThemedSettingsShowsSearchBlock(t *testing.T) {
 	})
 	f := e.f
 	f.root.settings.Active = settingsscreen.SectionAI
-	f.frames(t, 3)
+	f.waitFrames(t, "AI 分区读完", func() bool { return f.session.HasText(locales.SettingsAiWorkbenchStatusOverview()) })
 	if err := f.session.Scroll(gfx.ScrollEvent{X: 700, Y: 400, DeltaY: 6000, Precise: true}); err != nil {
 		t.Fatal(err)
 	}

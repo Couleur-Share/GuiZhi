@@ -20,11 +20,14 @@ func openPopoverPage(t *testing.T, rig *popoverRig, width, height int) *harness 
 	style := func(l *Look) ButtonStyle {
 		return ButtonStyle{Height: 28, PadX: 8, Text: TextSM, Fg: l.T.Foreground}
 	}
-	return openPage(t, still(), width, height, func(l *Look, c ui.C) {
+	return openPage(t, still(), width, height, func(l *Look) {
 		rig.st.Group.Begin()
-		ui.Column(c.Key("page")).FillWidth().Gap(8).Children(func() {
-			l.Button(c.Key("trigger"), ButtonSpec{Label: "触发", Groups: &rig.st.Group, Group: PopoverGroup}, style(l))
-			l.Button(c.Key("other"), ButtonSpec{Label: "页面按钮"}, style(l))
+		ui.Key("page")
+		ui.Column().FillWidth().Gap(8).Children(func() {
+			ui.Key("trigger")
+			l.Button(ButtonSpec{Label: "触发", Groups: &rig.st.Group, Group: PopoverGroup}, style(l))
+			ui.Key("other")
+			l.Button(ButtonSpec{Label: "页面按钮"}, style(l))
 		})
 		if !rig.st.Open {
 			return
@@ -32,10 +35,12 @@ func openPopoverPage(t *testing.T, rig *popoverRig, width, height int) *harness 
 		spec := rig.spec
 		spec.Content = func() {
 			for i := 0; i < rig.rows; i++ {
-				l.Text(c.Key("row"+strconv.Itoa(i)), "行"+strconv.Itoa(i), TextSM, WeightNormal, l.T.Foreground)
+				ui.Key("row" + strconv.Itoa(i))
+				l.Text("行"+strconv.Itoa(i), TextSM, WeightNormal, l.T.Foreground)
 			}
 		}
-		l.Popover(c.Key("pop"), &rig.st, spec)
+		ui.Key("pop")
+		l.Popover(&rig.st, spec)
 	})
 }
 

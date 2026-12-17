@@ -145,7 +145,7 @@ func (s *Screen) detailTask(v View) (services.ImportTask, bool) {
 }
 
 // detailDialog 声明详情弹窗；每一帧都要经过（弹窗不开的那一帧复位它的状态）。
-func (s *Screen) detailDialog(c ui.C, v View, now int64) {
+func (s *Screen) detailDialog(v View, now int64) {
 	l := s.Look
 	s.mu.Lock()
 	closeFor := s.detail.closeFor
@@ -166,24 +166,26 @@ func (s *Screen) detailDialog(c ui.C, v View, now int64) {
 		}
 		spec.Subtitle, spec.SubtitleText = s.detailSubtitle(task)
 		snap := s.detailSnapshot()
-		spec.HeaderActions = func(c ui.C) {
-			b := l.Button(c.Key("copy-report"), kit.ButtonSpec{
+		spec.HeaderActions = func() {
+			ui.Key("copy-report")
+			b := l.Button(kit.ButtonSpec{
 				Label: locales.ImportsCopyReport(), Icon: icons.ClipboardCopy, IconSize: l.Rem(0.875), Disabled: snap.copying,
 			}, s.actionStyle(actionOutline))
 			if b.Clicked() {
 				s.copyReport(task)
 			}
 		}
-		spec.Body = func(c ui.C) { s.detailBody(c, task, now) }
+		spec.Body = func() { s.detailBody(task, now) }
 	}
-	if l.Modal(c.Key("detail"), &s.detail.modal, spec) {
+	ui.Key("detail")
+	if l.Modal(&s.detail.modal, spec) {
 		s.closeDetail()
 	}
 }
 
 // detailSubtitle 是页眉标题下的副标题：来源平台的品牌图标加平台名（通用网页桶例外：「网页」二字什么都没说，
 // 主机名才是这里唯一有信息的东西）；手工粘贴的文本没有来源可言，取所在文件夹。第二个返回值是它的纯文字（对话框的可访问描述）。
-func (s *Screen) detailSubtitle(task services.ImportTask) (func(c ui.C), string) {
+func (s *Screen) detailSubtitle(task services.ImportTask) (func(), string) {
 	l := s.Look
 	t := l.T
 	platform, hasPlatform := services.ResolveSourcePlatform(task.SourceKind, task.SourceInput)
@@ -193,8 +195,9 @@ func (s *Screen) detailSubtitle(task services.ImportTask) (func(c ui.C), string)
 			return nil, ""
 		}
 		// mt-0.5 text-xs text-muted-foreground line-clamp-2
-		return func(c ui.C) {
-			l.Text(c.Key("folder"), folder, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.LineClamp(2)).FillWidth()
+		return func() {
+			ui.Key("folder")
+			l.Text(folder, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.LineClamp(2)).FillWidth()
 		}, folder
 	}
 	label := kit.PlatformLabel(platform)
@@ -203,18 +206,22 @@ func (s *Screen) detailSubtitle(task services.ImportTask) (func(c ui.C), string)
 	}
 	// inline-flex items-center gap-1.5：图标 h-3.5 w-3.5 shrink-0，名称 truncate。
 	// 行内弹性盒让所在的行盒比一行文字高出一截（见 inlineFlexExtra），外层的列把这一截补上，内容落在上部。
-	return func(c ui.C) {
-		ui.Column(c.Key("platform-line")).FillWidth().Height(l.Rem(1) + s.inlineFlexExtra(l.Rem(0.875))).Children(func() {
-			ui.Row(c.Key("platform")).Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
-				l.PlatformIcon(c.Key("icon"), platform, l.Rem(0.875), t.MutedForeground).Shrink(0)
-				l.Text(c.Key("label"), label, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).Shrink(1).MinWidth(0)
+	return func() {
+		ui.Key("platform-line")
+		ui.Column().FillWidth().Height(l.Rem(1) + s.inlineFlexExtra(l.Rem(0.875))).Children(func() {
+			ui.Key("platform")
+			ui.Row().Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
+				ui.Key("icon")
+				l.PlatformIcon(platform, l.Rem(0.875), t.MutedForeground).Shrink(0)
+				ui.Key("label")
+				l.Text(label, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).Shrink(1).MinWidth(0)
 			})
 		})
 	}, label
 }
 
 // detailBody 是弹窗内容：space-y-5 的几块——字段、成果卡、阶段耗时、报错、缺失提示、来源刷新对照、动作。
-func (s *Screen) detailBody(c ui.C, task services.ImportTask, now int64) {
+func (s *Screen) detailBody(task services.ImportTask, now int64) {
 	l := s.Look
 	openable := openableItemID(task)
 	var completed services.ImportItemFacts
@@ -224,25 +231,33 @@ func (s *Screen) detailBody(c ui.C, task services.ImportTask, now int64) {
 	}
 	pair, hasPair := s.refreshPair(task)
 
-	ui.Column(c.Key("detail-body")).FillWidth().Gap(l.Space(5)).Children(func() {
-		s.detailFields(c.Key("fields"), task)
+	ui.Key("detail-body")
+	ui.Column().FillWidth().Gap(l.Space(5)).Children(func() {
+		ui.Key("fields")
+		s.detailFields(task)
 		if hasCompleted {
-			s.completionCard(c.Key("completion"), completed,
+			ui.Key("completion")
+			s.completionCard(completed,
 				func() { s.openItemAndClose(completed.ID) },
 				func() { s.askAboutAndClose(completed) })
 		}
-		s.detailStages(c.Key("stages"), task, now)
+		ui.Key("stages")
+		s.detailStages(task, now)
 		if task.Error != "" {
-			s.detailError(c.Key("error"), task)
+			ui.Key("error")
+			s.detailError(task)
 		}
 		if task.Warning != "" {
-			s.detailWarning(c.Key("warning"), task)
+			ui.Key("warning")
+			s.detailWarning(task)
 		}
 		if hasPair {
-			s.refreshCard(c.Key("refresh"), pair)
+			ui.Key("refresh")
+			s.refreshCard(pair)
 		}
 		if openable != "" || task.Status == services.ImportStatusFailed || task.Status == services.ImportStatusCanceled {
-			s.detailActions(c.Key("actions"), task, openable, pair, hasPair)
+			ui.Key("actions")
+			s.detailActions(task, openable, pair, hasPair)
 		}
 	})
 }
@@ -269,47 +284,56 @@ func (s *Screen) askAboutAndClose(item services.ImportItemFacts) {
 }
 
 // field 是一个字段：min-w-0，标签 text-xs 次要色，值 mt-0.5 break-words text-xs 正文色；两列各占一半。
-func (s *Screen) field(c ui.C, label string, value func(c ui.C)) {
+func (s *Screen) field(label string, value func()) {
 	l := s.Look
 	t := l.T
-	ui.Column(c).Grow(1).Basis(0).Shrink(1).MinWidth(0).Children(func() {
-		l.Text(c.Key("label"), label, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis())
-		ui.Column(c.Key("value")).FillWidth().MarginTop(l.Space(0.5)).Children(func() { value(c.Key("content")) })
+	ui.Column().Grow(1).Basis(0).Shrink(1).MinWidth(0).Children(func() {
+		ui.Key("label")
+		l.Text(label, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis())
+		ui.Key("value")
+		ui.Column().FillWidth().MarginTop(l.Space(0.5)).Children(func() {
+			ui.Key("content")
+			value()
+		})
 	})
 }
 
 // fieldText 是纯文字的字段值。
-func (s *Screen) fieldText(c ui.C, text string) {
-	s.Look.Text(c, text, kit.TextXS, kit.WeightNormal, s.Look.T.Foreground, kit.Wrapped()).FillWidth()
+func (s *Screen) fieldText(text string) {
+	s.Look.Text(text, kit.TextXS, kit.WeightNormal, s.Look.T.Foreground, kit.Wrapped()).FillWidth()
 }
 
 // fieldRow 是字段网格的一行：grid-cols-2 gap-4，右格可以空着（占位保持左格只有半宽）。
-func (s *Screen) fieldRow(c ui.C, left, right func(c ui.C)) {
-	ui.Row(c).FillWidth().Gap(s.Look.Space(4)).Items(ui.Start).Children(func() {
-		left(c.Key("left"))
+func (s *Screen) fieldRow(left, right func()) {
+	ui.Row().FillWidth().Gap(s.Look.Space(4)).Items(ui.Start).Children(func() {
+		ui.Key("left")
+		left()
 		if right != nil {
-			right(c.Key("right"))
+			ui.Key("right")
+			right()
 			return
 		}
-		ui.Row(c.Key("empty")).Grow(1).Basis(0)
+		ui.Key("empty")
+		ui.Row().Grow(1).Basis(0)
 	})
 }
 
 // detailFields 是字段网格：提交来源（手机端再加桌面接收时间）、状态、入队、来源、更新。
-func (s *Screen) detailFields(c ui.C, task services.ImportTask) {
+func (s *Screen) detailFields(task services.ImportTask) {
 	l := s.Look
 	t := l.T
-	ui.Column(c).FillWidth().Gap(l.Space(4)).Children(func() {
-		var received func(c ui.C)
+	ui.Column().FillWidth().Gap(l.Space(4)).Children(func() {
+		var received func()
 		if task.Origin == OriginMobile && task.ReceivedAt != 0 {
-			received = func(c ui.C) {
-				s.field(c, locales.ImportsReceivedAt(), func(c ui.C) {
-					s.fieldText(c, kit.FormatDateTime(task.ReceivedAt, s.loc(), s.Locale))
+			received = func() {
+				s.field(locales.ImportsReceivedAt(), func() {
+					s.fieldText(kit.FormatDateTime(task.ReceivedAt, s.loc(), s.Locale))
 				})
 			}
 		}
-		s.fieldRow(c.Key("origin"), func(c ui.C) {
-			s.field(c, locales.ImportsOriginFilter(), func(c ui.C) { s.originValue(c, task) })
+		ui.Key("origin")
+		s.fieldRow(func() {
+			s.field(locales.ImportsOriginFilter(), func() { s.originValue(task) })
 		}, received)
 
 		// 渲染层里「状态」与「 · 阶段」是同一个字段里相邻的两个文本节点：对照按节点各记一条，所以这里也拆成两段画。
@@ -317,22 +341,24 @@ func (s *Screen) detailFields(c ui.C, task services.ImportTask) {
 		if task.Status == services.ImportStatusProcessing && task.Stage != "" {
 			status = append(status, " \u00b7 "+StageLabel(task.Stage))
 		}
-		s.fieldRow(c.Key("status"), func(c ui.C) {
-			s.field(c, locales.ImportsReportStatus(), func(c ui.C) {
-				l.TextRuns(c, kit.TextXS, kit.WeightNormal, t.Foreground, status...)
+		ui.Key("status")
+		s.fieldRow(func() {
+			s.field(locales.ImportsReportStatus(), func() {
+				l.TextRuns(kit.TextXS, kit.WeightNormal, t.Foreground, status...)
 			})
-		}, func(c ui.C) {
-			s.field(c, locales.ImportsReportQueuedAt(), func(c ui.C) {
-				s.fieldText(c, kit.FormatDateTime(task.CreatedAt, s.loc(), s.Locale))
+		}, func() {
+			s.field(locales.ImportsReportQueuedAt(), func() {
+				s.fieldText(kit.FormatDateTime(task.CreatedAt, s.loc(), s.Locale))
 			})
 		})
-		s.fieldRow(c.Key("source"), func(c ui.C) {
-			s.field(c, locales.ImportsReportSource(), func(c ui.C) {
-				l.TextBreakAll(c, task.SourceInput, kit.TextXS, kit.WeightNormal, t.Foreground) // break-all：行满处逐字折行
+		ui.Key("source")
+		s.fieldRow(func() {
+			s.field(locales.ImportsReportSource(), func() {
+				l.TextBreakAll(task.SourceInput, kit.TextXS, kit.WeightNormal, t.Foreground) // break-all：行满处逐字折行
 			})
-		}, func(c ui.C) {
-			s.field(c, locales.ImportsReportUpdatedAt(), func(c ui.C) {
-				s.fieldText(c, kit.FormatDateTime(task.UpdatedAt, s.loc(), s.Locale))
+		}, func() {
+			s.field(locales.ImportsReportUpdatedAt(), func() {
+				s.fieldText(kit.FormatDateTime(task.UpdatedAt, s.loc(), s.Locale))
 			})
 		})
 	})
@@ -340,41 +366,47 @@ func (s *Screen) detailFields(c ui.C, task services.ImportTask) {
 
 // originValue 是「提交来源」的值：inline-flex shrink-0 items-center gap-1，图标 h-3 w-3，文字继承正文色。
 // 行内弹性盒按自己的基线（图标的下沿）对齐在行盒里，行盒因此比一行文字高出一点：值块的高度补上这一点，见 inlineFlexExtra。
-func (s *Screen) originValue(c ui.C, task services.ImportTask) {
+func (s *Screen) originValue(task services.ImportTask) {
 	l := s.Look
-	ui.Column(c).FillWidth().Height(l.Rem(1) + s.inlineFlexExtra(l.Rem(0.75))).Children(func() {
-		s.originLabel(c.Key("label"), task, l.T.Foreground)
+	ui.Column().FillWidth().Height(l.Rem(1) + s.inlineFlexExtra(l.Rem(0.75))).Children(func() {
+		ui.Key("label")
+		s.originLabel(task, l.T.Foreground)
 	})
 }
 
 // detailStages 是「阶段耗时」一节：标题加堆叠条与图例；加统计之前入库的老任务与排队时就被取消的任务没有阶段，写一句说明。
-func (s *Screen) detailStages(c ui.C, task services.ImportTask, now int64) {
+func (s *Screen) detailStages(task services.ImportTask, now int64) {
 	l := s.Look
 	t := l.T
 	stats := ResolveStageStats(task, now)
-	ui.Column(c).FillWidth().Children(func() {
-		l.Text(c.Key("title"), locales.ImportsReportStages(), kit.TextXS, kit.WeightMedium, t.Foreground).MarginBottom(l.Space(2))
+	ui.Column().FillWidth().Children(func() {
+		ui.Key("title")
+		l.Text(locales.ImportsReportStages(), kit.TextXS, kit.WeightMedium, t.Foreground).MarginBottom(l.Space(2))
 		if len(stats) > 0 {
-			s.stageBreakdown(c.Key("breakdown"), stats)
+			ui.Key("breakdown")
+			s.stageBreakdown(stats)
 			return
 		}
-		l.Text(c.Key("none"), locales.ImportsNoStageStats(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).FillWidth()
+		ui.Key("none")
+		l.Text(locales.ImportsNoStageStats(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).FillWidth()
 	})
 }
 
 // noteBox 是报错与缺失提示共用的色块：rounded-lg px-3 py-2，标签 text-[11px]，正文 mt-0.5 break-words text-xs。
-func (s *Screen) noteBox(c ui.C, bg, labelColor, bodyColor tokens.Color, label, body string) {
+func (s *Screen) noteBox(bg, labelColor, bodyColor tokens.Color, label, body string) {
 	l := s.Look
-	ui.Column(c).FillWidth().PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).
+	ui.Column().FillWidth().PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).
 		Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: bg, Radius: l.Rem(0.75)}) }).
 		Children(func() {
-			s.stageText(c.Key("label"), label, labelColor)
-			l.Text(c.Key("body"), body, kit.TextXS, kit.WeightNormal, bodyColor, kit.Wrapped()).FillWidth().MarginTop(l.Space(0.5))
+			ui.Key("label")
+			s.stageText(label, labelColor)
+			ui.Key("body")
+			l.Text(body, kit.TextXS, kit.WeightNormal, bodyColor, kit.Wrapped()).FillWidth().MarginTop(l.Space(0.5))
 		})
 }
 
 // detailError 是报错块。需要网页验证的任务给出下一步的指引（自动求解开着与否说法不同），其余按错误码翻成人话。
-func (s *Screen) detailError(c ui.C, task services.ImportTask) {
+func (s *Screen) detailError(task services.ImportTask) {
 	t := s.Look.T
 	body := FormatTaskError(task.Error)
 	if NeedsWebVerification(task) && !strings.Contains(task.Error, "web_verification_required") {
@@ -383,13 +415,13 @@ func (s *Screen) detailError(c ui.C, task services.ImportTask) {
 			body = locales.ImportsWebSolverRequired()
 		}
 	}
-	s.noteBox(c, t.Destructive.WithAlpha(0.1), t.Destructive.WithAlpha(0.8), t.Destructive, locales.ImportsReportError(), body)
+	s.noteBox(t.Destructive.WithAlpha(0.1), t.Destructive.WithAlpha(0.8), t.Destructive, locales.ImportsReportError(), body)
 }
 
 // detailWarning 是缺失提示块：琥珀色，与「完成（有缺失）」徽标同一套语言。
-func (s *Screen) detailWarning(c ui.C, task services.ImportTask) {
+func (s *Screen) detailWarning(task services.ImportTask) {
 	amber := s.tone("amber-600", "amber-400")
-	s.noteBox(c, amber500(0.1), amber.WithAlpha(0.8), amber, locales.ImportsReportWarning(), FormatTaskWarning(task.Warning))
+	s.noteBox(amber500(0.1), amber.WithAlpha(0.8), amber, locales.ImportsReportWarning(), FormatTaskWarning(task.Warning))
 }
 
 // webSolverEnabled 报告网页验证自动求解是否开启。
@@ -413,40 +445,48 @@ func (s *Screen) refreshPair(task services.ImportTask) (refreshPair, bool) {
 }
 
 // refreshCard 是「来源刷新待确认」：rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-3。
-func (s *Screen) refreshCard(c ui.C, pair refreshPair) {
+func (s *Screen) refreshCard(pair refreshPair) {
 	l := s.Look
 	t := l.T
-	ui.Column(c).FillWidth().PadSides(l.Space(3)+1, l.Space(3)+1, l.Space(3)+1, l.Space(3)+1).
+	ui.Column().FillWidth().PadSides(l.Space(3)+1, l.Space(3)+1, l.Space(3)+1, l.Space(3)+1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: amber500(0.05), Border: amber500(0.3), BorderW: 1, Radius: l.Rem(0.75)})
 		}).
 		Children(func() {
-			l.Text(c.Key("title"), locales.ImportsRefreshComparison(), kit.TextXS, kit.WeightMedium, t.Foreground)
-			s.relaxedText(c.Key("hint"), locales.ImportsRefreshComparisonHint(), t.MutedForeground).MarginTop(l.Space(1))
-			ui.Row(c.Key("pair")).FillWidth().Gap(l.Space(2)).Items(ui.Start).MarginTop(l.Space(2)).Children(func() {
-				s.refreshSide(c.Key("original"), locales.ImportsRefreshOriginal(), pair.original)
-				s.refreshSide(c.Key("new"), locales.ImportsRefreshNew(), pair.refreshed)
+			ui.Key("title")
+			l.Text(locales.ImportsRefreshComparison(), kit.TextXS, kit.WeightMedium, t.Foreground)
+			ui.Key("hint")
+			s.relaxedText(locales.ImportsRefreshComparisonHint(), t.MutedForeground).MarginTop(l.Space(1))
+			ui.Key("pair")
+			ui.Row().FillWidth().Gap(l.Space(2)).Items(ui.Start).MarginTop(l.Space(2)).Children(func() {
+				ui.Key("original")
+				s.refreshSide(locales.ImportsRefreshOriginal(), pair.original)
+				ui.Key("new")
+				s.refreshSide(locales.ImportsRefreshNew(), pair.refreshed)
 			})
 		})
 }
 
 // refreshSide 是对照的一侧：rounded-md bg-background/60 p-2，三行——说明、标题（truncate）、字数。
-func (s *Screen) refreshSide(c ui.C, caption string, facts services.ImportItemFacts) {
+func (s *Screen) refreshSide(caption string, facts services.ImportItemFacts) {
 	l := s.Look
 	t := l.T
 	title := facts.Title
 	if title == "" {
 		title = locales.LibraryUntitled()
 	}
-	ui.Column(c).Grow(1).Basis(0).Shrink(1).MinWidth(0).Pad(l.Space(2)).
+	ui.Column().Grow(1).Basis(0).Shrink(1).MinWidth(0).Pad(l.Space(2)).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Background.WithAlpha(0.6), Radius: l.Rem(0.75) - 2})
 		}).
 		Children(func() {
-			l.Text(c.Key("caption"), caption, kit.TextXS, kit.WeightNormal, t.MutedForeground)
-			l.Text(c.Key("title"), title, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Ellipsis()).FillWidth().MarginTop(l.Space(0.5))
+			ui.Key("caption")
+			l.Text(caption, kit.TextXS, kit.WeightNormal, t.MutedForeground)
+			ui.Key("title")
+			l.Text(title, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Ellipsis()).FillWidth().MarginTop(l.Space(0.5))
 			// 渲染层是 {n} {单位}：数字、空格、单位三个文本节点，空格不记，所以数字与单位各画一段。
-			l.TextRuns(c.Key("count"), kit.TextXS, kit.WeightNormal, t.MutedForeground,
+			ui.Key("count")
+			l.TextRuns(kit.TextXS, kit.WeightNormal, t.MutedForeground,
 				strconv.Itoa(facts.BodyLength), " ", locales.LibraryWordUnit()).MarginTop(l.Space(0.5))
 		})
 }

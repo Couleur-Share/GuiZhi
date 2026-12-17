@@ -143,12 +143,12 @@ func (s *Screen) listWidths() (width, hi float32) {
 // Workspace 是知识库模块的工作区（渲染层 components/library/LibraryWorkspace）：
 // 卡片视图是窄列表栏加常驻详情栏，列表视图是全宽表格；专注阅读模式下只有详情栏（detail.go）。
 // 图片查看器的整窗浮层（detailviewer.go）跟着工作区：工作区没画出来，查看器随之结束（渲染层里它随组件卸载）。
-func (s *Screen) Workspace(c ui.C) {
-	s.workspaceBody(c)
-	s.viewerLayer(c)
+func (s *Screen) Workspace() {
+	s.workspaceBody()
+	s.viewerLayer()
 }
 
-func (s *Screen) workspaceBody(c ui.C) {
+func (s *Screen) workspaceBody() {
 	s.table.head.resetFrame() // 吸附表头对侧栏阴影的遮挡由本帧表头的 Draw 重新记下（B-048）
 	s.ensureMounted()
 	s.loadPane()
@@ -158,16 +158,16 @@ func (s *Screen) workspaceBody(c ui.C) {
 	v := s.Store.View()
 	s.noteEntriesChanged(v.List)
 	if s.detail.focusReading {
-		s.focusWorkspace(c, v)
+		s.focusWorkspace(v)
 		return
 	}
 	if s.pane.view == ViewList {
 		s.pane.reveal = cardReveal{} // 卡片列表卸载：下次挂载时已有选中行要重新滚进视野
-		s.tableWorkspace(c, v)
+		s.tableWorkspace(v)
 		return
 	}
 	s.table.reveal = tableReveal{} // 表格卸载：下次挂载时已有选中行要重新滚进视口
-	s.cardWorkspace(c, v)
+	s.cardWorkspace(v)
 }
 
 // noteEntriesChanged 在列表内容整体换了（翻页、筛选、重新取数）的那一帧请求补一次悬停刷新：渲染层里换内容之后
@@ -181,34 +181,38 @@ func (s *Screen) noteEntriesChanged(list ListView) {
 }
 
 // cardWorkspace 是卡片视图的布局：flex h-full min-h-0 flex-1 overflow-hidden，左边列表栏，右边详情栏。
-func (s *Screen) cardWorkspace(c ui.C, v View) {
+func (s *Screen) cardWorkspace(v View) {
 	p := &s.pane
 	width, hi := s.listWidths()
 	if !p.resizer.Dragging() {
 		p.resizer.Width = width // 分隔条显示夹取之后的宽度，拖动从这里起步
 	}
-	ui.Row(c.Key("workspace")).FillWidth().Grow(1).MinHeight(0).Clip().
+	ui.Key("workspace")
+	ui.Row().FillWidth().Grow(1).MinHeight(0).Clip().
 		Draw(func(d *ui.DrawContext) { p.wsWidth = d.Rect.Width }).
 		Children(func() {
-			s.listAside(c, v, p.resizer.Width, hi)
-			s.detailColumn(c, v) // min-w-0 flex-1 app-wallpaper-section：详情栏
+			s.listAside(v, p.resizer.Width, hi)
+			s.detailColumn(v) // min-w-0 flex-1 app-wallpaper-section：详情栏
 		})
 }
 
 // listAside 是列表栏：relative shrink-0 border-r border-border app-wallpaper-panel，右缘一条可拖的分隔条。
-func (s *Screen) listAside(c ui.C, v View, width, hi float32) {
+func (s *Screen) listAside(v View, width, hi float32) {
 	l := s.Look
 	t := l.T
 	p := &s.pane
-	ui.Row(c.Key("list-aside")).Width(width).Shrink(0).FillHeight().PadSides(0, 1, 0, 0).
+	ui.Key("list-aside")
+	ui.Row().Width(width).Shrink(0).FillHeight().PadSides(0, 1, 0, 0).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.UiPanelBg, Shadow: t.UiPanelShadow})
 			l.PaintEdge(d, kit.EdgeRight, 1, t.UiPanelBorder)
 		}).Children(func() {
-		ui.Column(c.Key("list-col")).Grow(1).MinWidth(0).FillHeight().Children(func() { s.itemList(c, v) })
+		ui.Key("list-col")
+		ui.Column().Grow(1).MinWidth(0).FillHeight().Children(func() { s.itemList(v) })
 		// absolute inset-y-0 right-0 z-10 flex：里面一条 ColumnResizer。
-		ui.Row(c.Key("list-resizer")).Absolute().Top(0).Right(0).Bottom(0).Children(func() {
-			l.ColumnResizer(c, &p.resizer, kit.ColumnResizerSpec{
+		ui.Key("list-resizer")
+		ui.Row().Absolute().Top(0).Right(0).Bottom(0).Children(func() {
+			l.ColumnResizer(&p.resizer, kit.ColumnResizerSpec{
 				Name: locales.LibraryResizeList(), Min: float32(itemListBounds.Min), Max: hi, Default: float32(itemListBounds.Default),
 				OnCommit: s.saveListWidth,
 			})

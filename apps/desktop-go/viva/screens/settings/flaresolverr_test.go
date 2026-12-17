@@ -20,15 +20,18 @@ import (
 // 这里的壳只是给它一个与真实页面同样的滚动容器与分区间距）。solver 为 nil 表示外壳没接 FlareSolverr 服务。
 func openFlareSolverr(t *testing.T, store sscreen.Store, env *sysEnv, solver *servicestest.Solver) *rig {
 	t.Helper()
-	return openPage(t, func(look *kit.Look) func(c ui.C) {
+	return openPage(t, func(look *kit.Look) func() {
 		f := &sscreen.FlareSolverr{Look: look, Store: store, Guard: env.guard(), Wake: func() {}}
 		if solver != nil {
 			f.Solver = solver
 		}
 		t.Cleanup(f.Close)
-		return func(c ui.C) {
-			look.SettingsContent(c, "FlareSolverr", func() {
-				look.SettingSections(c, func() { f.Page(c.Key("flaresolverr")) })
+		return func() {
+			look.SettingsContent("FlareSolverr", func() {
+				look.SettingSections(func() {
+					ui.Key("flaresolverr")
+					f.Page()
+				})
 			})
 		}
 	})

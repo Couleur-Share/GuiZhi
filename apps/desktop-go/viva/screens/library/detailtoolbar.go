@@ -36,7 +36,7 @@ func (s *Screen) editorPreview() bool {
 }
 
 // contentPanel 是详情下半部的内容面板。
-func (s *Screen) contentPanel(c ui.C, v View, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) contentPanel(v View, item services.LibraryItem, caps ItemCaps) {
 	l := s.Look
 	t := l.T
 	p := &s.detail.panel
@@ -56,39 +56,43 @@ func (s *Screen) contentPanel(c ui.C, v View, item services.LibraryItem, caps It
 	if active != TabTranscript {
 		s.leaveTranscript() // 离开文字稿页：补写还没写进记忆的位置，下次进来从头开始
 	}
-	ui.Column(c.Key("content")).FillWidth().Grow(1).MinHeight(0).Children(func() {
-		ui.Column(c.Key("panel")).FillWidth().Grow(1).MinHeight(0).Clip().
+	ui.Key("content")
+	ui.Column().FillWidth().Grow(1).MinHeight(0).Children(func() {
+		ui.Key("panel")
+		ui.Column().FillWidth().Grow(1).MinHeight(0).Clip().
 			Draw(func(d *ui.DrawContext) {
 				p.panelW, p.panelRect = d.Rect.Width, d.Rect
 				l.PaintSurface(d, kit.Surface{Bg: t.UiPanelBg, Shadow: t.UiPanelShadow})
 			}).
 			Children(func() {
 				if !s.HideToolbar {
-					s.panelToolbar(c.Key("toolbar"), v, item, caps, active, showFind)
+					ui.Key("toolbar")
+					s.panelToolbar(v, item, caps, active, showFind)
 				}
-				s.reviewNotice(c, v, item, caps.Trashed)
+				s.reviewNotice(v, item, caps.Trashed)
 				if p.findOpen && showFind {
-					s.findBar(c.Key("find"), active, live)
+					ui.Key("find")
+					s.findBar(active, live)
 				} else {
 					p.findFocused = false
 				}
 				// min-h-0 flex-1（data-article-reader）：阅读区。文字稿是原生面板，不走阅读岛（公众号网页快照在它之前，渲染层同序）。
 				if active == TabTranscript && !(caps.IsWechat && p.snapshotView) {
-					s.transcriptPane(c, v, item, caps)
+					s.transcriptPane(v, item, caps)
 				} else {
-					s.readerArea(c, item, caps, active)
+					s.readerArea(item, caps, active)
 				}
 			})
-		s.longFormatDialog(c, v)
+		s.longFormatDialog(v)
 		if s.Themed != nil {
-			s.Themed.Dialogs(c) // 生成设置、删除确认、阅读页设置菜单与资料面板：每一帧都要经过（关着的那一帧负责复位）
+			s.Themed.Dialogs() // 生成设置、删除确认、阅读页设置菜单与资料面板：每一帧都要经过（关着的那一帧负责复位）
 		}
 	})
 }
 
 // longFormatDialog 是长稿排版确认框（渲染层 ContentPanel 末尾的 ConfirmDialog）：Store 发现文字稿很长时只设 PendingLongFormat，
 // 等用户确认几十次串行请求的代价；确认才开始排版，取消、Esc、点遮罩都放弃。每一帧都要经过 ConfirmDialog（关着的那一帧它负责复位）。
-func (s *Screen) longFormatDialog(c ui.C, v View) {
+func (s *Screen) longFormatDialog(v View) {
 	var spec kit.ConfirmSpec
 	if pending := v.Detail.Media.PendingLongFormat; pending != nil {
 		spec = kit.ConfirmSpec{
@@ -99,7 +103,8 @@ func (s *Screen) longFormatDialog(c ui.C, v View) {
 			CancelText:  locales.CommonCancel(),
 		}
 	}
-	switch s.Look.ConfirmDialog(c.Key("long-format"), &s.detail.panel.longFormat, spec) {
+	ui.Key("long-format")
+	switch s.Look.ConfirmDialog(&s.detail.panel.longFormat, spec) {
 	case kit.ConfirmAccepted:
 		s.Store.ConfirmLongFormat(s.Ctx)
 	case kit.ConfirmDismissed:
@@ -108,52 +113,59 @@ func (s *Screen) longFormatDialog(c ui.C, v View) {
 }
 
 // panelToolbar 是工具栏：flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-y border-border/50 px-6 py-1.5。
-func (s *Screen) panelToolbar(c ui.C, v View, item services.LibraryItem, caps ItemCaps, active ReadingTab, showFind bool) {
+func (s *Screen) panelToolbar(v View, item services.LibraryItem, caps ItemCaps, active ReadingTab, showFind bool) {
 	l := s.Look
 	t := l.T
 	pad := l.Space(1.5) + 1 // py-1.5 加上 border-y 的 1px
 	// 渲染层是 flex-wrap 容器：min-h-12 比一行高时（align-content 缺省 stretch）这一行被拉到内容盒那么高、里面的项居中；
 	// 折成多行时内容已经高过 min-h，不再有余量。「整块在内容盒里垂直居中」对这两种情形都成立。
-	ui.Column(c).FillWidth().Shrink(0).MinHeight(l.Rem(3)).Justify(ui.Center).PadSides(pad, l.Space(6), pad, l.Space(6)).
+	ui.Column().FillWidth().Shrink(0).MinHeight(l.Rem(3)).Justify(ui.Center).PadSides(pad, l.Space(6), pad, l.Space(6)).
 		Draw(func(d *ui.DrawContext) {
 			border := t.Border.WithAlpha(0.5)
 			l.PaintEdge(d, kit.EdgeTop, 1, border)
 			l.PaintEdge(d, kit.EdgeBottom, 1, border)
 		}).
 		Children(func() {
-			ui.Flow(c.Key("line")).FillWidth().Items(ui.Center).Justify(ui.End).Gap(l.Space(3)).LineGap(l.Space(1)).Children(func() {
-				s.tabGroup(c.Key("tabs"), item, caps, active)
-				s.toolGroup(c.Key("tools"), item, v.Detail, caps, active, showFind)
+			ui.Key("line")
+			ui.Flow().FillWidth().Items(ui.Center).Justify(ui.End).Gap(l.Space(3)).LineGap(l.Space(1)).Children(func() {
+				ui.Key("tabs")
+				s.tabGroup(item, caps, active)
+				ui.Key("tools")
+				s.toolGroup(item, v.Detail, caps, active, showFind)
 			})
 		})
 }
 
 // tabGroup 是标签页那一组：flex min-w-0 max-w-full flex-[1_0_auto] items-center gap-1 overflow-x-auto。
 // 横向滚动（标签多到放不下）没有做：超出部分被裁掉（台账 B-059 的备注）。
-func (s *Screen) tabGroup(c ui.C, item services.LibraryItem, caps ItemCaps, active ReadingTab) {
+func (s *Screen) tabGroup(item services.LibraryItem, caps ItemCaps, active ReadingTab) {
 	l := s.Look
 	p := &s.detail.panel
 	wechatPreview := caps.IsWechat && p.snapshotView
-	ui.Row(c).Items(ui.Center).Gap(l.Space(1)).Grow(1).Shrink(0).MinWidth(0).MaxWidthPercent(100).Clip().Children(func() {
+	ui.Row().Items(ui.Center).Gap(l.Space(1)).Grow(1).Shrink(0).MinWidth(0).MaxWidthPercent(100).Clip().Children(func() {
 		if caps.IsWechat {
 			label := locales.ArticleAskViewSnapshot()
 			if p.snapshotView {
 				label = locales.LibraryBackToReading()
 			}
-			if s.panelTab(c.Key("snapshot"), label, gfx.Icon{}, p.snapshotView, "") {
+			ui.Key("snapshot")
+			if s.panelTab(label, gfx.Icon{}, p.snapshotView, "") {
 				p.snapshotView = !p.snapshotView
 				p.findActive, p.findCount = 0, 0
 			}
 		}
 		if wechatPreview {
 			// 公众号网页快照的工具条挂载点（flex min-w-0 items-center），内容见 detailsnapshot.go。
-			ui.Row(c.Key("snapshot-toolbar")).Items(ui.Center).MinWidth(0).Children(func() {
-				s.snapshotToolbar(c.Key("snapshot"), item)
+			ui.Key("snapshot-toolbar")
+			ui.Row().Items(ui.Center).MinWidth(0).Children(func() {
+				ui.Key("snapshot")
+				s.snapshotToolbar(item)
 			})
 			return
 		}
 		tab := func(key string, tab ReadingTab, label string, icon gfx.Icon, suffix string) {
-			if s.panelTab(c.Key(key), label, icon, active == tab, suffix) {
+			ui.Key(key)
+			if s.panelTab(label, icon, active == tab, suffix) {
 				s.changeTab(item, caps, tab)
 			}
 		}
@@ -187,10 +199,10 @@ func (s *Screen) tabGroup(c ui.C, item services.LibraryItem, caps ItemCaps, acti
 // panelTab 是一枚标签页按钮（渲染层 TabButton）：inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs
 // font-medium；选中 bg-muted text-foreground，否则 text-muted-foreground hover:bg-accent/60 hover:text-foreground。
 // suffix 是文字稿标签后面的字数（text-[10px] opacity-60）。
-func (s *Screen) panelTab(c ui.C, label string, icon gfx.Icon, on bool, suffix string) bool {
+func (s *Screen) panelTab(label string, icon gfx.Icon, on bool, suffix string) bool {
 	l := s.Look
 	t := l.T
-	box := l.Button(c, kit.ButtonSpec{
+	box := l.Button(kit.ButtonSpec{
 		Label: label, Icon: icon, IconSize: l.Rem(0.75), Toggle: true, On: on,
 		Suffix: suffix, SuffixPx: 10, SuffixFade: 0.6,
 	}, kit.ButtonStyle{
@@ -210,34 +222,39 @@ func (s *Screen) panelTab(c ui.C, label string, icon gfx.Icon, on bool, suffix s
 // 媒体动作（渲染层 ContentPanel 的 discussionRefreshAction、summaryAction、transcriptActions）接到 Store，忙与禁用按渲染层互锁：
 // 转写与区分说话人共用一个忙标记（RunningAction，只有发起的那一枚转圈，两枚都禁用）；AI 排版转圈时转写钮禁用、转写时排版钮禁用；
 // 总结与刷新讨论互相禁用。Store 自己也挡重入，界面的禁用只是让用户看见「现在不能点」。
-func (s *Screen) toolGroup(c ui.C, item services.LibraryItem, det DetailView, caps ItemCaps, active ReadingTab, showFind bool) {
+func (s *Screen) toolGroup(item services.LibraryItem, det DetailView, caps ItemCaps, active ReadingTab, showFind bool) {
 	l := s.Look
 	p := &s.detail.panel
 	media := det.Media
 	themed := p.themedAvailable(active)
-	ui.Flow(c).Items(ui.Center).Gap(l.Space(1)).LineGap(l.Space(1)).Shrink(1).MinWidth(0).Children(func() {
+	ui.Flow().Items(ui.Center).Gap(l.Space(1)).LineGap(l.Space(1)).Shrink(1).MinWidth(0).Children(func() {
 		if themed {
 			if s.readerToolbarOn() {
-				s.readerToolbar(c.Key("reader-toolbar"), item, caps, active)
+				ui.Key("reader-toolbar")
+				s.readerToolbar(item, caps, active)
 			} else {
-				ui.Row(c.Key("reader-toolbar")).Items(ui.Center).MinWidth(0)
+				ui.Key("reader-toolbar")
+				ui.Row().Items(ui.Center).MinWidth(0)
 			}
 		}
 		if showFind {
 			label := locales.LibraryPanelFindOpen()
-			if s.toolButton(c.Key("find"), label, icons.Search, false, false) {
+			ui.Key("find")
+			if s.toolButton(label, icons.Search, false, false) {
 				p.findOpen = true
 			}
 		}
 		if active != TabTranscript {
 			if !caps.Trashed && active == TabReplies && caps.RefreshAvailable {
 				// 转圈的是刷新讨论自己；总结在途时它只是禁用。
-				if s.textToolButton(c.Key("refresh"), locales.LibraryForumDiscussionRefresh(), icons.RefreshCw, media.RefreshingDiscussion, media.Summarizing) {
+				ui.Key("refresh")
+				if s.textToolButton(locales.LibraryForumDiscussionRefresh(), icons.RefreshCw, media.RefreshingDiscussion, media.Summarizing) {
 					s.Store.RefreshForumDiscussion(s.Ctx)
 				}
 			}
 			if !caps.Trashed && caps.SummaryAvailable {
-				if s.toolButton(c.Key("summary"), caps.SummaryLabel, icons.ScrollText, media.Summarizing, media.RefreshingDiscussion) {
+				ui.Key("summary")
+				if s.toolButton(caps.SummaryLabel, icons.ScrollText, media.Summarizing, media.RefreshingDiscussion) {
 					s.Store.SummarizeMedia(s.Ctx)
 				}
 			}
@@ -246,7 +263,8 @@ func (s *Screen) toolGroup(c ui.C, item services.LibraryItem, det DetailView, ca
 				if p.isPreview {
 					label = locales.LibraryShowSource()
 				}
-				if s.textToolButton(c.Key("preview"), label, gfx.Icon{}, false, false) {
+				ui.Key("preview")
+				if s.textToolButton(label, gfx.Icon{}, false, false) {
 					p.isPreview = !p.isPreview
 				}
 			}
@@ -259,19 +277,22 @@ func (s *Screen) toolGroup(c ui.C, item services.LibraryItem, det DetailView, ca
 			if media.FormatProgress != nil {
 				label = formatProgressText(media.FormatProgress)
 			}
-			if s.toolButton(c.Key("format"), label, icons.Sparkles, media.Formatting, transcribing) {
+			ui.Key("format")
+			if s.toolButton(label, icons.Sparkles, media.Formatting, transcribing) {
 				s.Store.FormatTranscript(s.Ctx)
 			}
 		}
 		if caps.CanTranscribe && caps.Transcript != "" {
 			if det.CanDiarize {
 				label := locales.LibraryTranscribeDiarize()
-				if s.toolButton(c.Key("diarize"), label, icons.Users, media.RunningAction == MediaActionDiarize, transcribing) {
+				ui.Key("diarize")
+				if s.toolButton(label, icons.Users, media.RunningAction == MediaActionDiarize, transcribing) {
 					s.Store.Transcribe(s.Ctx, true)
 				}
 			}
 			label := locales.LibraryTranscribeRegenerate()
-			if s.toolButton(c.Key("regenerate"), label, icons.RotateCcw, media.RunningAction == MediaActionTranscribe, transcribing) {
+			ui.Key("regenerate")
+			if s.toolButton(label, icons.RotateCcw, media.RunningAction == MediaActionTranscribe, transcribing) {
 				s.Store.Transcribe(s.Ctx, false)
 			}
 		}
@@ -280,14 +301,14 @@ func (s *Screen) toolGroup(c ui.C, item services.LibraryItem, det DetailView, ca
 
 // toolButton 是工具栏的图标钮（渲染层 ToolButton）：inline-flex h-8 w-8 shrink-0 rounded-lg text-muted-foreground
 // hover:bg-accent/60 hover:text-foreground，图标 h-3.5 w-3.5；忙或禁用时整枚淡出（disabled:opacity-50）且不响应。
-func (s *Screen) toolButton(c ui.C, label string, icon gfx.Icon, busy, disabled bool) bool {
+func (s *Screen) toolButton(label string, icon gfx.Icon, busy, disabled bool) bool {
 	l := s.Look
 	t := l.T
 	spec := kit.ButtonSpec{Name: label, Hint: label, Center: true, Disabled: busy || disabled, Busy: busy, BusySize: l.Rem(0.875)}
 	if !busy {
 		spec.Icon, spec.IconSize = icon, l.Rem(0.875)
 	}
-	box := l.Button(c, spec, kit.ButtonStyle{
+	box := l.Button(spec, kit.ButtonStyle{
 		Height: l.Rem(2), Width: l.Rem(2), Radius: l.Rem(0.75),
 		Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent.WithAlpha(0.6),
 		Transition: kit.DurationDefault, Surface: t.UiPanelBg,
@@ -297,14 +318,14 @@ func (s *Screen) toolButton(c ui.C, label string, icon gfx.Icon, busy, disabled 
 
 // textToolButton 是工具栏的小号文字钮（刷新讨论、显示原文 / Markdown 渲染）：inline-flex h-6 shrink-0 items-center gap-1
 // rounded-md border border-border/70 px-2 text-[11px] text-muted-foreground hover:border-border hover:bg-accent/60 hover:text-foreground。
-func (s *Screen) textToolButton(c ui.C, label string, icon gfx.Icon, busy, disabled bool) bool {
+func (s *Screen) textToolButton(label string, icon gfx.Icon, busy, disabled bool) bool {
 	l := s.Look
 	t := l.T
 	spec := kit.ButtonSpec{Label: label, Disabled: busy || disabled, Busy: busy, BusySize: l.Rem(0.875)}
 	if !busy {
 		spec.Icon, spec.IconSize = icon, l.Rem(0.875)
 	}
-	box := l.Button(c, spec, kit.ButtonStyle{
+	box := l.Button(spec, kit.ButtonStyle{
 		Height: l.Rem(1.5), PadX: l.Space(2), Radius: l.Rem(0.75) - 2, Gap: l.Space(1), FontPx: 11, LinePx: 16.5,
 		Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent.WithAlpha(0.6),
 		Border: t.Border.WithAlpha(0.7), BorderHover: t.Border, BorderW: 1,
@@ -319,7 +340,7 @@ func (s *Screen) textToolButton(c ui.C, label string, icon gfx.Icon, busy, disab
 //
 // lifted 为真时（阅读岛在场）条画在更高的一层：原生视图盖住同层与更低层画的东西，所以条改用 ui.Overlay 放在面板的右上角（窗口坐标、取上一帧
 // 量到的面板矩形，首帧没有就下一帧再画）；详情在表格视图的详情浮层里时，原生视图在浮层的层上，条要再高一层（kit.BandOverIslandInModal）。
-func (s *Screen) findBar(c ui.C, active ReadingTab, lifted bool) {
+func (s *Screen) findBar(active ReadingTab, lifted bool) {
 	l := s.Look
 	t := l.T
 	p := &s.detail.panel
@@ -337,22 +358,28 @@ func (s *Screen) findBar(c ui.C, active ReadingTab, lifted bool) {
 			})
 	}
 	body := func() {
-		ui.Row(c.Key("field")).Grow(1).Basis(0).MinWidth(0).Height(l.Rem(1.5)).Items(ui.Center).Gap(l.Space(1)).
+		ui.Key("field")
+		ui.Row().Grow(1).Basis(0).MinWidth(0).Height(l.Rem(1.5)).Items(ui.Center).Gap(l.Space(1)).
 			PadSides(0, l.Space(1.5), 0, l.Space(1.5)).Children(func() {
-			l.Icon(c.Key("icon"), icons.Search, l.Rem(0.75), t.MutedForeground.WithAlpha(0.7))
+			ui.Key("icon")
+			l.Icon(icons.Search, l.Rem(0.75), t.MutedForeground.WithAlpha(0.7))
 			// text-[11px]：<input> 的内容高是继承来的 1.5 倍行高 16.5px，Viva 的输入框至少 Size+6，取 17。
 			// 渲染层的全局规则 input:focus-visible 给文本框 ring-2 ring-primary/50（框外 2 px，直角：<input> 没有圆角）；
 			// 底板与输入是两个元素（Box.Draw 画在输入内容之上），环由先声明的底板读后声明的输入的聚焦状态来画（同设置页的十六进制框）。
 			var input ui.Box
 			var ring float32
-			ui.Stack(c.Key("input-wrap")).Grow(1).Basis(0).MinWidth(0).Height(17).Children(func() {
+			ui.Key("input-wrap")
+			ui.Stack().Grow(1).Basis(0).MinWidth(0).Height(17).Children(func() {
 				// 环围着 <input> 的边框盒，它高 16.5（11px 的 1.5 倍行高）；Viva 的输入框取 17，环按 16.5 画、与输入框同一中线（上下各让 0.25），
 				// 否则框顶带小数的字号档里环的上下沿差一像素行（落进文字行矩形外扩 1 像素的墨迹区域，台账 G-028）。
-				ui.Row(c.Key("ring")).Absolute().Top(0.25).Right(0).Bottom(0.25).Left(0).Draw(func(d *ui.DrawContext) { l.PaintInputRing(d, ring, 0) })
-				input = l.Input(c.Key("input"), &p.find, placeholder, placeholder, kit.InputSpec{
+				ui.Key("ring")
+				ui.Row().Absolute().Top(0.25).Right(0).Bottom(0.25).Left(0).Draw(func(d *ui.DrawContext) { l.PaintInputRing(d, ring, 0) })
+				ui.Key("input")
+				input = l.Input(&p.find, placeholder, placeholder, kit.InputSpec{
 					Size: 11, Weight: kit.WeightNormal, Color: t.Foreground, Height: 17, Placeholder: t.MutedForeground.WithAlpha(0.6),
 				}).Absolute().Inset(0).AutoFocus()
-				ring = l.InputRing(c, ui.ID(c.Key("ring-anim")), input.State().Focused)
+				ui.Key("ring-anim")
+				ring = l.InputRing(ui.ID(), input.State().Focused)
 			})
 			p.findFocused = input.State().Focused
 			if input.Changed() {
@@ -360,7 +387,8 @@ func (s *Screen) findBar(c ui.C, active ReadingTab, lifted bool) {
 				p.findActive = 0
 			}
 			if p.findQuery != "" {
-				if s.inputClear(c.Key("clear")) {
+				ui.Key("clear")
+				if s.inputClear() {
 					p.find.SetText("")
 					p.findQuery, p.findActive = "", 0
 				}
@@ -371,26 +399,30 @@ func (s *Screen) findBar(c ui.C, active ReadingTab, lifted bool) {
 			if hasMatches {
 				text = locales.LibraryPanelFindMatchIndex(p.findActive+1, p.findCount)
 			}
-			l.TextPx(c.Key("count"), text, 10, 15, kit.WeightNormal, t.MutedForeground.WithAlpha(0.8)).Shrink(0)
-			if s.findNavButton(c.Key("prev"), locales.LibraryPanelFindPrevMatch(), icons.ChevronUp, !hasMatches) {
+			ui.Key("count")
+			l.TextPx(text, 10, 15, kit.WeightNormal, t.MutedForeground.WithAlpha(0.8)).Shrink(0)
+			ui.Key("prev")
+			if s.findNavButton(locales.LibraryPanelFindPrevMatch(), icons.ChevronUp, !hasMatches) {
 				s.findStep(-1)
 			}
-			if s.findNavButton(c.Key("next"), locales.LibraryPanelFindNextMatch(), icons.ChevronDown, !hasMatches) {
+			ui.Key("next")
+			if s.findNavButton(locales.LibraryPanelFindNextMatch(), icons.ChevronDown, !hasMatches) {
 				s.findStep(1)
 			}
 		}
-		if s.findNavButton(c.Key("close"), locales.CommonClose(), icons.X, false) {
+		ui.Key("close")
+		if s.findNavButton(locales.CommonClose(), icons.X, false) {
 			p.findOpen = false
 		}
 	}
 	width := findBarWidth(l, p.panelW)
 	if !lifted {
-		bar(ui.Row(c).Absolute().Top(l.Space(11)).Right(l.Space(2)).Width(width)).Children(body)
+		bar(ui.Row().Absolute().Top(l.Space(11)).Right(l.Space(2)).Width(width)).Children(body)
 		return
 	}
 	r := p.panelRect
 	if r.Width <= 0 {
-		c.Canvas().RequestFrame() // 首帧还没有面板的矩形：下一帧再画
+		ui.Canvas().RequestFrame() // 首帧还没有面板的矩形：下一帧再画
 		return
 	}
 	band := kit.BandOverIsland
@@ -398,12 +430,13 @@ func (s *Screen) findBar(c ui.C, active ReadingTab, lifted bool) {
 		band = kit.BandOverIslandInModal
 	}
 	bounds := gfx.Rect{X: r.X + r.Width - l.Space(2) - width, Y: r.Y + l.Space(11), Width: width, Height: l.Rem(2)}
-	layer := ui.Overlay(c, ui.OverlaySpec{Band: band, Bounds: bounds})
+	layer := ui.Overlay(ui.OverlaySpec{Band: band, Bounds: bounds})
 	if s.detail.modal.open {
 		layer = l.WithinModal(&s.detail.modal.state, layer) // 在详情浮层里：焦点陷阱要放它进去
 	}
 	layer.Children(func() {
-		bar(ui.Row(c.Key("bar")).FillWidth()).Children(body)
+		ui.Key("bar")
+		bar(ui.Row().FillWidth()).Children(body)
 	})
 }
 
@@ -427,10 +460,10 @@ func (s *Screen) findStep(delta int) {
 }
 
 // inputClear 是输入框里的清除钮：flex h-4 w-4 shrink-0 rounded text-muted-foreground hover:text-foreground，图标 h-3 w-3。
-func (s *Screen) inputClear(c ui.C) bool {
+func (s *Screen) inputClear() bool {
 	l := s.Look
 	t := l.T
-	return l.Button(c, kit.ButtonSpec{Icon: icons.X, IconSize: l.Rem(0.75), Center: true, Name: locales.HeaderClearSearch()}, kit.ButtonStyle{
+	return l.Button(kit.ButtonSpec{Icon: icons.X, IconSize: l.Rem(0.75), Center: true, Name: locales.HeaderClearSearch()}, kit.ButtonStyle{
 		Height: l.Rem(1), Width: l.Rem(1), Radius: l.Rem(0.25),
 		Fg: t.MutedForeground, FgHover: t.Foreground, Transition: kit.DurationDefault,
 	}).Clicked()
@@ -438,10 +471,10 @@ func (s *Screen) inputClear(c ui.C) bool {
 
 // findNavButton 是查找条上的 24px 图标钮：flex h-6 w-6 shrink-0 rounded-md text-muted-foreground hover:bg-accent/60 hover:text-foreground
 // disabled:opacity-40，图标 h-3.5 w-3.5。
-func (s *Screen) findNavButton(c ui.C, label string, icon gfx.Icon, disabled bool) bool {
+func (s *Screen) findNavButton(label string, icon gfx.Icon, disabled bool) bool {
 	l := s.Look
 	t := l.T
-	return l.Button(c, kit.ButtonSpec{Icon: icon, IconSize: l.Rem(0.875), Center: true, Name: label, Disabled: disabled}, kit.ButtonStyle{
+	return l.Button(kit.ButtonSpec{Icon: icon, IconSize: l.Rem(0.875), Center: true, Name: label, Disabled: disabled}, kit.ButtonStyle{
 		Height: l.Rem(1.5), Width: l.Rem(1.5), Radius: l.Rem(0.75) - 2,
 		Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent.WithAlpha(0.6),
 		Transition: kit.DurationDefault, DisabledOpacity: 0.4,

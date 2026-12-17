@@ -39,32 +39,35 @@ func totalPages(list ListView) int {
 // 分页在服务端做，卡片与列表两种视图共用同一份状态。这里不再显示条目总数（顶部工具条已有一份）；
 // 页码按钮只在全宽表格（wide）里摆——七颗按钮要 220px，窄栏放不下，改用「‹ 1 / 2 ›」，窄栏被拖宽也保持紧凑。
 // 没有条目时整条不画。
-func (s *Screen) pager(c ui.C, list ListView, wide bool) {
+func (s *Screen) pager(list ListView, wide bool) {
 	if list.Total == 0 {
 		return
 	}
 	l := s.Look
 	t := l.T
 	pages := totalPages(list)
-	ui.Row(c.Key("pager")).FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(3)).
+	ui.Key("pager")
+	ui.Row().FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(3)).
 		PadSides(l.Space(2)+1, l.Space(3), l.Space(2), l.Space(3)).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border) }).
 		Children(func() {
 			// min-w-0 items-center gap-2：「每页」与下拉；放不下时截断标签，而不是让整条折行。
-			ui.Row(c.Key("size")).Grow(1).MinWidth(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-				l.Text(c.Key("label"), locales.LibraryPageSize(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).
+			ui.Key("size")
+			ui.Row().Grow(1).MinWidth(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+				ui.Key("label")
+				l.Text(locales.LibraryPageSize(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).
 					Shrink(1).MinWidth(0)
-				s.pageSizeSelect(c, list)
+				s.pageSizeSelect(list)
 			})
 			if pages > 1 {
-				s.pageButtons(c, list, pages, wide)
+				s.pageButtons(list, pages, wide)
 			}
 		})
 }
 
 // pageSizeSelect 是「每页」下拉：触发钮是 flex h-7 min-w-[56px] rounded-md border border-border bg-muted px-2 text-xs
 // text-foreground hover:bg-accent（Select 的 triggerClassName 覆盖），面板最小宽 88。
-func (s *Screen) pageSizeSelect(c ui.C, list ListView) {
+func (s *Screen) pageSizeSelect(list ListView) {
 	l := s.Look
 	t := l.T
 	options := make([]kit.SelectOption, len(PageSizeOptions))
@@ -77,7 +80,8 @@ func (s *Screen) pageSizeSelect(c ui.C, list ListView) {
 		BorderW: 1, Border: t.Border, Bg: t.Muted, BgHover: t.Accent,
 		FontPx: l.Rem(0.75), LinePx: l.Rem(1), Transition: kit.DurationDefault,
 	}
-	picked, changed := l.Select(c.Key("page-size"), &s.pane.pageSize, kit.SelectSpec{
+	ui.Key("page-size")
+	picked, changed := l.Select(&s.pane.pageSize, kit.SelectSpec{
 		Label: locales.LibraryPageSize(), Value: strconv.Itoa(list.PageSize), Options: options,
 		MenuMinWidth: 88, Trigger: &trigger,
 	})
@@ -89,7 +93,7 @@ func (s *Screen) pageSizeSelect(c ui.C, list ListView) {
 }
 
 // pageButtons 是右边的翻页：上一页、页码（窄栏是「当前 / 总数」，宽表格是最多五颗页码按钮）、下一页。
-func (s *Screen) pageButtons(c ui.C, list ListView, pages int, wide bool) {
+func (s *Screen) pageButtons(list ListView, pages int, wide bool) {
 	l := s.Look
 	t := l.T
 	page := list.Page
@@ -98,24 +102,31 @@ func (s *Screen) pageButtons(c ui.C, list ListView, pages int, wide bool) {
 		PadX: l.Space(1.5), PadY: l.Space(1.5), Radius: l.Rem(0.75) - 2, Fg: t.MutedForeground, BgHover: t.Accent,
 		Transition: kit.DurationDefault, DisabledOpacity: 0.4,
 	}
-	ui.Row(c.Key("pages")).Shrink(0).Items(ui.Center).Gap(l.Space(1)).Children(func() {
-		prev := l.Button(c.Key("prev"), kit.ButtonSpec{
+	ui.Key("pages")
+	ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).Children(func() {
+		ui.Key("prev")
+		prev := l.Button(kit.ButtonSpec{
 			Name: locales.LibraryPreviousPage(), Icon: icons.ChevronLeft, IconSize: l.Rem(1), Disabled: page == 1,
 		}, arrow)
 		if prev.Clicked() {
 			s.Store.SetPage(s.Ctx, page-1)
 		}
 		if wide {
-			s.pageNumbers(c, list, pages)
+			s.pageNumbers(list, pages)
 		} else {
 			// px-1 tabular-nums text-foreground：JSX 的 {page} / {totalPages} 是三个相邻的文本节点，浏览器按节点各给一个文字矩形。
-			ui.Row(c.Key("current")).Items(ui.Center).PadSides(0, l.Space(1), 0, l.Space(1)).Children(func() {
-				l.Text(c.Key("page"), strconv.Itoa(page), kit.TextXS, kit.WeightNormal, t.Foreground)
-				l.Text(c.Key("of"), " / ", kit.TextXS, kit.WeightNormal, t.Foreground)
-				l.Text(c.Key("total"), strconv.Itoa(pages), kit.TextXS, kit.WeightNormal, t.Foreground)
+			ui.Key("current")
+			ui.Row().Items(ui.Center).PadSides(0, l.Space(1), 0, l.Space(1)).Children(func() {
+				ui.Key("page")
+				l.Text(strconv.Itoa(page), kit.TextXS, kit.WeightNormal, t.Foreground)
+				ui.Key("of")
+				l.Text(" / ", kit.TextXS, kit.WeightNormal, t.Foreground)
+				ui.Key("total")
+				l.Text(strconv.Itoa(pages), kit.TextXS, kit.WeightNormal, t.Foreground)
 			})
 		}
-		next := l.Button(c.Key("next"), kit.ButtonSpec{
+		ui.Key("next")
+		next := l.Button(kit.ButtonSpec{
 			Name: locales.LibraryNextPage(), Icon: icons.ChevronRight, IconSize: l.Rem(1), Disabled: page == pages,
 		}, arrow)
 		if next.Clicked() {
@@ -125,7 +136,7 @@ func (s *Screen) pageButtons(c ui.C, list ListView, pages int, wide bool) {
 }
 
 // pageNumbers 是宽表格里的页码按钮：h-7 w-7 rounded-md transition-colors，当前页 bg-primary text-primary-foreground，其余悬停 bg-accent。
-func (s *Screen) pageNumbers(c ui.C, list ListView, pages int) {
+func (s *Screen) pageNumbers(list ListView, pages int) {
 	l := s.Look
 	t := l.T
 	style := kit.ButtonStyle{
@@ -134,7 +145,8 @@ func (s *Screen) pageNumbers(c ui.C, list ListView, pages int) {
 	}
 	for _, candidate := range buildPageWindow(list.Page, pages) {
 		text := strconv.Itoa(candidate)
-		b := l.Button(c.Key("page-"+text), kit.ButtonSpec{
+		ui.Key("page-" + text)
+		b := l.Button(kit.ButtonSpec{
 			Label: text, Name: locales.LibraryPageNumber(candidate), Toggle: true, On: candidate == list.Page, Center: true,
 		}, style)
 		if b.Clicked() {

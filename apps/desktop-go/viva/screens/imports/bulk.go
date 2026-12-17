@@ -17,7 +17,7 @@ import (
 // 一股脑全发过去等于重复采集。
 //
 // flex h-9 shrink-0 items-center gap-1 border-b border-border bg-primary/5 px-4。
-func (s *Screen) bulkBar(c ui.C, selected []services.ImportTask) {
+func (s *Screen) bulkBar(selected []services.ImportTask) {
 	l := s.Look
 	t := l.T
 	var retryable, cancelable, removable []string
@@ -33,7 +33,8 @@ func (s *Screen) bulkBar(c ui.C, selected []services.ImportTask) {
 		}
 	}
 
-	ui.Row(c.Key("bulk")).FillWidth().Shrink(0).Height(l.Rem(2.25)).Items(ui.Center).Gap(l.Space(1)).
+	ui.Key("bulk")
+	ui.Row().FillWidth().Shrink(0).Height(l.Rem(2.25)).Items(ui.Center).Gap(l.Space(1)).
 		PadSides(0, l.Space(4), 1, l.Space(4)).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Primary.WithAlpha(0.05)})
@@ -43,7 +44,8 @@ func (s *Screen) bulkBar(c ui.C, selected []services.ImportTask) {
 			// 取消选择：inline-flex h-7 w-7 rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground
 			label := locales.ImportsClearSelection()
 			size := l.Rem(1.75)
-			clearBtn := l.Button(c.Key("clear"), kit.ButtonSpec{Name: label, Icon: icons.X, Center: true, Hint: label}, kit.ButtonStyle{
+			ui.Key("clear")
+			clearBtn := l.Button(kit.ButtonSpec{Name: label, Icon: icons.X, Center: true, Hint: label}, kit.ButtonStyle{
 				Height: size, Width: size, Radius: l.Rem(0.75) - 2,
 				Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Muted.WithAlpha(0.6), Transition: kit.DurationDefault,
 			})
@@ -52,21 +54,22 @@ func (s *Screen) bulkBar(c ui.C, selected []services.ImportTask) {
 			}
 
 			// min-w-0 flex-1 truncate text-xs font-medium text-foreground
-			l.Text(c.Key("count"), locales.ImportsSelectedCount(len(selected)), kit.TextXS, kit.WeightMedium, t.Foreground, kit.Ellipsis()).
+			ui.Key("count")
+			l.Text(locales.ImportsSelectedCount(len(selected)), kit.TextXS, kit.WeightMedium, t.Foreground, kit.Ellipsis()).
 				Grow(1).Shrink(1).MinWidth(0)
 
-			if s.bulkAction(c, "select-visible", locales.ImportsSelectVisible(), -1, false, icons.ListChecks) {
+			if s.bulkAction("select-visible", locales.ImportsSelectVisible(), -1, false, icons.ListChecks) {
 				s.Store.SelectVisible()
 			}
-			if len(retryable) > 0 && s.bulkAction(c, "retry", locales.ImportsRetry(), len(retryable), false, icons.RotateCcw) {
+			if len(retryable) > 0 && s.bulkAction("retry", locales.ImportsRetry(), len(retryable), false, icons.RotateCcw) {
 				ids := retryable
 				s.Store.Spawn(func() { s.Store.RetryTasks(s.Ctx, ids) })
 			}
-			if len(cancelable) > 0 && s.bulkAction(c, "cancel", locales.CommonCancel(), len(cancelable), false, icons.Ban) {
+			if len(cancelable) > 0 && s.bulkAction("cancel", locales.CommonCancel(), len(cancelable), false, icons.Ban) {
 				ids := cancelable
 				s.Store.Spawn(func() { s.Store.CancelTasks(s.Ctx, ids) })
 			}
-			if len(removable) > 0 && s.bulkAction(c, "remove", locales.ImportsRemoveTask(), len(removable), true, icons.X) {
+			if len(removable) > 0 && s.bulkAction("remove", locales.ImportsRemoveTask(), len(removable), true, icons.X) {
 				s.Store.RemoveWithUndo(s.Ctx, removable)
 			}
 		})
@@ -75,7 +78,7 @@ func (s *Screen) bulkBar(c ui.C, selected []services.ImportTask) {
 // bulkAction 是批量条里的一枚动作：inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs transition-colors，
 // 图标、名称与（有的话）灰色的计数；危险的删除是 text-destructive hover:bg-destructive/10，其余 text-foreground hover:bg-muted/60。
 // count 为负表示没有计数。返回是否被点击。
-func (s *Screen) bulkAction(c ui.C, key, label string, count int, destructive bool, icon gfx.Icon) bool {
+func (s *Screen) bulkAction(key, label string, count int, destructive bool, icon gfx.Icon) bool {
 	l := s.Look
 	t := l.T
 	spec := kit.ButtonSpec{Label: label, Icon: icon, SuffixColor: t.MutedForeground}
@@ -89,5 +92,6 @@ func (s *Screen) bulkAction(c ui.C, key, label string, count int, destructive bo
 	if destructive {
 		st.Fg, st.BgHover = t.Destructive, t.Destructive.WithAlpha(0.1)
 	}
-	return l.Button(c.Key(key), spec, st).Clicked()
+	ui.Key(key)
+	return l.Button(spec, st).Clicked()
 }

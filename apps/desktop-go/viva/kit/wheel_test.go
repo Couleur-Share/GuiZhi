@@ -72,10 +72,11 @@ func TestWheelHookPostsOncePerWheelAtTheEventPosition(t *testing.T) {
 
 // 内容放得下、没有任何滚动区接走滚轮：没有内容换位，不请求（渲染层同样没有任何补发，见探针的「已到底」两例）。
 func TestWheelHookPostsNothingWhenNoAreaTakesTheWheel(t *testing.T) {
-	h := openPage(t, still(), 400, 300, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Fill().Children(func() {
-			hc := c.Key("only")
-			ui.Row(hc).FillWidth().Height(40).HitWith(ui.ID(hc), "唯一的行", gfx.HitOptions{Role: gfx.RoleButton})
+	h := openPage(t, still(), 400, 300, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Fill().Children(func() {
+			ui.Key("only")
+			ui.Row().FillWidth().Height(40).HitWith(ui.ID(), "唯一的行", gfx.HitOptions{Role: gfx.RoleButton})
 		})
 	})
 	h.rawWheel = true

@@ -37,14 +37,15 @@ type modalPage struct {
 	toasts     *Notifier
 }
 
-func (p *modalPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Pad(24).Gap(24).Children(func() {
-		openC, behindC := c.Key("open"), c.Key("behind")
-		opener := ui.Row(openC).Size(120, 40).HitWith(ui.ID(openC), "打开", gfx.HitOptions{Role: gfx.RoleButton})
+func (p *modalPage) view(l *Look) {
+	ui.Column().Fill().Pad(24).Gap(24).Children(func() {
+		ui.Key("open")
+		opener := ui.Row().Size(120, 40).HitWith(ui.ID(), "打开", gfx.HitOptions{Role: gfx.RoleButton})
 		if opener.Clicked() {
 			p.open = true
 		}
-		behind := ui.Row(behindC).Size(120, 40).HitWith(ui.ID(behindC), "背后的按钮", gfx.HitOptions{Role: gfx.RoleButton})
+		ui.Key("behind")
+		behind := ui.Row().Size(120, 40).HitWith(ui.ID(), "背后的按钮", gfx.HitOptions{Role: gfx.RoleButton})
 		if behind.Clicked() {
 			p.behind++
 		}
@@ -52,40 +53,42 @@ func (p *modalPage) view(l *Look, c ui.C) {
 	spec := ModalSpec{
 		Open: p.open, Size: p.size, Title: p.title, DialogLabel: modalDialog, CloseLabel: modalClose,
 		NoBackdropClose: p.noBackdrop, NoEscape: p.noEscape, NoClose: p.noClose, RawBody: p.raw,
-		Body: func(c ui.C) {
-			bc := c.Key("body-button")
-			b := ui.Row(bc).Size(100, 32).HitWith(ui.ID(bc), "正文按钮", gfx.HitOptions{Role: gfx.RoleButton})
+		Body: func() {
+			ui.Key("body-button")
+			b := ui.Row().Size(100, 32).HitWith(ui.ID(), "正文按钮", gfx.HitOptions{Role: gfx.RoleButton})
 			if b.Clicked() {
 				p.bodyClicks++
 			}
 			if p.long {
 				for i := 0; i < 40; i++ {
-					l.Text(c.Key("line"+strconv.Itoa(i)), "正文第 "+strconv.Itoa(i)+" 行", TextSM, WeightNormal, l.T.Foreground)
+					ui.Key("line" + strconv.Itoa(i))
+					l.Text("正文第 "+strconv.Itoa(i)+" 行", TextSM, WeightNormal, l.T.Foreground)
 				}
 			}
 		},
 	}
 	if p.subtitle {
 		spec.SubtitleText = modalSubtitle
-		spec.Subtitle = func(c ui.C) {
-			l.Text(c.Key("sub"), modalSubtitle, TextXS, WeightNormal, l.T.MutedForeground)
+		spec.Subtitle = func() {
+			ui.Key("sub")
+			l.Text(modalSubtitle, TextXS, WeightNormal, l.T.MutedForeground)
 		}
 	}
 	if p.actions {
-		spec.HeaderActions = func(c ui.C) {
-			ac := c.Key("action")
-			a := ui.Row(ac).Size(80, 32).HitWith(ui.ID(ac), "页眉操作", gfx.HitOptions{Role: gfx.RoleButton})
+		spec.HeaderActions = func() {
+			ui.Key("action")
+			a := ui.Row().Size(80, 32).HitWith(ui.ID(), "页眉操作", gfx.HitOptions{Role: gfx.RoleButton})
 			if a.Clicked() {
 				p.actClicks++
 			}
 		}
 	}
-	if l.Modal(c, &p.st, spec) {
+	if l.Modal(&p.st, spec) {
 		p.closed++
 		p.open = false
 	}
 	if p.toasts != nil {
-		l.Toasts(c, p.toasts) // 与外壳一致：提示声明在窗口之后
+		l.Toasts(p.toasts) // 与外壳一致：提示声明在窗口之后
 	}
 }
 

@@ -43,7 +43,7 @@ func wallpaperLoad(fileName string) ([]byte, error) {
 func wallpaperScene(id string, ws wallpaperSettings, waivers ...parity.Waiver) parity.Scene {
 	srcW, srcH := parity.WallpaperFixtureSize()
 	srcBytes := srcW * srcH * 4 // 解码后的源位图字节数：缓存里多出渲染结果（Retained 超过它）才算位图渲染完成
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		v := appearanceValues(look)
 		v.UI.BackgroundImageFileName = parity.WallpaperFixtureName
 		v.UI.BackgroundImageEnabled = ws.enabled
@@ -88,7 +88,7 @@ func wallpaperScene(id string, ws wallpaperSettings, waivers ...parity.Waiver) p
 			base.Glass = ws.enabled
 			return base
 		},
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},

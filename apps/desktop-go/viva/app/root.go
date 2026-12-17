@@ -139,7 +139,7 @@ func NewRoot(opts Options, invalidate func()) *Root {
 	r.mountWiki(invalidate)
 	r.mountThemed(invalidate)
 	r.mountOverlays(invalidate)
-	r.syncLook(nil)
+	r.syncLook(false)
 	return r
 }
 
@@ -258,8 +258,8 @@ func (r *Root) osReduceMotion() bool {
 	return vapp.ReduceMotion()
 }
 
-// syncLook 在外观输入变化时重新装配 Look，并让页面读到新主题；c 非空时顺带取窗口缩放。
-func (r *Root) syncLook(c ui.C) {
+// syncLook 在外观输入变化时重新装配 Look，并让页面读到新主题；inView 为真时顺带取窗口缩放。
+func (r *Root) syncLook(inView bool) {
 	if spec := r.currentSpec(); r.look == nil || spec != r.lookSpec {
 		scale := float32(0)
 		if r.look != nil {
@@ -298,8 +298,8 @@ func (r *Root) syncLook(c ui.C) {
 		}
 		r.overlay.screen.Look = r.look
 	}
-	if c != nil {
-		canvas := c.Canvas()
+	if inView {
+		canvas := ui.Canvas()
 		r.canvas = canvas
 		r.look.Scale = float32(canvas.PixelScale())
 		// 动效关闭档：让 Viva 的过渡与入退场直接到终态（它自己的「减少动态效果」开关就是这个语义）；
@@ -409,8 +409,8 @@ func (r *Root) OnScroll(next func(gfx.ScrollEvent) gfx.EventResult) func(gfx.Scr
 }
 
 // View 声明整个窗口内容。
-func (r *Root) View(c ui.C) {
-	r.syncLook(c)
+func (r *Root) View() {
+	r.syncLook(true)
 	r.look.BeginPaint()
 	r.DrainShell()
 	r.started.Do(r.startBackground)
@@ -419,7 +419,7 @@ func (r *Root) View(c ui.C) {
 	}
 	r.syncInbox()
 	r.syncOverlays()
-	r.win.View(c)
+	r.win.View()
 	if r.imports != nil {
 		r.imports.EndFrame() // 文档站页这一帧没画（切走了模块或页面）就停掉它的轮询
 	}

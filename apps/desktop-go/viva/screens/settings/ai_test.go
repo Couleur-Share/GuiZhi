@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -56,7 +55,7 @@ func (e *aiEnv) open(t *testing.T) *rig {
 
 func (e *aiEnv) openAt(t *testing.T, width float32) *rig {
 	t.Helper()
-	return openPageAt(t, width, func(look *kit.Look) func(c ui.C) {
+	return openPageAt(t, width, func(look *kit.Look) func() {
 		a := &sscreen.AI{Look: look, Guard: e.guard(), Service: e.ai, Wake: func() {}}
 		t.Cleanup(a.Close)
 		return a.Page
@@ -109,7 +108,8 @@ func TestAIShowsOverviewAndProviders(t *testing.T) {
 	if !r.hasText(locales.SettingsAiWorkbenchNotConfigured()) {
 		t.Error("没有候选的路由应显示「未配置」")
 	}
-	// 用量块在没有记录时是一行说明。
+	// 用量块在页面下部：滚到底后在没有记录时是一行说明。
+	r.scrollToEnd()
 	if !r.hasText(locales.SettingsAiUsageEmpty(30)) {
 		t.Error("没有用量记录时应有说明")
 	}

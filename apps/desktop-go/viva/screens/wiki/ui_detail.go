@@ -41,52 +41,59 @@ func (d *detailUI) unmount() {
 const detailMaxWidth = 48
 
 // pageDetail 是右栏（渲染层 WikiPageDetail）：没选页、读取中、读取失败，或一页的完整内容。
-func (s *Screen) pageDetail(c ui.C, v View) {
+func (s *Screen) pageDetail(v View) {
 	l := s.Look
 	t := l.T
 	d := &s.detail
-	c = c.Key("detail")
+	ui.Key("detail")
 	switch {
 	case v.SelectedPageID == "":
 		d.unmount()
-		ui.Row(c).Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).PadSides(0, l.Space(8), 0, l.Space(8)).Children(func() {
-			l.Text(c.Key("none"), locales.WikiNoSelection(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped())
+		ui.Row().Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).PadSides(0, l.Space(8), 0, l.Space(8)).Children(func() {
+			ui.Key("none")
+			l.Text(locales.WikiNoSelection(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped())
 		})
 	case v.Detail == nil && v.PageError != "":
 		d.unmount()
 		id := v.SelectedPageID
-		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).Children(func() {
-			if l.LoadErrorState(c.Key("error"), v.PageError) {
+		ui.Column().Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).Children(func() {
+			ui.Key("error")
+			if l.LoadErrorState(v.PageError) {
 				s.spawn(func() { s.Store.SelectPage(id) })
 			}
 		})
 	case v.Detail == nil:
 		d.unmount()
-		ui.Row(c).Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).Children(func() {
-			l.Spinner(c.Key("spin"), l.Rem(1), t.MutedForeground)
+		ui.Row().Grow(1).MinWidth(0).FillHeight().Justify(ui.Center).Items(ui.Center).Children(func() {
+			ui.Key("spin")
+			l.Spinner(l.Rem(1), t.MutedForeground)
 		})
 	default:
-		s.pageBody(c, v)
+		s.pageBody(v)
 	}
-	s.deleteConfirm(c, v)
+	s.deleteConfirm(v)
 }
 
 // pageBody 是一页的内容：flex h-full min-h-0 flex-1 flex-col overflow-y-auto，里面 mx-auto w-full max-w-3xl px-6 py-5。
-func (s *Screen) pageBody(c ui.C, v View) {
+func (s *Screen) pageBody(v View) {
 	l := s.Look
 	d := &s.detail
 	page := v.Detail.Page
 	s.syncDraft(v)
 	// 外面套一层列：右栏在两栏的行里，纵向的滚动区要放在定高的列里才会被夹住（内容超出视口时用 Grow(1) + MinHeight(0) 收住）。
-	ui.Column(c.Key("pane")).Grow(1).MinWidth(0).MinHeight(0).FillHeight().Children(func() {
-		l.ScrollAreaView(c.Key("scroll"), [4]float32{}, func(view kit.ScrollView) {
+	ui.Key("pane")
+	ui.Column().Grow(1).MinWidth(0).MinHeight(0).FillHeight().Children(func() {
+		ui.Key("scroll")
+		l.ScrollAreaView([4]float32{}, func(view kit.ScrollView) {
 			if d.pageID != v.SelectedPageID {
 				d.pageID = v.SelectedPageID
 				d.anchors = map[string]gfx.Rect{}
 				view.State.ScrollTo(0) // 切页回到顶部
 			}
-			ui.Column(c.Key("outer")).FillWidth().Items(ui.Center).Children(func() {
-				ui.Column(c.Key("inner")).FillWidth().MaxWidth(l.Rem(detailMaxWidth)).
+			ui.Key("outer")
+			ui.Column().FillWidth().Items(ui.Center).Children(func() {
+				ui.Key("inner")
+				ui.Column().FillWidth().MaxWidth(l.Rem(detailMaxWidth)).
 					PadSides(l.Space(5), l.Space(6), l.Space(5), l.Space(6)).
 					Draw(func(dc *ui.DrawContext) { d.colTop = dc.Rect.Y }).
 					Children(func() {
@@ -96,23 +103,25 @@ func (s *Screen) pageBody(c ui.C, v View) {
 						// 由 wikiMarkdown 的 lead 参数一并折叠（编辑态后面是编辑框，没有折叠，各块照常 mb-4）。
 						backlinks := len(v.Detail.Backlinks) > 0
 						metaLast := !v.Editing && !backlinks && !hasToc
-						s.pageHeader(c, v, page)
-						s.pageMeta(c, v, page, metaLast)
+						s.pageHeader(v, page)
+						s.pageMeta(v, page, metaLast)
 						if backlinks {
-							ui.Row(c.Key("backlinks")).FillWidth().MarginBottom(l.Space(4) * s.keepBottom(v.Editing || hasToc)).Children(func() {
-								s.relatedChips(c.Key("backlinks-chips"), locales.WikiBacklinks(), icons.Link2, backlinkEntries(v.Detail.Backlinks), func(id string) {
+							ui.Key("backlinks")
+							ui.Row().FillWidth().MarginBottom(l.Space(4) * s.keepBottom(v.Editing || hasToc)).Children(func() {
+								ui.Key("backlinks-chips")
+								s.relatedChips(locales.WikiBacklinks(), icons.Link2, backlinkEntries(v.Detail.Backlinks), func(id string) {
 									s.spawn(func() { s.Store.SelectPage(id) })
 								})
 							})
 						}
 						if v.Editing {
-							s.editor(c, v)
+							s.editor(v)
 						} else {
-							s.pageToc(c, rendered, view)
-							s.wikiMarkdown(c, rendered, l.Space(4), s.followAfterProse(v, page))
+							s.pageToc(rendered, view)
+							s.wikiMarkdown(rendered, l.Space(4), s.followAfterProse(v, page))
 						}
-						s.updateSuggestion(c, page)
-						s.sourcesSection(c, v)
+						s.updateSuggestion(page)
+						s.sourcesSection(v)
 					})
 			})
 		}).FillWidth().Grow(1).MinHeight(0)
@@ -120,21 +129,24 @@ func (s *Screen) pageBody(c ui.C, v View) {
 }
 
 // pageHeader 是标题行：mb-1.5 flex items-start gap-2，标题 text-xl font-semibold leading-tight，后面是类型徽标。
-func (s *Screen) pageHeader(c ui.C, v View, page services.WikiPage) {
+func (s *Screen) pageHeader(v View, page services.WikiPage) {
 	l := s.Look
 	t := l.T
-	ui.Row(c.Key("title-row")).FillWidth().Items(ui.Start).Gap(l.Space(2)).MarginBottom(l.Space(1.5)).Children(func() {
-		l.Heading(c.Key("title"), 1, page.Title, kit.TextStyle{Size: 1.25, Line: 1.5625}, kit.WeightSemibold, t.Foreground, kit.Wrapped()).
+	ui.Key("title-row")
+	ui.Row().FillWidth().Items(ui.Start).Gap(l.Space(2)).MarginBottom(l.Space(1.5)).Children(func() {
+		ui.Key("title")
+		l.Heading(1, page.Title, kit.TextStyle{Size: 1.25, Line: 1.5625}, kit.WeightSemibold, t.Foreground, kit.Wrapped()).
 			Grow(1).Shrink(1).MinWidth(0)
-		s.kindBadge(c, page.Kind)
+		s.kindBadge(page.Kind)
 	})
 }
 
 // pageMeta 是出处行：生成或手动编辑的时间、手动编辑标记，行尾是「编辑」与「更多」。mb-4 text-xs text-muted-foreground。
-func (s *Screen) pageMeta(c ui.C, v View, page services.WikiPage, last bool) {
+func (s *Screen) pageMeta(v View, page services.WikiPage, last bool) {
 	l := s.Look
 	t := l.T
-	ui.Row(c.Key("meta")).FillWidth().Items(ui.Center).Gap(l.Space(2)).MarginBottom(l.Space(4) * s.keepBottom(!last)).Children(func() {
+	ui.Key("meta")
+	ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).MarginBottom(l.Space(4) * s.keepBottom(!last)).Children(func() {
 		text := ""
 		if page.ManualEditedAt != nil {
 			text = locales.WikiManualEditedAt(kit.FormatItemTime(*page.ManualEditedAt, s.nowTime(), s.loc(), s.Locale))
@@ -145,42 +157,46 @@ func (s *Screen) pageMeta(c ui.C, v View, page services.WikiPage, last bool) {
 			}
 			text = locales.WikiGeneratedAt(model, kit.FormatItemTime(page.GeneratedAt, s.nowTime(), s.loc(), s.Locale))
 		}
-		l.Text(c.Key("time"), text, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).Shrink(1).MinWidth(0)
+		ui.Key("time")
+		l.Text(text, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).Shrink(1).MinWidth(0)
 		if page.ManualEditedAt != nil {
-			s.manualChip(c)
+			s.manualChip()
 		}
-		ui.Spacer(c.Key("auto")).Grow(1)
+		ui.Spacer().Grow(1)
 		if !v.Editing {
-			s.editButton(c)
+			s.editButton()
 		}
-		s.moreButton(c, v)
+		s.moreButton(v)
 	})
 }
 
 // manualChip 是「手动编辑」标记：inline-flex gap-1 rounded-md border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[11px] text-primary，
 // 悬停提示说明后续编译不会覆盖这一页。
-func (s *Screen) manualChip(c ui.C) {
+func (s *Screen) manualChip() {
 	l := s.Look
 	t := l.T
-	c = c.Key("manual")
-	id := ui.ID(c)
+	ui.Key("manual")
+	id := ui.ID()
 	hint := locales.WikiManualEditedHint()
-	ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(1)).
+	ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).
 		PadSides(l.Space(0.5)+1, l.Space(1.5)+1, l.Space(0.5)+1, l.Space(1.5)+1).
 		Draw(func(dc *ui.DrawContext) {
 			l.PaintSurface(dc, kit.Surface{Bg: t.Primary.WithAlpha(0.1), Border: t.Primary.WithAlpha(0.4), BorderW: 1, Radius: s.radiusMD()})
 			l.HintGroup(dc.Canvas, id, dc.Rect, locales.WikiManualEdited(), hint)
 		}).Children(func() {
-		l.Icon(c.Key("icon"), icons.Pencil, l.Rem(0.75), t.Primary)
-		l.TextPx(c.Key("text"), locales.WikiManualEdited(), 11, px11Line, kit.WeightNormal, t.Primary)
+		ui.Key("icon")
+		l.Icon(icons.Pencil, l.Rem(0.75), t.Primary)
+		ui.Key("text")
+		l.TextPx(locales.WikiManualEdited(), 11, px11Line, kit.WeightNormal, t.Primary)
 	})
 }
 
 // editButton 是「编辑」：inline-flex h-7 gap-1 rounded-md border border-border px-2 text-[11px] text-foreground hover:bg-accent。
-func (s *Screen) editButton(c ui.C) {
+func (s *Screen) editButton() {
 	l := s.Look
 	t := l.T
-	b := l.Button(c.Key("edit"), kit.ButtonSpec{Label: locales.WikiEditPage(), Icon: icons.Pencil, IconSize: l.Rem(0.75)}, kit.ButtonStyle{
+	ui.Key("edit")
+	b := l.Button(kit.ButtonSpec{Label: locales.WikiEditPage(), Icon: icons.Pencil, IconSize: l.Rem(0.75)}, kit.ButtonStyle{
 		Height: l.Rem(1.75), PadX: l.Space(2), Radius: s.radiusMD(), Gap: l.Space(1), FontPx: 11, LinePx: px11Line, Weight: kit.WeightNormal,
 		Fg: t.Foreground, Border: t.Border, BorderW: 1, BgHover: t.Accent, Transition: kit.DurationDefault,
 	})
@@ -202,19 +218,23 @@ func backlinkEntries(in []services.WikiCatalogEntry) []relatedEntry {
 
 // relatedChips 是一排相关页面（RelatedChips）：flex flex-wrap items-center gap-1.5，行首是图标加说明（text-[11px] muted），后面是各页的小块。
 // 没有条目时什么也不画。
-func (s *Screen) relatedChips(c ui.C, label string, icon gfx.Icon, entries []relatedEntry, onOpen func(id string)) {
+func (s *Screen) relatedChips(label string, icon gfx.Icon, entries []relatedEntry, onOpen func(id string)) {
 	if len(entries) == 0 {
 		return
 	}
 	l := s.Look
 	t := l.T
-	ui.Flow(c).FillWidth().Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
-		ui.Row(c.Key("label")).Shrink(0).Items(ui.Center).Gap(l.Space(1)).Children(func() {
-			l.Icon(c.Key("icon"), icon, l.Rem(0.875), t.MutedForeground)
-			l.TextPx(c.Key("text"), label, 11, px11Line, kit.WeightNormal, t.MutedForeground)
+	ui.Flow().FillWidth().Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
+		ui.Key("label")
+		ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).Children(func() {
+			ui.Key("icon")
+			l.Icon(icon, l.Rem(0.875), t.MutedForeground)
+			ui.Key("text")
+			l.TextPx(label, 11, px11Line, kit.WeightNormal, t.MutedForeground)
 		})
 		for _, e := range entries {
-			if s.chipButton(c.Key("chip-"+e.id), e.title) {
+			ui.Key("chip-" + e.id)
+			if s.chipButton(e.title) {
 				onOpen(e.id)
 			}
 		}
@@ -222,7 +242,7 @@ func (s *Screen) relatedChips(c ui.C, label string, icon gfx.Icon, entries []rel
 }
 
 // sourcesSection 是正文之后的来源：有待复核来源时先一句提示（role=status），再是来源条目的小块；点击跳到知识库里的那一条。
-func (s *Screen) sourcesSection(c ui.C, v View) {
+func (s *Screen) sourcesSection(v View) {
 	l := s.Look
 	t := l.T
 	sources := v.Detail.Sources
@@ -230,10 +250,12 @@ func (s *Screen) sourcesSection(c ui.C, v View) {
 		if src.NeedsReview() {
 			// my-3 text-sm text-muted-foreground：role=status 的一句提示。
 			// 下面一定还有来源块（mt-6，24px）：它的上外边距与这里的 my-3 下外边距折叠，取较大者，所以这里不再留下外边距。
-			ui.Row(c.Key("needs-review")).FillWidth().MarginTop(l.Space(3)).
+			ui.Key("needs-review")
+			ui.Row().FillWidth().MarginTop(l.Space(3)).
 				Draw(func(d *ui.DrawContext) { d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleStatus, "", gfx.HitOptions{}) }).
 				Children(func() {
-					l.Text(c.Key("text"), locales.WikiSourcesNeedReview(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+					ui.Key("text")
+					l.Text(locales.WikiSourcesNeedReview(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 				})
 			break
 		}
@@ -246,15 +268,17 @@ func (s *Screen) sourcesSection(c ui.C, v View) {
 		entries[i] = relatedEntry{src.ItemID, src.Title}
 	}
 	// mt-6 border-t border-border/60 pt-4
-	ui.Row(c.Key("sources")).FillWidth().MarginTop(l.Space(6)).PadSides(l.Space(4)+1, 0, 0, 0).
+	ui.Key("sources")
+	ui.Row().FillWidth().MarginTop(l.Space(6)).PadSides(l.Space(4)+1, 0, 0, 0).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border.WithAlpha(0.6)) }).
 		Children(func() {
-			s.relatedChips(c.Key("sources-chips"), locales.WikiSources(), icons.BookOpen, entries, func(id string) { s.spawn(func() { s.Store.OpenSource(id) }) })
+			ui.Key("sources-chips")
+			s.relatedChips(locales.WikiSources(), icons.BookOpen, entries, func(id string) { s.spawn(func() { s.Store.OpenSource(id) }) })
 		})
 }
 
 // pageToc 是页内目录：标题多起来（至少 3 节）才出现，默认收起。mb-4 rounded-lg border border-border/60 bg-background/40。
-func (s *Screen) pageToc(c ui.C, body string, view kit.ScrollView) {
+func (s *Screen) pageToc(body string, view kit.ScrollView) {
 	toc := ExtractToc(body)
 	if !ShowToc(toc) {
 		return
@@ -262,17 +286,19 @@ func (s *Screen) pageToc(c ui.C, body string, view kit.ScrollView) {
 	l := s.Look
 	t := l.T
 	d := &s.detail
-	c = c.Key("toc")
+	ui.Key("toc")
 	// 外框有 1px 边框（占布局）：里面的按钮与列表在框内缩进 1px。mb-4 不在这里留：正文第一块的上外边距与它折叠（见 pageBody）。
-	ui.Column(c).FillWidth().Pad(1).
+	ui.Column().FillWidth().Pad(1).
 		Draw(func(dc *ui.DrawContext) {
 			l.PaintSurface(dc, kit.Surface{Bg: t.Background.WithAlpha(0.4), Border: t.Border.WithAlpha(0.6), BorderW: 1, Radius: s.radiusLG()})
 		}).Children(func() {
 		label := locales.WikiToc(len(toc))
-		id := ui.ID(c.Key("head"))
-		head := ui.Row(c.Key("head-row")).FillWidth().Items(ui.Center).Gap(l.Space(1.5)).
+		ui.Key("head")
+		id := ui.ID()
+		ui.Key("head-row")
+		head := ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(1.5)).
 			PadSides(l.Space(1.5), l.Space(3), l.Space(1.5), l.Space(3))
-		head, hover := s.hitButton(c, id, head, label, "", false)
+		head, hover := s.hitButton(id, head, label, "", false)
 		fg := s.ghostFg(hover)
 		open := d.tocOpen
 		head.Draw(func(dc *ui.DrawContext) {
@@ -280,10 +306,14 @@ func (s *Screen) pageToc(c ui.C, body string, view kit.ScrollView) {
 				l.PaintRing(dc, 2, t.Primary.WithAlpha(0.5), s.radiusLG())
 			}
 		}).Children(func() {
-			l.Icon(c.Key("icon"), icons.ListTree, l.Rem(0.875), fg).Shrink(0)
-			l.TextPx(c.Key("text"), label, 11, px11Line, kit.WeightNormal, fg)
-			ui.Spacer(c.Key("auto")).Grow(1)
-			l.RotatingChevron(c.Key("chevron"), ui.ID(c.Key("chevron")), l.Rem(0.875), open, fg, kit.DurationQuick)
+			ui.Key("icon")
+			l.Icon(icons.ListTree, l.Rem(0.875), fg).Shrink(0)
+			ui.Key("text")
+			l.TextPx(label, 11, px11Line, kit.WeightNormal, fg)
+			ui.Spacer().Grow(1)
+			ui.Key("chevron")
+			chevID := ui.ID()
+			l.RotatingChevron(chevID, l.Rem(0.875), open, fg, kit.DurationQuick)
 		})
 		if head.Clicked() {
 			d.tocOpen = !d.tocOpen
@@ -291,9 +321,11 @@ func (s *Screen) pageToc(c ui.C, body string, view kit.ScrollView) {
 		if !open {
 			return
 		}
-		ui.Column(c.Key("entries")).FillWidth().Gap(l.Space(0.5)).PadSides(0, l.Space(3), l.Space(2), l.Space(3)).Children(func() {
+		ui.Key("entries")
+		ui.Column().FillWidth().Gap(l.Space(0.5)).PadSides(0, l.Space(3), l.Space(2), l.Space(3)).Children(func() {
 			for _, e := range toc {
-				if s.tocEntry(c.Key("e-"+e.Slug), e) {
+				ui.Key("e-" + e.Slug)
+				if s.tocEntry(e) {
 					s.jumpTo(view, e.Slug)
 				}
 			}
@@ -303,16 +335,16 @@ func (s *Screen) pageToc(c ui.C, body string, view kit.ScrollView) {
 
 // tocEntry 是目录里的一行：block w-full truncate rounded px-1.5 py-0.5 text-left text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground，
 // 三级标题 pl-5。返回这一帧是否被点了。
-func (s *Screen) tocEntry(c ui.C, e TocEntry) bool {
+func (s *Screen) tocEntry(e TocEntry) bool {
 	l := s.Look
 	t := l.T
 	left := l.Space(1.5)
 	if e.Level == 3 {
 		left = l.Space(5)
 	}
-	id := ui.ID(c)
-	box := ui.Row(c).FillWidth().PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), left)
-	box, hover := s.hitButton(c, id, box, e.Text, "", false)
+	id := ui.ID()
+	box := ui.Row().FillWidth().PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), left)
+	box, hover := s.hitButton(id, box, e.Text, "", false)
 	bg := kit.MixToken(tokens.Transparent, t.Accent.WithAlpha(0.5), hover)
 	fg := s.ghostFg(hover)
 	box.Draw(func(dc *ui.DrawContext) {
@@ -321,7 +353,8 @@ func (s *Screen) tocEntry(c ui.C, e TocEntry) bool {
 		}
 		l.PaintSurface(dc, kit.Surface{Bg: bg, Radius: l.Rem(0.25)})
 	}).Children(func() {
-		l.Text(c.Key("text"), e.Text, kit.TextXS, kit.WeightNormal, fg, kit.Ellipsis()).Grow(1).Shrink(1).MinWidth(0)
+		ui.Key("text")
+		l.Text(e.Text, kit.TextXS, kit.WeightNormal, fg, kit.Ellipsis()).Grow(1).Shrink(1).MinWidth(0)
 	})
 	return box.Clicked()
 }

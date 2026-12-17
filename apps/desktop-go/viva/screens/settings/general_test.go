@@ -35,14 +35,14 @@ func openGeneral(t *testing.T, store sscreen.Store) *rig {
 	g := &sscreen.General{Look: look, Store: store}
 	bg := look.Col(look.T.Background)
 	page := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
-			g.Page(c)
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
+			g.Page()
 		},
 		Theme: &look.Theme, Background: &bg,
 	})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: 1280, Height: 800}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(kit.ConfigurePage(page, app.Config{Title: t.Name(), Width: 1280, Height: 800}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}

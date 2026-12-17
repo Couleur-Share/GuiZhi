@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/vivaui/viva/ui"
-
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/viva/icons"
 	"guizhi-mygo-shell/viva/kit"
@@ -114,11 +112,11 @@ func (f *funasrEngine) stopTicker() {
 }
 
 // Row 声明这一行；c 由调用方按引擎键好。
-func (f *funasrEngine) Row(c ui.C) {
+func (f *funasrEngine) Row() {
 	f.w.drain()
 	f.subscribe()
 	f.probe.ensure("funasr")
-	engineRow(f.look, c, &f.row, f.view())
+	engineRow(f.look, &f.row, f.view())
 }
 
 // ── 动作 ──

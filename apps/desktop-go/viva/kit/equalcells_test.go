@@ -24,19 +24,22 @@ const (
 )
 
 // declareEqualRow 在页面里声明第 r 排：左边留 equalRowIndent，然后是宽 row.w 的列，里面是一个 EqualCells 容器。
-func declareEqualRow(c ui.C, r int, row equalRow) {
-	ui.Row(c.Key(fmt.Sprintf("line%d", r))).Children(func() {
-		ui.Row(c.Key("indent")).Width(equalRowIndent).Height(1).Children(func() {})
-		ui.Column(c.Key(fmt.Sprintf("row%d", r))).Width(luToPx(row.w)).Children(func() {
-			EqualCellsBox(c, row.cells).Height(equalRowHeight).Children(func() {
+func declareEqualRow(r int, row equalRow) {
+	ui.Key(fmt.Sprintf("line%d", r))
+	ui.Row().Children(func() {
+		ui.Key("indent")
+		ui.Row().Width(equalRowIndent).Height(1).Children(func() {})
+		ui.Key(fmt.Sprintf("row%d", r))
+		ui.Column().Width(luToPx(row.w)).Children(func() {
+			EqualCellsBox(row.cells).Height(equalRowHeight).Children(func() {
 				for j := range row.items {
 					name := fmt.Sprintf("r%dc%d", r, j)
-					cc := c.Key(name)
-					box := ui.Row(cc).Height(20)
+					ui.Key(name)
+					box := ui.Row().Height(20)
 					if row.child > 0 {
 						box = box.Width(luToPx(row.child))
 					}
-					box.HitWith(ui.ID(cc), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
+					box.HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
 				}
 			})
 		})
@@ -82,10 +85,10 @@ func TestEqualCellsPlacesChildrenLikeChromium(t *testing.T) {
 		t.Fatalf("抽样太少：居中 %d 排，撑满 %d 排", centered, len(rows)-centered)
 	}
 
-	h := openPage(t, still(), 1100, 30+len(rows)*equalRowHeight, func(l *Look, c ui.C) {
-		ui.Column(c).Children(func() {
+	h := openPage(t, still(), 1100, 30+len(rows)*equalRowHeight, func(l *Look) {
+		ui.Column().Children(func() {
 			for r, row := range rows {
-				declareEqualRow(c, r, row)
+				declareEqualRow(r, row)
 			}
 		})
 	})
@@ -118,15 +121,17 @@ func TestEqualCellsPlacesChildrenLikeChromium(t *testing.T) {
 func TestEqualCellsSwatchRowMatchesTheMeasuredReactRow(t *testing.T) {
 	want := []float32{98.78125, 213.34375, 327.921875, 442.484375, 557.0625, 671.625, 786.203125}
 	cells := &EqualCells{Center: true}
-	h := openPage(t, still(), 1100, 120, func(l *Look, c ui.C) {
-		ui.Row(c).Children(func() {
-			ui.Row(c.Key("margin")).Width(64).Height(1).Children(func() {})
-			ui.Column(c.Key("band")).Width(802).Children(func() {
-				EqualCellsBox(c, cells).Children(func() {
+	h := openPage(t, still(), 1100, 120, func(l *Look) {
+		ui.Row().Children(func() {
+			ui.Key("margin")
+			ui.Row().Width(64).Height(1).Children(func() {})
+			ui.Key("band")
+			ui.Column().Width(802).Children(func() {
+				EqualCellsBox(cells).Children(func() {
 					for i := range want {
 						name := fmt.Sprintf("sw%d", i)
-						cc := c.Key(name)
-						ui.Row(cc).Width(45).Height(45).HitWith(ui.ID(cc), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
+						ui.Key(name)
+						ui.Row().Width(45).Height(45).HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
 					}
 				})
 			})
@@ -161,13 +166,13 @@ func TestEqualCellsDegenerateShapes(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			cells := &EqualCells{Gap: tc.gap, Center: true}
-			h := openPage(t, still(), 400, 100, func(l *Look, c ui.C) {
-				ui.Column(c).Width(tc.width).Children(func() {
-					EqualCellsBox(c, cells).Children(func() {
+			h := openPage(t, still(), 400, 100, func(l *Look) {
+				ui.Column().Width(tc.width).Children(func() {
+					EqualCellsBox(cells).Children(func() {
 						for i := 0; i < tc.n; i++ {
 							name := fmt.Sprintf("d%d", i)
-							cc := c.Key(name)
-							ui.Row(cc).Width(tc.child).Height(10).HitWith(ui.ID(cc), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
+							ui.Key(name)
+							ui.Row().Width(tc.child).Height(10).HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
 						}
 					})
 				})
@@ -198,17 +203,17 @@ func TestEqualCellsDegenerateShapes(t *testing.T) {
 func TestEqualCellsHeightFollowsTheTallestChild(t *testing.T) {
 	heights := []float32{10, 30, 20}
 	cells := &EqualCells{Center: true}
-	h := openPage(t, still(), 400, 100, func(l *Look, c ui.C) {
-		ui.Column(c).Width(300).Children(func() {
-			EqualCellsBox(c, cells).Children(func() {
+	h := openPage(t, still(), 400, 100, func(l *Look) {
+		ui.Column().Width(300).Children(func() {
+			EqualCellsBox(cells).Children(func() {
 				for i, hh := range heights {
 					name := fmt.Sprintf("h%d", i)
-					cc := c.Key(name)
-					ui.Row(cc).Width(20).Height(hh).HitWith(ui.ID(cc), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
+					ui.Key(name)
+					ui.Row().Width(20).Height(hh).HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
 				}
 			})
-			cc := c.Key("after")
-			ui.Row(cc).Width(20).Height(5).HitWith(ui.ID(cc), "after", gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
+			ui.Key("after")
+			ui.Row().Width(20).Height(5).HitWith(ui.ID(), "after", gfx.HitOptions{Role: gfx.RoleButton}).Children(func() {})
 		})
 	})
 	wantTop := []float32{10, 0, 5} // (30 − 10) ÷ 2、0、(30 − 20) ÷ 2

@@ -112,21 +112,23 @@ type scrollRig struct {
 func openScrollRig(t *testing.T, n int, seed float32, heights func(i int) float32, fixed float32) *scrollRig {
 	t.Helper()
 	r := &scrollRig{w: &RowWindow{Seed: seed, Overscan: 8}, n: n, heights: heights, fixed: fixed}
-	r.harness = openPage(t, still(), 400, int(reactClient), func(l *Look, c ui.C) {
-		l.ScrollAreaView(c.Key("list"), [4]float32{0, 0, reactPadEnd, 0}, func(view ScrollView) {
+	r.harness = openPage(t, still(), 400, int(reactClient), func(l *Look) {
+		ui.Key("list")
+		l.ScrollAreaView([4]float32{0, 0, reactPadEnd, 0}, func(view ScrollView) {
 			r.view = view
 			spec := RowsSpec{
 				Name: "rows", N: r.n, View: view, Fixed: r.fixed,
 				Row: func(i int) ui.Box {
-					return ui.Column(c.Key(fmt.Sprintf("r%d", i))).FillWidth().Height(r.heights(i)).Children(func() {
-						ui.Text(c, fmt.Sprintf("row-%d", i))
+					ui.Key(fmt.Sprintf("r%d", i))
+					return ui.Column().FillWidth().Height(r.heights(i)).Children(func() {
+						ui.Text(fmt.Sprintf("row-%d", i))
 					})
 				},
 			}
 			if r.fixed == 0 {
 				spec.Key = func(i int) string { return fmt.Sprintf("r%d", i) }
 			}
-			r.w.Rows(c, spec)
+			r.w.Rows(spec)
 		}).FillWidth().Grow(1).MinHeight(0)
 	})
 	return r
@@ -227,14 +229,16 @@ func TestScrollToIndexBeforeAnyGeometryIsDeferredNotDropped(t *testing.T) {
 	// 请求在第一帧之前（滚动区还没有几何）就发出：留到有几何的那一帧执行，不丢。
 	r := &scrollRig{w: &RowWindow{Seed: 64, Overscan: 8}, n: len(reactRowHeights), heights: reactHeights}
 	r.w.ScrollToIndex(19)
-	r.harness = openPage(t, still(), 400, int(reactClient), func(l *Look, c ui.C) {
-		l.ScrollAreaView(c.Key("list"), [4]float32{0, 0, reactPadEnd, 0}, func(view ScrollView) {
+	r.harness = openPage(t, still(), 400, int(reactClient), func(l *Look) {
+		ui.Key("list")
+		l.ScrollAreaView([4]float32{0, 0, reactPadEnd, 0}, func(view ScrollView) {
 			r.view = view
-			r.w.Rows(c, RowsSpec{
+			r.w.Rows(RowsSpec{
 				Name: "rows", N: r.n, View: view,
 				Key: func(i int) string { return fmt.Sprintf("r%d", i) },
 				Row: func(i int) ui.Box {
-					return ui.Column(c.Key(fmt.Sprintf("r%d", i))).FillWidth().Height(r.heights(i)).Children(func() { ui.Text(c, "x") })
+					ui.Key(fmt.Sprintf("r%d", i))
+					return ui.Column().FillWidth().Height(r.heights(i)).Children(func() { ui.Text("x") })
 				},
 			})
 		}).FillWidth().Grow(1).MinHeight(0)

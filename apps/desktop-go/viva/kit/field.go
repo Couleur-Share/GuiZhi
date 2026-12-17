@@ -31,7 +31,7 @@ type FieldSpec struct {
 
 // FieldInput 声明表单文本框，返回里面的输入元素：调用方用 Changed() 感知编辑、Submitted() 感知回车。
 // 文字在 f 里，调用方自己决定何时 SetText。
-func (l *Look) FieldInput(c ui.C, f *ui.Field, spec FieldSpec) ui.Box {
+func (l *Look) FieldInput(f *ui.Field, spec FieldSpec) ui.Box {
 	t := l.T
 	name := spec.Name
 	if name == "" {
@@ -43,8 +43,10 @@ func (l *Look) FieldInput(c ui.C, f *ui.Field, spec FieldSpec) ui.Box {
 
 	var box ui.Box
 	var focus float32 // 聚焦进度：底板先声明、输入后声明，要等输入的聚焦状态，所以由绘制闭包在绘制时读
-	ui.Stack(c.Key("field")).FillWidth().Height(height).Shrink(0).Children(func() {
-		ui.Row(c.Key("surface")).Absolute().Inset(0).Draw(func(d *ui.DrawContext) {
+	ui.Key("field")
+	ui.Stack().FillWidth().Height(height).Shrink(0).Children(func() {
+		ui.Key("surface")
+		ui.Row().Absolute().Inset(0).Draw(func(d *ui.DrawContext) {
 			// 环是 box-shadow，只出现在边框盒外侧：用空心环，半透明的底色才不会透出环色。
 			l.PaintRingBand(d, 2*focus, Fade(t.Primary.WithAlpha(0.3), focus), radius)
 			l.PaintSurface(d, Surface{
@@ -52,7 +54,8 @@ func (l *Look) FieldInput(c ui.C, f *ui.Field, spec FieldSpec) ui.Box {
 				Border: t.Border.WithAlpha(0.7), BorderW: 1, Radius: radius,
 			})
 		})
-		box = l.Input(c.Key("input"), f, name, spec.Placeholder, InputSpec{
+		ui.Key("input")
+		box = l.Input(f, name, spec.Placeholder, InputSpec{
 			Size: l.Rem(0.875), Weight: WeightNormal, Color: t.Foreground, Height: height, Left: pad, Right: pad,
 			Placeholder: spec.PlaceholderInk,
 		}).Absolute().Inset(0)
@@ -60,7 +63,8 @@ func (l *Look) FieldInput(c ui.C, f *ui.Field, spec FieldSpec) ui.Box {
 		if box.State().Focused {
 			target = 1
 		}
-		focus = c.Canvas().Animate(ui.ID(c.Key("focus")), 0, target, l.Motion(DurationBase, EaseDefault))
+		ui.Key("focus")
+		focus = ui.Canvas().Animate(ui.ID(), 0, target, l.Motion(DurationBase, EaseDefault))
 		if spec.AutoFocus {
 			box = box.AutoFocus()
 		}

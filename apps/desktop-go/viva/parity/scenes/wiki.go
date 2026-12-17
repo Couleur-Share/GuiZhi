@@ -10,7 +10,6 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services/servicestest"
 	"guizhi-mygo-shell/viva/kit"
@@ -91,7 +90,7 @@ type wikiSteps func(s *headless.Session, e *wikiEnv) error
 
 // wikiScene 是 Wiki 整窗的场景：夹具与 React 采集器共用。页面与步骤由 Prepare 一起装配（理由同 askScene）：仓库与步骤用的环境每次渲染各一份。
 func wikiScene(id string, opt wikiOptions, steps wikiSteps, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix, err := parity.LoadWikiFixture()
 		if err != nil {
 			panic(err) // 夹具是编译进来的常量，解码失败是程序错误
@@ -104,8 +103,8 @@ func wikiScene(id string, opt wikiOptions, steps wikiSteps, waivers ...parity.Wa
 				shellscreen.ModuleWiki: {Panel: screen.Panel, Workspace: screen.Workspace},
 			},
 		}
-		view := func(c ui.C) {
-			w.View(c)
+		view := func() {
+			w.View()
 			screen.EndFrame()
 		}
 		var run func(s *headless.Session) error
@@ -117,7 +116,7 @@ func wikiScene(id string, opt wikiOptions, steps wikiSteps, waivers ...parity.Wa
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},

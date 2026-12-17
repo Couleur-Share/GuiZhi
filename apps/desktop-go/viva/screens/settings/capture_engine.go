@@ -55,7 +55,7 @@ type engineView struct {
 	Optional          bool
 	Detail, BusyText  string
 	ActivityLabel     string         // 非空时覆盖状态徽章（更新中、恢复中），避免同时声称引擎可用
-	Activity          func(c ui.C)   // 主行下方始终可见的任务进度
+	Activity          func()         // 主行下方始终可见的任务进度
 	ActionsDisabled   bool           // 禁用维护动作（与动作自身是否在执行分开）
 	Progress          int            // 安装进度百分比；< 0 表示没有进度条
 	Primary           *enginePrimary // nil 表示没有主操作
@@ -123,18 +123,21 @@ func engineStateLabel(state engineState, optional bool) string {
 }
 
 // badge 画一枚带边框的圆角全满徽章：图标加文字，px-2 py-0.5 text-xs font-medium。
-func engineBadge(l *kit.Look, c ui.C, label string, icon gfx.Icon, spin bool, border, bg, fg tokens.Color) {
-	ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(1)).PadSides(l.Space(0.5)+1, l.Space(2)+1, l.Space(0.5)+1, l.Space(2)+1).
+func engineBadge(l *kit.Look, label string, icon gfx.Icon, spin bool, border, bg, fg tokens.Color) {
+	ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).PadSides(l.Space(0.5)+1, l.Space(2)+1, l.Space(0.5)+1, l.Space(2)+1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: bg, Border: border, BorderW: 1, Radius: d.Rect.Height / 2})
 		}).
 		Children(func() {
 			if spin {
-				l.Spinner(c.Key("spin"), l.Rem(0.75), fg)
+				ui.Key("spin")
+				l.Spinner(l.Rem(0.75), fg)
 			} else {
-				l.Icon(c.Key("icon"), icon, l.Rem(0.75), fg)
+				ui.Key("icon")
+				l.Icon(icon, l.Rem(0.75), fg)
 			}
-			l.Text(c.Key("label"), label, kit.TextXS, kit.WeightMedium, fg)
+			ui.Key("label")
+			l.Text(label, kit.TextXS, kit.WeightMedium, fg)
 		})
 }
 
@@ -149,14 +152,14 @@ func stateIcon(state engineState, optional bool) gfx.Icon {
 }
 
 // progressBar 是 h-1.5 的圆角进度条：轨道 + 填充（按百分比取宽）。
-func progressBar(l *kit.Look, c ui.C, percent int, track, fill tokens.Color) {
+func progressBar(l *kit.Look, percent int, track, fill tokens.Color) {
 	if percent < 0 {
 		percent = 0
 	}
 	if percent > 100 {
 		percent = 100
 	}
-	ui.Row(c).FillWidth().Height(l.Rem(0.375)).Draw(func(d *ui.DrawContext) {
+	ui.Row().FillWidth().Height(l.Rem(0.375)).Draw(func(d *ui.DrawContext) {
 		l.PaintSurface(d, kit.Surface{Bg: track, Radius: d.Rect.Height / 2})
 		if w := d.Rect.Width * float32(percent) / 100; w > 0 {
 			l.PaintSurfaceAt(d, gfx.Rect{X: d.Rect.X, Y: d.Rect.Y, Width: w, Height: d.Rect.Height}, kit.Surface{Bg: fill, Radius: d.Rect.Height / 2})
@@ -167,28 +170,33 @@ func progressBar(l *kit.Look, c ui.C, percent int, track, fill tokens.Color) {
 // ── 行 ──
 
 // engineRow 声明一行引擎；st 由调用方持有（折叠与确认框状态）。
-func engineRow(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
+func engineRow(l *kit.Look, st *engineRowState, v engineView) {
 	st.sync(v.State)
-	l.SettingBlock(c, false, func() {
-		engineMain(l, c.Key("main"), st, v)
+	l.SettingBlock(false, func() {
+		ui.Key("main")
+		engineMain(l, st, v)
 		if v.Activity != nil {
-			v.Activity(c.Key("activity"))
+			ui.Key("activity")
+			v.Activity()
 		}
 		if v.Progress >= 0 {
-			ui.Column(c.Key("progress")).FillWidth().PadSides(0, l.Space(4), l.Space(3), l.Space(4)).Children(func() {
-				progressBar(l, c, v.Progress, l.T.Muted, l.T.Primary)
+			ui.Key("progress")
+			ui.Column().FillWidth().PadSides(0, l.Space(4), l.Space(3), l.Space(4)).Children(func() {
+				progressBar(l, v.Progress, l.T.Muted, l.T.Primary)
 			})
 		}
 		if st.expanded {
-			enginePanel(l, c.Key("panel"), st, v)
+			ui.Key("panel")
+			enginePanel(l, st, v)
 		}
 		if v.Remove != nil {
-			engineConfirm(l, c.Key("confirm"), st, v.Remove)
+			ui.Key("confirm")
+			engineConfirm(l, st, v.Remove)
 		}
 	})
 }
 
-func engineMain(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
+func engineMain(l *kit.Look, st *engineRowState, v engineView) {
 	t := l.T
 	description := v.BusyText
 	if description == "" {
@@ -197,29 +205,36 @@ func engineMain(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
 			description += " · " + v.Detail
 		}
 	}
-	ui.Row(c).FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(4)).
+	ui.Row().FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(4)).
 		PadSides(l.Space(3), l.Space(4), l.Space(3), l.Space(4)).Children(func() {
-		ui.Column(c.Key("text")).Shrink(1).MinWidth(0).Children(func() {
-			ui.Row(c.Key("title")).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-				l.Text(c.Key("name"), v.Name, kit.TextSM, kit.WeightMedium, t.Foreground)
+		ui.Key("text")
+		ui.Column().Shrink(1).MinWidth(0).Children(func() {
+			ui.Key("title")
+			ui.Row().Items(ui.Center).Gap(l.Space(2)).Children(func() {
+				ui.Key("name")
+				l.Text(v.Name, kit.TextSM, kit.WeightMedium, t.Foreground)
 				if v.ActivityLabel != "" {
-					engineBadge(l, c.Key("activity"), v.ActivityLabel, icons.CircleDashed, false,
+					ui.Key("activity")
+					engineBadge(l, v.ActivityLabel, icons.CircleDashed, false,
 						t.Primary.WithAlpha(0.25), t.Primary.WithAlpha(0.1), t.Primary)
 					return
 				}
 				border, bg, fg := engineTone(l, v.State, v.Optional)
-				engineBadge(l, c.Key("badge"), engineStateLabel(v.State, v.Optional), stateIcon(v.State, v.Optional),
+				ui.Key("badge")
+				engineBadge(l, engineStateLabel(v.State, v.Optional), stateIcon(v.State, v.Optional),
 					v.State == engineProbing, border, bg, fg)
 			})
-			l.Text(c.Key("desc"), description, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(0.5))
+			ui.Key("desc")
+			l.Text(description, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(0.5))
 		})
-		ui.Row(c.Key("actions")).Shrink(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-			engineActions(l, c, st, v)
+		ui.Key("actions")
+		ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+			engineActions(l, st, v)
 		})
 	})
 }
 
-func engineActions(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
+func engineActions(l *kit.Look, st *engineRowState, v engineView) {
 	t := l.T
 	big := shape(l, 2.25, 3, 1.5, kit.TextSM, kit.WeightMedium) // h-9 px-3 gap-1.5 text-sm font-medium
 	if p := v.Primary; p != nil {
@@ -228,9 +243,10 @@ func engineActions(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
 			if l.Dark {
 				fg = tokens.Tailwind("emerald-400")
 			}
-			ui.Row(c.Key("status")).Height(l.Rem(2.25)).Items(ui.Center).Gap(l.Space(1.5)).PadSides(0, l.Space(1), 0, l.Space(1)).Children(func() {
-				l.Icon(c, icons.CircleCheck, l.Rem(1), fg)
-				l.Text(c, p.Label, kit.TextSM, kit.WeightNormal, fg)
+			ui.Key("status")
+			ui.Row().Height(l.Rem(2.25)).Items(ui.Center).Gap(l.Space(1.5)).PadSides(0, l.Space(1), 0, l.Space(1)).Children(func() {
+				l.Icon(icons.CircleCheck, l.Rem(1), fg)
+				l.Text(p.Label, kit.TextSM, kit.WeightNormal, fg)
 			})
 		} else {
 			style := outlineBtn(l, big, t.Muted.WithAlpha(0.6))
@@ -239,7 +255,8 @@ func engineActions(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
 			}
 			style.DisabledOpacity = 0.6 // disabled:opacity-60
 			ic, size := iconOf(l, p.Icon, false)
-			if btn(l, c.Key("primary"), kit.ButtonSpec{Label: p.Label, Icon: ic, IconSize: size}, style, p.Busy) {
+			ui.Key("primary")
+			if btn(l, kit.ButtonSpec{Label: p.Label, Icon: ic, IconSize: size}, style, p.Busy) {
 				p.OnClick()
 			}
 		}
@@ -250,82 +267,94 @@ func engineActions(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
 	}
 	adv := locales.SettingsCaptureAdvanced()
 	style := iconBtn(l, l.Rem(2.25), t.Muted.WithAlpha(0.6), t.Foreground)
-	if l.Button(c.Key("advanced"), kit.ButtonSpec{Name: adv, Hint: adv, Icon: chevron, IconSize: l.Rem(1), Center: true, Disclosure: true, On: st.expanded}, style).Clicked() {
+	ui.Key("advanced")
+	if l.Button(kit.ButtonSpec{Name: adv, Hint: adv, Icon: chevron, IconSize: l.Rem(1), Center: true, Disclosure: true, On: st.expanded}, style).Clicked() {
 		st.expanded = !st.expanded
 	}
 }
 
 // enginePanel 是折叠的高级面板：space-y-3 border-t border-border/70 bg-muted/20 px-4 py-3。
-func enginePanel(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
+func enginePanel(l *kit.Look, st *engineRowState, v engineView) {
 	t := l.T
-	ui.Column(c).FillWidth().Gap(l.Space(3)).PadSides(l.Space(3)+1, l.Space(4), l.Space(3), l.Space(4)).
+	ui.Column().FillWidth().Gap(l.Space(3)).PadSides(l.Space(3)+1, l.Space(4), l.Space(3), l.Space(4)).
 		Draw(func(d *ui.DrawContext) {
 			d.Canvas.Fill(d.Rect, d.Fade(l.Col(t.Muted.WithAlpha(0.2))))
 		}).
 		DrawOver(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border.WithAlpha(0.7)) }).
 		Children(func() {
 			if v.ActivePath != "" {
-				ui.Row(c.Key("active")).FillWidth().Items(ui.Center).Gap(l.Space(3)).Children(func() {
-					l.Text(c, locales.SettingsCaptureActivePath(), kit.TextXS, kit.WeightNormal, t.MutedForeground).Width(l.Rem(5)).Shrink(0)
-					ui.Row(c.Key("code")).Grow(1).MinWidth(0).PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).
+				ui.Key("active")
+				ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(3)).Children(func() {
+					l.Text(locales.SettingsCaptureActivePath(), kit.TextXS, kit.WeightNormal, t.MutedForeground).Width(l.Rem(5)).Shrink(0)
+					ui.Key("code")
+					ui.Row().Grow(1).MinWidth(0).PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).
 						Draw(func(d *ui.DrawContext) {
 							l.PaintSurface(d, kit.Surface{Bg: t.Muted.WithAlpha(0.6), Radius: l.Rem(0.75)})
 						}).Children(func() {
-						l.Text(c, v.ActivePath, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Ellipsis()).MinWidth(0)
+						l.Text(v.ActivePath, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Ellipsis()).MinWidth(0)
 					})
 				})
 			}
 			if v.Custom != nil {
-				engineCustomPath(l, c.Key("custom"), v.Custom)
+				ui.Key("custom")
+				engineCustomPath(l, v.Custom)
 			}
-			engineMaintenance(l, c.Key("maintenance"), st, v)
+			ui.Key("maintenance")
+			engineMaintenance(l, st, v)
 		})
 }
 
-func engineCustomPath(l *kit.Look, c ui.C, cp *engineCustom) {
+func engineCustomPath(l *kit.Look, cp *engineCustom) {
 	t := l.T
-	ui.Row(c).FillWidth().Gap(l.Space(3)).Children(func() {
-		l.Text(c.Key("label"), locales.SettingsCaptureCustomPath(), kit.TextXS, kit.WeightNormal, t.MutedForeground).
+	ui.Row().FillWidth().Gap(l.Space(3)).Children(func() {
+		ui.Key("label")
+		l.Text(locales.SettingsCaptureCustomPath(), kit.TextXS, kit.WeightNormal, t.MutedForeground).
 			Width(l.Rem(5)).Shrink(0).MarginTop(l.Space(3))
-		ui.Column(c.Key("body")).Grow(1).MinWidth(0).Children(func() {
-			ui.Row(c.Key("row")).FillWidth().Items(ui.Center).Gap(l.Space(2)).Children(func() {
-				readOnlyPath(l, c.Key("value"), locales.SettingsCaptureCustomPath(), cp.Value, cp.Placeholder)
+		ui.Key("body")
+		ui.Column().Grow(1).MinWidth(0).Children(func() {
+			ui.Key("row")
+			ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).Children(func() {
+				ui.Key("value")
+				readOnlyPath(l, locales.SettingsCaptureCustomPath(), cp.Value, cp.Placeholder)
 				square := iconBtn(l, l.Rem(2.5), t.Muted.WithAlpha(0.6), t.Foreground)
 				square.Border, square.BorderW = t.Border, 1
 				browse := locales.SettingsCaptureBrowse()
-				if l.Button(c.Key("browse"), kit.ButtonSpec{Name: browse, Hint: browse, Icon: icons.FolderOpen, IconSize: l.Rem(1), Center: true}, square).Clicked() {
+				ui.Key("browse")
+				if l.Button(kit.ButtonSpec{Name: browse, Hint: browse, Icon: icons.FolderOpen, IconSize: l.Rem(1), Center: true}, square).Clicked() {
 					cp.OnPick()
 				}
 				if cp.Value != "" {
 					clear := locales.SettingsCaptureClearPath()
-					if l.Button(c.Key("clear"), kit.ButtonSpec{Name: clear, Hint: clear, Icon: icons.X, IconSize: l.Rem(1), Center: true}, square).Clicked() {
+					ui.Key("clear")
+					if l.Button(kit.ButtonSpec{Name: clear, Hint: clear, Icon: icons.X, IconSize: l.Rem(1), Center: true}, square).Clicked() {
 						cp.OnClear()
 					}
 				}
 			})
-			l.Text(c.Key("hint"), cp.Hint, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1.5))
+			ui.Key("hint")
+			l.Text(cp.Hint, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1.5))
 		})
 	})
 }
 
 // readOnlyPath 是只读的路径框（渲染层 <Input readOnly>）：外观同表单文本框，但不接收输入——
 // 路径会被外壳启动，只接受文件选择器返回的值。可访问名取 label，当前值放在可访问描述里。
-func readOnlyPath(l *kit.Look, c ui.C, label, value, placeholder string) {
+func readOnlyPath(l *kit.Look, label, value, placeholder string) {
 	t := l.T
 	ink, text := t.Foreground, value
 	if value == "" {
 		ink, text = t.MutedForeground, placeholder
 	}
-	ui.Row(c).Grow(1).MinWidth(0).Height(l.Rem(2.5)).Items(ui.Center).PadSides(0, l.Space(4)+1, 0, l.Space(4)+1).
+	ui.Row().Grow(1).MinWidth(0).Height(l.Rem(2.5)).Items(ui.Center).PadSides(0, l.Space(4)+1, 0, l.Space(4)+1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Muted.WithAlpha(0.5), Border: t.Border.WithAlpha(0.7), BorderW: 1, Radius: l.Rem(0.75)})
 			d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleGroup, label, gfx.HitOptions{Description: value})
 		}).Children(func() {
-		l.Text(c, text, kit.TextSM, kit.WeightNormal, ink, kit.Ellipsis()).MinWidth(0)
+		l.Text(text, kit.TextSM, kit.WeightNormal, ink, kit.Ellipsis()).MinWidth(0)
 	})
 }
 
-func engineMaintenance(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
+func engineMaintenance(l *kit.Look, st *engineRowState, v engineView) {
 	t := l.T
 	small := shape(l, 2, 2.5, 1.5, kit.TextXS, kit.WeightMedium) // h-8 px-2.5 gap-1.5 text-xs font-medium
 	muted := func() kit.ButtonStyle {
@@ -334,16 +363,19 @@ func engineMaintenance(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
 		s.DisabledOpacity = 0.6
 		return s
 	}
-	ui.Row(c).FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(3)).PadSides(l.Space(0.5), 0, 0, 0).Children(func() {
+	ui.Row().FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(3)).PadSides(l.Space(0.5), 0, 0, 0).Children(func() {
 		ic, size := iconOf(l, icons.RefreshCw, true)
-		if btn(l, c.Key("recheck"), kit.ButtonSpec{Label: locales.SettingsCaptureRecheck(), Icon: ic, IconSize: size, Disabled: v.Refreshing || v.ActionsDisabled},
+		ui.Key("recheck")
+		if btn(l, kit.ButtonSpec{Label: locales.SettingsCaptureRecheck(), Icon: ic, IconSize: size, Disabled: v.Refreshing || v.ActionsDisabled},
 			muted(), v.Refreshing) {
 			v.OnRefresh()
 		}
-		ui.Row(c.Key("extra")).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+		ui.Key("extra")
+		ui.Row().Items(ui.Center).Gap(l.Space(2)).Children(func() {
 			if a := v.Reinstall; a != nil {
 				ic, size := iconOf(l, icons.RefreshCw, true)
-				if btn(l, c.Key("reinstall"), kit.ButtonSpec{Label: a.Label, Icon: ic, IconSize: size, Disabled: a.Busy || v.ActionsDisabled}, muted(), a.Busy) {
+				ui.Key("reinstall")
+				if btn(l, kit.ButtonSpec{Label: a.Label, Icon: ic, IconSize: size, Disabled: a.Busy || v.ActionsDisabled}, muted(), a.Busy) {
 					a.OnClick()
 				}
 			}
@@ -351,7 +383,8 @@ func engineMaintenance(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
 				s := muted()
 				s.BorderHover, s.BgHover, s.FgHover = t.Destructive.WithAlpha(0.4), t.Destructive.WithAlpha(0.1), t.Destructive
 				ic, size := iconOf(l, icons.Trash2, true)
-				if btn(l, c.Key("remove"), kit.ButtonSpec{Label: a.Label, Icon: ic, IconSize: size, Disabled: a.Busy || v.ActionsDisabled}, s, a.Busy) {
+				ui.Key("remove")
+				if btn(l, kit.ButtonSpec{Label: a.Label, Icon: ic, IconSize: size, Disabled: a.Busy || v.ActionsDisabled}, s, a.Busy) {
 					st.confirming = true
 				}
 			}
@@ -360,8 +393,8 @@ func engineMaintenance(l *kit.Look, c ui.C, st *engineRowState, v engineView) {
 }
 
 // engineConfirm 声明移除或卸载的破坏性确认框（每帧都要经过，关闭那一帧由 ConfirmDialog 复位）。
-func engineConfirm(l *kit.Look, c ui.C, st *engineRowState, a *engineAction) {
-	switch l.ConfirmDialog(c, &st.confirm, kit.ConfirmSpec{
+func engineConfirm(l *kit.Look, st *engineRowState, a *engineAction) {
+	switch l.ConfirmDialog(&st.confirm, kit.ConfirmSpec{
 		Open: st.confirming, Title: a.ConfirmTitle, Message: a.ConfirmText,
 		ConfirmText: a.Label, CancelText: locales.CommonCancel(), Destructive: true,
 	}) {

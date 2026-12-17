@@ -87,16 +87,17 @@ func usageScenarioLabel(id string) string {
 
 // usageSection 是用量块：没有调用记录时是一行说明，否则是标题、分组切换、刷新与逐行份额条。
 // 失败次数故意不展示：面板只回答「用了多少」。
-func (a *AI) usageSection(c ui.C) {
+func (a *AI) usageSection() {
 	l := a.Look
 	t := l.T
 	sum := a.usage.summary
 	if sum == nil || sum.Calls == 0 {
-		ui.Row(c).FillWidth().Pad(l.Space(4)).
+		ui.Row().FillWidth().Pad(l.Space(4)).
 			Draw(func(d *ui.DrawContext) {
 				l.PaintSurface(d, kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(0.75)})
 			}).Children(func() {
-			l.Text(c.Key("empty"), locales.SettingsAiUsageEmpty(usageWindowDays), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+			ui.Key("empty")
+			l.Text(locales.SettingsAiUsageEmpty(usageWindowDays), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 		})
 		return
 	}
@@ -116,29 +117,37 @@ func (a *AI) usageSection(c ui.C) {
 		}
 	}
 
-	ui.Column(c).FillWidth().Gap(l.Space(3)).Pad(l.Space(4)).
+	ui.Column().FillWidth().Gap(l.Space(3)).Pad(l.Space(4)).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(0.75)})
 		}).Children(func() {
 		// 标题行：标题与合计靠左，分组切换与刷新靠右。
-		ui.Row(c.Key("head")).FillWidth().Items(ui.Center).Gap(l.Space(4)).Children(func() {
-			l.Text(c.Key("title"), locales.SettingsAiUsageTitle(usageWindowDays), kit.TextSM, kit.WeightMedium, t.Foreground)
-			l.Text(c.Key("total"), locales.SettingsAiUsageTotal(sum.Calls, formatCount(tokens)), kit.TextXS, kit.WeightNormal, t.MutedForeground)
-			ui.Row(c.Key("fill")).Grow(1).MinWidth(0)
-			a.usageGroupToggle(c.Key("group"))
+		ui.Key("head")
+		ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(4)).Children(func() {
+			ui.Key("title")
+			l.Text(locales.SettingsAiUsageTitle(usageWindowDays), kit.TextSM, kit.WeightMedium, t.Foreground)
+			ui.Key("total")
+			l.Text(locales.SettingsAiUsageTotal(sum.Calls, formatCount(tokens)), kit.TextXS, kit.WeightNormal, t.MutedForeground)
+			ui.Key("fill")
+			ui.Row().Grow(1).MinWidth(0)
+			ui.Key("group")
+			a.usageGroupToggle()
 			label := locales.CommonRefresh()
 			if a.usage.refreshing {
 				label = locales.CommonRefreshing()
 			}
 			st := kit.ButtonStyle{Text: kit.TextXS, Weight: kit.WeightNormal, Fg: t.MutedForeground, FgHover: t.Foreground, Transition: kit.DurationDefault}
-			if btn(l, c.Key("refresh"), kit.ButtonSpec{Label: label, Disabled: a.usage.refreshing}, st, false) {
+			ui.Key("refresh")
+			if btn(l, kit.ButtonSpec{Label: label, Disabled: a.usage.refreshing}, st, false) {
 				a.loadUsage(true)
 			}
 		})
 		if tokens == 0 {
-			l.TextPx(c.Key("notokens"), locales.SettingsAiUsageNoTokens(), 11, 16.5, kit.WeightNormal, t.MutedForeground.WithAlpha(0.8), kit.Wrapped())
+			ui.Key("notokens")
+			l.TextPx(locales.SettingsAiUsageNoTokens(), 11, 16.5, kit.WeightNormal, t.MutedForeground.WithAlpha(0.8), kit.Wrapped())
 		}
-		ui.Column(c.Key("rows")).FillWidth().Gap(l.Space(1.5)).Children(func() {
+		ui.Key("rows")
+		ui.Column().FillWidth().Gap(l.Space(1.5)).Children(func() {
 			for _, r := range rows {
 				labelW := l.Rem(5) // w-20
 				if a.usage.byModel {
@@ -148,18 +157,23 @@ func (a *AI) usageSection(c ui.C) {
 				if sum.Calls > 0 {
 					share = float32(r.calls) / float32(sum.Calls)
 				}
-				ui.Row(c.Key("row:" + r.key)).FillWidth().Items(ui.Center).Gap(l.Space(3)).Children(func() {
-					l.Text(c.Key("label"), r.label, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Ellipsis()).Width(labelW).Shrink(0)
+				ui.Key("row:" + r.key)
+				ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(3)).Children(func() {
+					ui.Key("label")
+					l.Text(r.label, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Ellipsis()).Width(labelW).Shrink(0)
 					// 份额条：h-1.5 的 muted 轨道，primary/70 的填充。
-					ui.Row(c.Key("track")).Grow(1).MinWidth(0).Height(l.Rem(0.375)).
+					ui.Key("track")
+					ui.Row().Grow(1).MinWidth(0).Height(l.Rem(0.375)).
 						Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: t.Muted, Radius: d.Rect.Height / 2}) }).
 						Children(func() {
-							ui.Row(c.Key("fill")).WidthPercent(min(share, 1) * 100).Height(l.Rem(0.375)).
+							ui.Key("fill")
+							ui.Row().WidthPercent(min(share, 1) * 100).Height(l.Rem(0.375)).
 								Draw(func(d *ui.DrawContext) {
 									l.PaintSurface(d, kit.Surface{Bg: t.Primary.WithAlpha(0.7), Radius: d.Rect.Height / 2})
 								})
 						})
-					l.Text(c.Key("count"), locales.SettingsAiUsageRow(r.calls, formatCount(r.tokens)), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Right()).
+					ui.Key("count")
+					l.Text(locales.SettingsAiUsageRow(r.calls, formatCount(r.tokens)), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Right()).
 						Width(l.Rem(7)).Shrink(0)
 				})
 			}
@@ -168,10 +182,10 @@ func (a *AI) usageSection(c ui.C) {
 }
 
 // usageGroupToggle 是「按场景 / 按模型」的分段切换（`rounded-lg border border-border p-0.5`，选中是 bg-accent）。
-func (a *AI) usageGroupToggle(c ui.C) {
+func (a *AI) usageGroupToggle() {
 	l := a.Look
 	t := l.T
-	ui.Row(c).Shrink(0).Items(ui.Center).Pad(l.Space(0.5)).
+	ui.Row().Shrink(0).Items(ui.Center).Pad(l.Space(0.5)).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(0.75)})
 		}).Children(func() {
@@ -180,7 +194,8 @@ func (a *AI) usageGroupToggle(c ui.C) {
 				PadX: l.Space(2), PadY: l.Space(0.5), Radius: mdRadius(l), FontPx: 11, LinePx: 16.5, Weight: kit.WeightNormal,
 				Fg: t.MutedForeground, FgHover: t.Foreground, FgOn: t.Foreground, BgOn: t.Accent, Transition: kit.DurationDefault,
 			}
-			return l.Button(c.Key(key), kit.ButtonSpec{Label: label, Toggle: true, On: on}, st).Clicked()
+			ui.Key(key)
+			return l.Button(kit.ButtonSpec{Label: label, Toggle: true, On: on}, st).Clicked()
 		}
 		if seg("scenario", locales.SettingsAiUsageGroupScenario(), !a.usage.byModel) {
 			a.usage.byModel = false

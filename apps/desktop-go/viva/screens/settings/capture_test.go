@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -45,7 +44,7 @@ func newCaptureEnv() *captureEnv {
 // open 把「采集与转写」页单独打开（关闭时收尾后台工作）。
 func (e *captureEnv) open(t *testing.T) *rig {
 	t.Helper()
-	return openPage(t, func(look *kit.Look) func(c ui.C) {
+	return openPage(t, func(look *kit.Look) func() {
 		p := &sscreen.Capture{
 			Look: look, Store: e.store, Guard: e.guard(), Service: e.cap, Solver: e.solver, Platform: e.platform, Wake: func() {},
 		}
@@ -632,7 +631,7 @@ func TestShellCaptureAndMCPSectionsCleanUp(t *testing.T) {
 	e := newCaptureEnv()
 	mcp := &servicestest.MCPFake{}
 	mcp.SetConfig(services.MCPConfig{Available: true, ServerPath: `C:\gz\mcp\server.js`, Command: "node", Args: []string{`C:\gz\mcp\server.js`}})
-	r := openPage(t, func(look *kit.Look) func(c ui.C) {
+	r := openPage(t, func(look *kit.Look) func() {
 		sh := &sscreen.Shell{
 			Look: look, Store: e.store, Guard: e.guard(), Wake: func() {}, Active: sscreen.SectionCapture,
 			Solver: e.solver, CaptureTools: e.cap, MCP: mcp, Platform: "win32",

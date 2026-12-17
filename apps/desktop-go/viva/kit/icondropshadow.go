@@ -36,9 +36,9 @@ var TailwindDropShadow = []DropShadow{
 }
 
 // IconDropShadow 与 Icon 相同，只是带 CSS drop-shadow。阴影的不透明度与图标一样受祖先的淡入淡出影响。
-func (l *Look) IconDropShadow(c ui.C, ic gfx.Icon, size float32, color tokens.Color, shadows []DropShadow) ui.Box {
+func (l *Look) IconDropShadow(ic gfx.Icon, size float32, color tokens.Color, shadows []DropShadow) ui.Box {
 	col := l.Col(color)
-	return ui.Slot(c).Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
+	return ui.Slot().Size(size, size).Shrink(0).Draw(func(d *ui.DrawContext) {
 		mark := l.markIcon(d)
 		PaintIconDropShadow(d.Canvas, ic, d.Rect, d.Fade(col), d.Fade(gfx.RGBA(0, 0, 0, 1)), shadows)
 		l.reportIcon(d, mark)

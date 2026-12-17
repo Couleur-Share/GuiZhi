@@ -14,26 +14,30 @@ import (
 //
 // 返回文章与定位来源都会先打开文章（切到知识库并选中它）；文章不存在或在回收站里时弹出带原因的提示。
 // 本文对话换了会话（新对话、从历史打开）时，把全局这边的会话信息跟过去（SyncArticleSession）。
-func (s *Screen) globalArticle(c ui.C, session services.AskSessionMeta) {
+func (s *Screen) globalArticle(session services.AskSessionMeta) {
 	l := s.Look
 	t := l.T
 	itemID := session.ItemID
 	strutTop, strutBottom := strutInsets(l)
-	ui.Column(c.Key("article")).FillWidth().Grow(1).MinHeight(0).Children(func() {
+	ui.Key("article")
+	ui.Column().FillWidth().Grow(1).MinHeight(0).Children(func() {
 		// shrink-0 border-b border-border p-3：一枚 text-sm text-primary 的文字钮。行内按钮与父级 16px/24px 行高的
 		// strut 按基线对齐：行盒 24 高（随字号档缩放），按钮（20 高）落在其中偏下，上下各补 StrutInsets（实测 1280x800 三档：2/2.5、3/2、3/2.5）。
-		ui.Row(c.Key("head")).FillWidth().Shrink(0).PadSides(l.Space(3)+strutTop, l.Space(3), l.Space(3)+strutBottom, l.Space(3)).
+		ui.Key("head")
+		ui.Row().FillWidth().Shrink(0).PadSides(l.Space(3)+strutTop, l.Space(3), l.Space(3)+strutBottom, l.Space(3)).
 			Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border) }).
 			Children(func() {
-				if s.textButton(c.Key("back"), locales.ArticleAskBack(), textBtn{Style: kit.TextSM, Weight: kit.WeightNormal, Fg: t.Primary}) {
+				ui.Key("back")
+				if s.textButton(locales.ArticleAskBack(), textBtn{Style: kit.TextSM, Weight: kit.WeightNormal, Fg: t.Primary}) {
 					s.spawn(func() { s.Store.OpenArticle(itemID) })
 				}
 			})
-		ui.Column(c.Key("conversation")).FillWidth().Grow(1).MinHeight(0).Children(func() {
+		ui.Key("conversation")
+		ui.Column().FillWidth().Grow(1).MinHeight(0).Children(func() {
 			if session.Target == nil {
 				return
 			}
-			s.ArticlePanel(c, ArticleSpec{
+			s.ArticlePanel(ArticleSpec{
 				Target:    *session.Target,
 				SessionID: session.ID,
 				OnSessionChange: func(id string) {

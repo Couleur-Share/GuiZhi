@@ -80,12 +80,12 @@ func (s *Screen) tone(light, dark string) tokens.Color {
 //
 // group/turn space-y-3：动作行在整轮内悬停或键盘聚焦时才显现，整轮的命中区只用来感知悬停（不进可访问树），
 // 轮内每个可点的命中区都登记进同一分组，指针落在它们上面时整轮仍算悬停。
-func (s *Screen) messageCard(c ui.C, v View, m services.AskMessage) {
+func (s *Screen) messageCard(v View, m services.AskMessage) {
 	l := s.Look
 	st := s.card(m.ID)
-	c = c.Key("turn-" + m.ID)
+	ui.Key("turn-" + m.ID)
 	group := "turn:" + m.ID
-	id := ui.ID(c)
+	id := ui.ID()
 	s.turns.Add(group, id)
 
 	ordinals := make([]int, len(m.Sources))
@@ -94,75 +94,83 @@ func (s *Screen) messageCard(c ui.C, v View, m services.AskMessage) {
 	}
 	labels := BuildCitationLabels(m.Answer, ordinals)
 
-	ui.Column(c).FillWidth().Gap(l.Space(3)).HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true}).Children(func() {
-		s.userBubble(c, m)
-		s.assistantCard(c, v, st, m, ordinals, labels, group)
+	ui.Column().FillWidth().Gap(l.Space(3)).HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true}).Children(func() {
+		s.userBubble(m)
+		s.assistantCard(v, st, m, ordinals, labels, group)
 	})
 }
 
 // userBubble 是用户的问题：flex justify-end，里面 max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-4 py-2.5
 // text-sm text-primary-foreground。
-func (s *Screen) userBubble(c ui.C, m services.AskMessage) {
+func (s *Screen) userBubble(m services.AskMessage) {
 	l := s.Look
 	t := l.T
-	ui.Row(c.Key("question-row")).FillWidth().Justify(ui.End).Children(func() {
-		ui.Column(c.Key("question")).MaxWidthPercent(85).
+	ui.Key("question-row")
+	ui.Row().FillWidth().Justify(ui.End).Children(func() {
+		ui.Key("question")
+		ui.Column().MaxWidthPercent(85).
 			PadSides(l.Space(2.5), l.Space(4), l.Space(2.5), l.Space(4)).
 			Draw(func(d *ui.DrawContext) {
 				s.paintCornered(d, kit.Surface{Bg: t.Primary, Radius: l.Rem(1)}, cornerBottomRight, l.Rem(0.75)-2)
 			}).
 			Children(func() {
-				l.Text(c.Key("text"), m.Question, kit.TextSM, kit.WeightNormal, t.PrimaryForeground, kit.Wrapped())
+				ui.Key("text")
+				l.Text(m.Question, kit.TextSM, kit.WeightNormal, t.PrimaryForeground, kit.Wrapped())
 			})
 	})
 }
 
 // assistantCard 是助手的回答卡：rounded-2xl rounded-bl-md border border-border/70 bg-background/60 px-4 py-3。
 // 从上到下：检索过程、警告、失败原因、正文与截断提示、引用来源、全部证据、证据摘录、模型与动作行。
-func (s *Screen) assistantCard(c ui.C, v View, st *cardState, m services.AskMessage, ordinals []int, labels *CitationLabels, group string) {
+func (s *Screen) assistantCard(v View, st *cardState, m services.AskMessage, ordinals []int, labels *CitationLabels, group string) {
 	l := s.Look
 	t := l.T
 	running := m.Status == services.AskStatusRunning
 	pad := func(n float32) float32 { return l.Space(n) + 1 } // 内边距加 1px 边框
-	ui.Column(c.Key("answer")).FillWidth().PadSides(pad(3), pad(4), pad(3), pad(4)).
+	ui.Key("answer")
+	ui.Column().FillWidth().PadSides(pad(3), pad(4), pad(3), pad(4)).
 		Draw(func(d *ui.DrawContext) {
 			s.paintCornered(d, kit.Surface{Bg: t.Background.WithAlpha(0.6), Border: t.Border.WithAlpha(0.7), BorderW: 1, Radius: l.Rem(1)},
 				cornerBottomLeft, l.Rem(0.75)-2)
 		}).
 		Children(func() {
-			s.agentSteps(c, st, m.Steps, running, group)
+			s.agentSteps(st, m.Steps, running, group)
 			for i, warning := range m.Warnings {
 				// mb-2 text-xs text-muted-foreground，role="status"
-				ui.Column(c.Key(fmt.Sprintf("warning-%d", i))).FillWidth().MarginBottom(l.Space(2)).
+				ui.Key(fmt.Sprintf("warning-%d", i))
+				ui.Column().FillWidth().MarginBottom(l.Space(2)).
 					Draw(func(d *ui.DrawContext) { markStatus(d) }).
 					Children(func() {
-						l.Text(c.Key("text"), warning, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+						ui.Key("text")
+						l.Text(warning, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 					})
 			}
 			if m.Status == services.AskStatusError {
-				s.messageError(c, m, group)
+				s.messageError(m, group)
 			}
 			switch {
 			case m.Answer != "":
 				body := RenumberCitations(m.Answer, ordinals, labels)
 				// 正文里的 [n] 标记按展示编号改写成纯文字：Viva 的 Markdown 排版里链接不可点，做成蓝字链接是假的可点提示；
 				// 点击来源 chip 才是「这句话依据哪份资料」的入口（台账 B-061 之外的新增差异，见 M3-4 收口说明）。
-				l.ProseFollowed(c.Key("prose"), st.blocks(body), 0, s.answerFollow(st, m, running))
+				ui.Key("prose")
+				l.ProseFollowed(st.blocks(body), 0, s.answerFollow(st, m, running))
 				if m.Truncated {
-					s.truncatedNote(c)
+					s.truncatedNote()
 				}
 			case running && len(m.Steps) == 0:
-				l.Spinner(c.Key("wait"), l.Rem(1), t.MutedForeground)
+				ui.Key("wait")
+				l.Spinner(l.Rem(1), t.MutedForeground)
 			}
 			if m.Status == services.AskStatusDone {
-				s.sourceList(c, st, m, labels, group)
+				s.sourceList(st, m, labels, group)
 			}
-			s.evidenceAll(c, st, m, group)
+			s.evidenceAll(st, m, group)
 			if src := st.selected(m); src != nil {
-				s.evidenceExcerpt(c, st, m, *src, group)
+				s.evidenceExcerpt(st, m, *src, group)
 			}
 			if !running {
-				s.cardFooter(c, v, st, m, ordinals, labels, group)
+				s.cardFooter(v, st, m, ordinals, labels, group)
 			}
 		})
 }
@@ -188,7 +196,7 @@ func (s *Screen) answerFollow(st *cardState, m services.AskMessage, running bool
 
 // agentSteps 是检索过程。运行中只显示当前这一步（带转圈与已走的步数）——把已完成的步骤全堆着，每多一步卡片就长一截，
 // 正文在眼皮底下往下跳；完成后折叠成「检索过程（N 步）」，点开列出全部步骤。
-func (s *Screen) agentSteps(c ui.C, st *cardState, steps []string, running bool, group string) {
+func (s *Screen) agentSteps(st *cardState, steps []string, running bool, group string) {
 	if len(steps) == 0 {
 		return
 	}
@@ -196,16 +204,21 @@ func (s *Screen) agentSteps(c ui.C, st *cardState, steps []string, running bool,
 	t := l.T
 	if running {
 		// mb-2 flex items-center gap-1.5 text-xs text-muted-foreground
-		ui.Row(c.Key("steps")).FillWidth().MarginBottom(l.Space(2)).Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
-			l.Spinner(c.Key("spin"), l.Rem(0.75), t.MutedForeground)
-			l.Text(c.Key("current"), steps[len(steps)-1], kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).Shrink(1).MinWidth(0)
+		ui.Key("steps")
+		ui.Row().FillWidth().MarginBottom(l.Space(2)).Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
+			ui.Key("spin")
+			l.Spinner(l.Rem(0.75), t.MutedForeground)
+			ui.Key("current")
+			l.Text(steps[len(steps)-1], kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).Shrink(1).MinWidth(0)
 			if len(steps) > 1 {
-				l.Text(c.Key("count"), fmt.Sprint(len(steps)), kit.TextXS, kit.WeightNormal, t.MutedForeground.WithAlpha(0.5)).Shrink(0)
+				ui.Key("count")
+				l.Text(fmt.Sprint(len(steps)), kit.TextXS, kit.WeightNormal, t.MutedForeground.WithAlpha(0.5)).Shrink(0)
 			}
 		})
 		return
 	}
-	ui.Column(c.Key("steps")).FillWidth().MarginBottom(l.Space(2)).Children(func() {
+	ui.Key("steps")
+	ui.Column().FillWidth().MarginBottom(l.Space(2)).Children(func() {
 		open := st.stepsOpen
 		icon := icons.ChevronRight
 		if open {
@@ -214,8 +227,10 @@ func (s *Screen) agentSteps(c ui.C, st *cardState, steps []string, running bool,
 		// text-xs text-muted-foreground/70 hover:text-muted-foreground；箭头 h-3 w-3，折叠时朝右（渲染层是 -rotate-90 的向下箭头）。
 		// 按钮是 flex（块级）但 <button> 的宽度仍是内容宽：放进一行里让它贴着内容，而不是撑满整行。
 		var clicked bool
-		ui.Row(c.Key("toggle-row")).FillWidth().Children(func() {
-			clicked = s.textButton(c.Key("toggle"), locales.AskStepsLabel(len(steps)), textBtn{
+		ui.Key("toggle-row")
+		ui.Row().FillWidth().Children(func() {
+			ui.Key("toggle")
+			clicked = s.textButton(locales.AskStepsLabel(len(steps)), textBtn{
 				Style: kit.TextXS, Weight: kit.WeightNormal, Fg: t.MutedForeground.WithAlpha(0.7), FgHover: t.MutedForeground,
 				Icon: icon, IconSize: l.Rem(0.75), Expanded: &open, Groups: &s.turns, Group: group,
 			})
@@ -227,28 +242,34 @@ func (s *Screen) agentSteps(c ui.C, st *cardState, steps []string, running bool,
 			return
 		}
 		// mt-1 space-y-0.5 border-l border-border/60 pl-3
-		ui.Column(c.Key("list")).FillWidth().MarginTop(l.Space(1)).Gap(l.Space(0.5)).PadLeft(l.Space(3) + 1).
+		ui.Key("list")
+		ui.Column().FillWidth().MarginTop(l.Space(1)).Gap(l.Space(0.5)).PadLeft(l.Space(3) + 1).
 			Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeLeft, 1, t.Border.WithAlpha(0.6)) }).
 			Children(func() {
 				for i, step := range steps {
-					l.Text(c.Key(fmt.Sprintf("step-%d", i)), step, kit.TextXS, kit.WeightNormal, t.MutedForeground.WithAlpha(0.7), kit.Wrapped())
+					ui.Key(fmt.Sprintf("step-%d", i))
+					l.Text(step, kit.TextXS, kit.WeightNormal, t.MutedForeground.WithAlpha(0.7), kit.Wrapped())
 				}
 			})
 	})
 }
 
 // messageError 是失败原因：没配模型（带「前往设置」）、知识库里没有相关资料、其余（含「已停止」）带原因。
-func (s *Screen) messageError(c ui.C, m services.AskMessage, group string) {
+func (s *Screen) messageError(m services.AskMessage, group string) {
 	l := s.Look
 	t := l.T
 	switch ClassOf(m) {
 	case ClassNotConfigured:
 		// flex flex-wrap items-center gap-2 text-sm text-muted-foreground
-		ui.Flow(c.Key("error")).FillWidth().Items(ui.Center).Gap(l.Space(2)).Children(func() {
-			l.Icon(c.Key("icon"), icons.TriangleAlert, l.Rem(1), tokens.Tailwind("amber-500"))
-			l.Text(c.Key("text"), locales.AskNotConfigured(), kit.TextSM, kit.WeightNormal, t.MutedForeground)
+		ui.Key("error")
+		ui.Flow().FillWidth().Items(ui.Center).Gap(l.Space(2)).Children(func() {
+			ui.Key("icon")
+			l.Icon(icons.TriangleAlert, l.Rem(1), tokens.Tailwind("amber-500"))
+			ui.Key("text")
+			l.Text(locales.AskNotConfigured(), kit.TextSM, kit.WeightNormal, t.MutedForeground)
 			// inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary hover:bg-primary/20
-			b := l.Button(c.Key("settings"), kit.ButtonSpec{
+			ui.Key("settings")
+			b := l.Button(kit.ButtonSpec{
 				Label: locales.AskGoToSettings(), Icon: icons.Settings, IconSize: l.Rem(0.75), Groups: &s.turns, Group: group,
 			}, kit.ButtonStyle{
 				PadX: l.Space(2), PadY: l.Space(0.5), Radius: l.Rem(0.75) - 2, Gap: l.Space(1), Text: kit.TextXS, Weight: kit.WeightNormal,
@@ -259,27 +280,36 @@ func (s *Screen) messageError(c ui.C, m services.AskMessage, group string) {
 			}
 		})
 	case ClassNoSource:
-		l.Text(c.Key("error"), locales.AskNoSource(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+		ui.Key("error")
+		l.Text(locales.AskNoSource(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 	default:
 		// flex items-start gap-1.5 text-sm text-destructive/90；图标 mt-0.5 h-4 w-4 shrink-0
-		ui.Row(c.Key("error")).FillWidth().Items(ui.Start).Gap(l.Space(1.5)).Children(func() {
-			ui.Column(c.Key("icon-wrap")).Shrink(0).MarginTop(l.Space(0.5)).Children(func() {
-				l.Icon(c.Key("icon"), icons.TriangleAlert, l.Rem(1), t.Destructive.WithAlpha(0.9))
+		ui.Key("error")
+		ui.Row().FillWidth().Items(ui.Start).Gap(l.Space(1.5)).Children(func() {
+			ui.Key("icon-wrap")
+			ui.Column().Shrink(0).MarginTop(l.Space(0.5)).Children(func() {
+				ui.Key("icon")
+				l.Icon(icons.TriangleAlert, l.Rem(1), t.Destructive.WithAlpha(0.9))
 			})
-			l.Text(c.Key("text"), m.Error, kit.TextSM, kit.WeightNormal, t.Destructive.WithAlpha(0.9), kit.Wrapped()).Shrink(1).MinWidth(0)
+			ui.Key("text")
+			l.Text(m.Error, kit.TextSM, kit.WeightNormal, t.Destructive.WithAlpha(0.9), kit.Wrapped()).Shrink(1).MinWidth(0)
 		})
 	}
 }
 
 // truncatedNote 是回答被截断的提示：mt-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-500。
-func (s *Screen) truncatedNote(c ui.C) {
+func (s *Screen) truncatedNote() {
 	l := s.Look
 	ink := s.tone("amber-600", "amber-500")
-	ui.Row(c.Key("truncated")).FillWidth().MarginTop(l.Space(2)).Items(ui.Start).Gap(l.Space(1.5)).Children(func() {
-		ui.Column(c.Key("icon-wrap")).Shrink(0).MarginTop(l.Space(0.5)).Children(func() {
-			l.Icon(c.Key("icon"), icons.TriangleAlert, l.Rem(0.875), ink)
+	ui.Key("truncated")
+	ui.Row().FillWidth().MarginTop(l.Space(2)).Items(ui.Start).Gap(l.Space(1.5)).Children(func() {
+		ui.Key("icon-wrap")
+		ui.Column().Shrink(0).MarginTop(l.Space(0.5)).Children(func() {
+			ui.Key("icon")
+			l.Icon(icons.TriangleAlert, l.Rem(0.875), ink)
 		})
-		l.Text(c.Key("text"), locales.AskAnswerTruncated(), kit.TextXS, kit.WeightNormal, ink, kit.Wrapped()).Shrink(1).MinWidth(0)
+		ui.Key("text")
+		l.Text(locales.AskAnswerTruncated(), kit.TextXS, kit.WeightNormal, ink, kit.Wrapped()).Shrink(1).MinWidth(0)
 	})
 }
 
@@ -291,13 +321,13 @@ func (st *cardState) focusSource(list sourceList, index, ordinal int, now time.D
 
 // sourceList 是回答下面的「引用来源」：mt-3 border-t border-border/60 pt-2，一排 chip（按展示编号从小到大）。
 // chip 点击展开该来源回答时的证据摘录，并让它高亮 2 秒。
-func (s *Screen) sourceList(c ui.C, st *cardState, m services.AskMessage, labels *CitationLabels, group string) {
+func (s *Screen) sourceList(st *cardState, m services.AskMessage, labels *CitationLabels, group string) {
 	if len(m.Sources) == 0 {
 		return
 	}
 	l := s.Look
 	t := l.T
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	now := canvas.Now()
 	order := make([]int, len(m.Sources))
 	for i := range order {
@@ -306,19 +336,22 @@ func (s *Screen) sourceList(c ui.C, st *cardState, m services.AskMessage, labels
 	slices.SortStableFunc(order, func(a, b int) int {
 		return labels.LabelOf(m.Sources[a].Ordinal) - labels.LabelOf(m.Sources[b].Ordinal)
 	})
-	ui.Column(c.Key("sources")).FillWidth().MarginTop(l.Space(3)).PadTop(l.Space(2) + 1).
+	ui.Key("sources")
+	ui.Column().FillWidth().MarginTop(l.Space(3)).PadTop(l.Space(2) + 1).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border.WithAlpha(0.6)) }).
 		Children(func() {
 			// mb-1.5 text-xs font-medium text-muted-foreground
-			l.Text(c.Key("title"), locales.AskSources(), kit.TextXS, kit.WeightMedium, t.MutedForeground).MarginBottom(l.Space(1.5))
-			ui.Flow(c.Key("chips")).FillWidth().Gap(l.Space(1.5)).Children(func() {
+			ui.Key("title")
+			l.Text(locales.AskSources(), kit.TextXS, kit.WeightMedium, t.MutedForeground).MarginBottom(l.Space(1.5))
+			ui.Key("chips")
+			ui.Flow().FillWidth().Gap(l.Space(1.5)).Children(func() {
 				for _, i := range order {
 					src := m.Sources[i]
 					lit := st.highlighted == src.Ordinal && st.highlightUntil > now
 					if lit {
 						canvas.RequestFrameIn(st.highlightUntil - now)
 					}
-					if s.sourceChip(c, src, labels.LabelOf(src.Ordinal), lit, group) {
+					if s.sourceChip(src, labels.LabelOf(src.Ordinal), lit, group) {
 						st.focusSource(listSources, i, src.Ordinal, now)
 					}
 				}
@@ -329,23 +362,23 @@ func (s *Screen) sourceList(c ui.C, st *cardState, m services.AskMessage, labels
 // sourceChip 是一枚来源 chip：inline-flex max-w-64 items-center gap-1 rounded-lg border px-2 py-1 text-xs text-foreground transition-colors；
 // 高亮 border-primary bg-primary/10，平时 border-border/70 bg-background/60，悬停 border-primary/40 bg-primary/5。
 // 里面是「[编号] 图标 标题（· 待复核）」。返回这一帧是否被点了。
-func (s *Screen) sourceChip(c ui.C, src services.AskSource, label int, lit bool, group string) bool {
+func (s *Screen) sourceChip(src services.AskSource, label int, lit bool, group string) bool {
 	l := s.Look
 	t := l.T
-	c = c.Key(fmt.Sprintf("chip-%d", src.Ordinal))
-	id := ui.ID(c)
+	ui.Key(fmt.Sprintf("chip-%d", src.Ordinal))
+	id := ui.ID()
 	s.turns.Add(group, id)
 	title := src.Title
 	if src.Evidence != nil && src.Evidence.ReviewStatus == "needs_review" {
 		title += " · " + locales.AskSourceNeedsReview()
 	}
 	badge := fmt.Sprintf("[%d]", label)
-	box := ui.Row(c).MaxWidth(l.Rem(16)).Items(ui.Center).Gap(l.Space(1)).
+	box := ui.Row().MaxWidth(l.Rem(16)).Items(ui.Center).Gap(l.Space(1)).
 		PadSides(l.Space(1)+1, l.Space(2)+1, l.Space(1)+1, l.Space(2)+1).
 		HitWith(id, badge+" "+title, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 	l.TabStop(box)
-	ph := l.HoverProgress(c, id, 0, box.State().Hovered, kit.DurationDefault)
-	pl := l.HoverProgress(c, id, 1, lit, kit.DurationDefault)
+	ph := l.HoverProgress(id, 0, box.State().Hovered, kit.DurationDefault)
+	pl := l.HoverProgress(id, 1, lit, kit.DurationDefault)
 	bg := kit.MixToken(kit.MixToken(t.Background.WithAlpha(0.6), t.Primary.WithAlpha(0.05), ph), t.Primary.WithAlpha(0.1), pl)
 	border := kit.MixToken(kit.MixToken(t.Border.WithAlpha(0.7), t.Primary.WithAlpha(0.4), ph), t.Primary, pl)
 	box.Draw(func(d *ui.DrawContext) {
@@ -355,15 +388,18 @@ func (s *Screen) sourceChip(c ui.C, src services.AskSource, label int, lit bool,
 		l.PaintSurface(d, kit.Surface{Bg: bg, Border: border, BorderW: 1, Radius: l.Rem(0.75)})
 	}).Children(func() {
 		// shrink-0 font-mono text-[10px] text-primary：编号（等宽字体没有现成的 kit 文字入口，用界面字体）。
-		s.monoBadge(c, label)
+		s.monoBadge(label)
 		icon := icons.BookOpen
 		if src.Kind == "wiki" {
 			icon = icons.Network
 		}
-		ui.Column(c.Key("icon-wrap")).Shrink(0).Children(func() {
-			l.Icon(c.Key("icon"), icon, l.Rem(0.75), t.MutedForeground)
+		ui.Key("icon-wrap")
+		ui.Column().Shrink(0).Children(func() {
+			ui.Key("icon")
+			l.Icon(icon, l.Rem(0.75), t.MutedForeground)
 		})
-		l.Text(c.Key("title"), title, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Ellipsis()).Shrink(1).MinWidth(0)
+		ui.Key("title")
+		l.Text(title, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Ellipsis()).Shrink(1).MinWidth(0)
 	})
 	return box.Clicked()
 }
@@ -371,13 +407,16 @@ func (s *Screen) sourceChip(c ui.C, src services.AskSource, label int, lit bool,
 // monoBadge 是来源 chip 里的编号：shrink-0 font-mono text-[10px] text-primary。JSX 的 `[{n}]` 在 DOM 里是「[」「n」「]」
 // 三个相邻的文本节点，可访问树与文字行都按三段记（对照的 L1 文字序列按这个口径），所以拆成三段画；每段按 Consolas 的字距
 // 留宽（kit.MonoAdvance，台账 A-006），行盒高 1rem（随字号档缩放）：行高继承自按钮的 text-xs。
-func (s *Screen) monoBadge(c ui.C, label int) {
+func (s *Screen) monoBadge(label int) {
 	l := s.Look
-	ui.Row(c.Key("badge")).Shrink(0).Items(ui.Center).Children(func() {
+	ui.Key("badge")
+	ui.Row().Shrink(0).Items(ui.Center).Children(func() {
 		for i, run := range []string{"[", strconv.Itoa(label), "]"} {
 			key := strconv.Itoa(i)
-			ui.Row(c.Key("badge-" + key)).Width(kit.MonoAdvance(run, 10)).Height(l.Rem(1)).Items(ui.Center).Children(func() {
-				l.MonoText(c.Key("badge-text-"+key), run, 10, l.Rem(1), l.T.Primary)
+			ui.Key("badge-" + key)
+			ui.Row().Width(kit.MonoAdvance(run, 10)).Height(l.Rem(1)).Items(ui.Center).Children(func() {
+				ui.Key("badge-text-" + key)
+				l.MonoText(run, 10, l.Rem(1), l.T.Primary)
 			})
 		}
 	})
@@ -385,7 +424,7 @@ func (s *Screen) monoBadge(c ui.C, label int) {
 
 // evidenceAll 是「本次读取的全部证据（N）」折叠区（渲染层 <details>）：my-2 text-xs text-muted-foreground，
 // 展开后是一排 rounded border border-border px-2 py-1 的按钮，点击展开对应来源的证据摘录。
-func (s *Screen) evidenceAll(c ui.C, st *cardState, m services.AskMessage, group string) {
+func (s *Screen) evidenceAll(st *cardState, m services.AskMessage, group string) {
 	if len(m.EvidenceSources) == 0 {
 		return
 	}
@@ -399,19 +438,23 @@ func (s *Screen) evidenceAll(c ui.C, st *cardState, m services.AskMessage, group
 	case m.Status != services.AskStatusRunning:
 		next = l.Space(1)
 	}
-	ui.Column(c.Key("evidence-all")).FillWidth().MarginTop(l.Space(2)).MarginBottom(max(l.Space(2), next) - next).Children(func() {
+	ui.Key("evidence-all")
+	ui.Column().FillWidth().MarginTop(l.Space(2)).MarginBottom(max(l.Space(2), next) - next).Children(func() {
 		open := st.evidenceOpen
 		// <details><summary> 的标记是 Chromium 的 disclosure 三角，不是 SVG 图标。
-		if s.disclosureSummary(c.Key("summary"), locales.AskEvidenceAll(len(m.EvidenceSources)), open, kit.TextXS, t.MutedForeground, group) {
+		ui.Key("summary")
+		if s.disclosureSummary(locales.AskEvidenceAll(len(m.EvidenceSources)), open, kit.TextXS, t.MutedForeground, group) {
 			st.evidenceOpen = !st.evidenceOpen
 		}
 		if !open {
 			return
 		}
 		// flex flex-wrap gap-2 py-2
-		ui.Flow(c.Key("list")).FillWidth().Gap(l.Space(2)).PadSides(l.Space(2), 0, l.Space(2), 0).Children(func() {
+		ui.Key("list")
+		ui.Flow().FillWidth().Gap(l.Space(2)).PadSides(l.Space(2), 0, l.Space(2), 0).Children(func() {
 			for i, entry := range m.EvidenceSources {
-				b := l.Button(c.Key(fmt.Sprintf("entry-%d", i)), kit.ButtonSpec{Label: entry.Title, Groups: &s.turns, Group: group},
+				ui.Key(fmt.Sprintf("entry-%d", i))
+				b := l.Button(kit.ButtonSpec{Label: entry.Title, Groups: &s.turns, Group: group},
 					kit.ButtonStyle{
 						PadX: l.Space(2), PadY: l.Space(1), Radius: l.Rem(0.25), Text: kit.TextXS, Weight: kit.WeightNormal,
 						Fg: t.MutedForeground, Border: t.Border, BorderW: 1,
@@ -426,53 +469,58 @@ func (s *Screen) evidenceAll(c ui.C, st *cardState, m services.AskMessage, group
 
 // cardFooter 是回答下面的一行：模型名、「简易检索」徽标（走了兜底管线，回答质量与检索深度会差一档，不标出来用户无从解释为什么这次答得浅），
 // 推到行尾的复制 / 重新回答 / 删除。mt-1 flex flex-wrap items-center gap-x-2。
-func (s *Screen) cardFooter(c ui.C, v View, st *cardState, m services.AskMessage, ordinals []int, labels *CitationLabels, group string) {
+func (s *Screen) cardFooter(v View, st *cardState, m services.AskMessage, ordinals []int, labels *CitationLabels, group string) {
 	l := s.Look
 	t := l.T
-	ui.Flow(c.Key("footer")).FillWidth().MarginTop(l.Space(1)).Items(ui.Center).Gap(l.Space(2)).LineGap(0).Children(func() {
+	ui.Key("footer")
+	ui.Flow().FillWidth().MarginTop(l.Space(1)).Items(ui.Center).Gap(l.Space(2)).LineGap(0).Children(func() {
 		if m.Model != "" {
 			// mt-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground/60
-			ui.Row(c.Key("model")).MarginTop(l.Space(2)).Items(ui.Center).Gap(l.Space(1)).Children(func() {
-				l.Icon(c.Key("icon"), icons.Sparkles, l.Rem(0.75), t.MutedForeground.WithAlpha(0.6))
-				l.TextPx(c.Key("text"), m.Model, 11, 16.5, kit.WeightNormal, t.MutedForeground.WithAlpha(0.6))
+			ui.Key("model")
+			ui.Row().MarginTop(l.Space(2)).Items(ui.Center).Gap(l.Space(1)).Children(func() {
+				ui.Key("icon")
+				l.Icon(icons.Sparkles, l.Rem(0.75), t.MutedForeground.WithAlpha(0.6))
+				ui.Key("text")
+				l.TextPx(m.Model, 11, 16.5, kit.WeightNormal, t.MutedForeground.WithAlpha(0.6))
 			})
 		}
 		if m.UsedFallback {
-			s.fallbackBadge(c, group)
+			s.fallbackBadge(group)
 		}
-		ui.Spacer(c.Key("auto")).Grow(1)
-		s.cardActions(c, v, st, m, ordinals, labels, group)
+		ui.Spacer().Grow(1)
+		s.cardActions(v, st, m, ordinals, labels, group)
 	})
 }
 
 // fallbackBadge 是「简易检索」徽标：mt-2 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] text-amber-600 dark:text-amber-400，
 // 悬停说明本轮没能走通 Agent 检索协议。
-func (s *Screen) fallbackBadge(c ui.C, group string) {
+func (s *Screen) fallbackBadge(group string) {
 	l := s.Look
-	c = c.Key("fallback")
-	id := ui.ID(c)
+	ui.Key("fallback")
+	id := ui.ID()
 	s.turns.Add(group, id)
 	ink := s.tone("amber-600", "amber-400")
-	ui.Row(c).MarginTop(l.Space(2)).PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), l.Space(1.5)).
+	ui.Row().MarginTop(l.Space(2)).PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), l.Space(1.5)).
 		HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: locales.AskFallbackHint()}).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: tokens.Tailwind("amber-500").WithAlpha(0.1), Radius: l.Rem(0.75) - 2})
 		}).
 		Children(func() {
-			l.TextPx(c.Key("text"), locales.AskFallbackBadge(), 11, 16.5, kit.WeightNormal, ink)
+			ui.Key("text")
+			l.TextPx(locales.AskFallbackBadge(), 11, 16.5, kit.WeightNormal, ink)
 		})
 }
 
 // cardActions 是复制 / 重新回答 / 删除：mt-2 flex items-center gap-0.5，opacity-0 transition-opacity duration-quick，整轮悬停或聚焦时 opacity-100。
 // 按钮一直在可访问树里（渲染层只是透明），所以始终声明，只用不透明度表现显隐。
-func (s *Screen) cardActions(c ui.C, v View, st *cardState, m services.AskMessage, ordinals []int, labels *CitationLabels, group string) {
+func (s *Screen) cardActions(v View, st *cardState, m services.AskMessage, ordinals []int, labels *CitationLabels, group string) {
 	l := s.Look
 	t := l.T
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	now := canvas.Now()
-	c = c.Key("actions")
-	id := ui.ID(c)
-	p := l.HoverProgress(c, id, 0, s.turns.Active(canvas, group), kit.DurationQuick)
+	ui.Key("actions")
+	id := ui.ID()
+	p := l.HoverProgress(id, 0, s.turns.Active(canvas, group), kit.DurationQuick)
 	base := kit.ButtonStyle{
 		Height: l.Rem(1.5), PadX: l.Space(1.5), Radius: l.Rem(0.75) - 2, Gap: l.Space(1), FontPx: 11, LinePx: 16.5, Weight: kit.WeightNormal,
 		Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent.WithAlpha(0.6), Transition: kit.DurationDefault,
@@ -481,13 +529,14 @@ func (s *Screen) cardActions(c ui.C, v View, st *cardState, m services.AskMessag
 	if copied {
 		canvas.RequestFrameIn(st.copiedUntil - now)
 	}
-	ui.Row(c).MarginTop(l.Space(2)).Items(ui.Center).Gap(l.Space(0.5)).Opacity(p).Children(func() {
+	ui.Row().MarginTop(l.Space(2)).Items(ui.Center).Gap(l.Space(0.5)).Opacity(p).Children(func() {
 		if m.Answer != "" {
 			spec := kit.ButtonSpec{Label: locales.AskCopyAnswer(), Icon: icons.Copy, IconSize: l.Rem(0.75), Groups: &s.turns, Group: group}
 			if copied {
 				spec.Label, spec.Icon = locales.AskCopied(), icons.Check
 			}
-			if l.Button(c.Key("copy"), spec, base).Clicked() {
+			ui.Key("copy")
+			if l.Button(spec, base).Clicked() {
 				if s.copyAnswer(RenumberCitations(m.Answer, ordinals, labels)) {
 					st.copiedUntil = now + copiedFor
 				}
@@ -498,14 +547,16 @@ func (s *Screen) cardActions(c ui.C, v View, st *cardState, m services.AskMessag
 		spec := kit.ButtonSpec{
 			Label: locales.AskRetryTurn(), Icon: icons.RotateCcw, IconSize: l.Rem(0.75), Disabled: v.IsRunning, Groups: &s.turns, Group: group,
 		}
-		if l.Button(c.Key("retry"), spec, retry).Clicked() {
+		ui.Key("retry")
+		if l.Button(spec, retry).Clicked() {
 			mid := m.ID
 			s.spawn(func() { s.Store.Retry(mid) })
 		}
 		remove := base
 		remove.FgHover, remove.BgHover = t.Destructive, t.Destructive.WithAlpha(0.1)
 		spec = kit.ButtonSpec{Label: locales.CommonDelete(), Icon: icons.Trash2, IconSize: l.Rem(0.75), Groups: &s.turns, Group: group}
-		if l.Button(c.Key("delete"), spec, remove).Clicked() {
+		ui.Key("delete")
+		if l.Button(spec, remove).Clicked() {
 			mid := m.ID
 			s.spawn(func() { s.Store.RemoveMessage(mid) })
 		}

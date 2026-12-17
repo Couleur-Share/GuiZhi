@@ -19,18 +19,19 @@ const cellW, cellH = 100, 80
 
 // renderCells 开一个无头会话（白底，缩放 1），把 n 个格子并排放在一页上，draw 在第 i 格里声明内容；返回整页图像。
 // 一个测试只开一个会话：每个会话要 0.3 s 左右，逐个位置各开一个会让整个包的测试时间越过每包 10 s 的线。
-func renderCells(t *testing.T, n, width int, draw func(c ui.C, i int)) image.Image {
+func renderCells(t *testing.T, n, width int, draw func(i int)) image.Image {
 	t.Helper()
 	white := gfx.RGBA(255, 255, 255, 1)
-	page := ui.NewPage(ui.PageConfig{Background: &white, View: func(c ui.C) {
-		ui.Row(c).Children(func() {
+	page := ui.NewPage(ui.PageConfig{Background: &white, View: func() {
+		ui.Row().Children(func() {
 			for i := 0; i < n; i++ {
-				draw(c.Key(fmt.Sprintf("cell%d", i)), i)
+				ui.Key(fmt.Sprintf("cell%d", i))
+				draw(i)
 			}
 		})
 	}})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(page, app.Config{Title: t.Name(), Width: n * width, Height: cellH}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(ConfigurePage(page, app.Config{Title: t.Name(), Width: n * width, Height: cellH}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,9 +85,9 @@ func cellInk(img image.Image, i, width int) image.Rectangle {
 // 返回每格里墨迹的包围盒。
 func nativeInkBoxes(t *testing.T, side float32, offs []float32) []image.Rectangle {
 	t.Helper()
-	img := renderCells(t, len(offs), cellW, func(c ui.C, i int) {
-		ui.Column(c).Width(cellW).PadLeft(20 + offs[i]).PadTop(20 + offs[i]).Children(func() {
-			ui.Slot(c).Size(side, side).Shrink(0).Draw(func(d *ui.DrawContext) {
+	img := renderCells(t, len(offs), cellW, func(i int) {
+		ui.Column().Width(cellW).PadLeft(20 + offs[i]).PadTop(20 + offs[i]).Children(func() {
+			ui.Slot().Size(side, side).Shrink(0).Draw(func(d *ui.DrawContext) {
 				PaintIcon(d.Canvas, icons.BrandYoutube, d.Rect, gfx.RGBA(0, 0, 0, 1))
 			})
 		})

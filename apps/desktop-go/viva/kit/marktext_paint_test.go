@@ -27,10 +27,12 @@ func markedImage(t *testing.T, pageW, pageH int, width float32, text, query stri
 	t.Helper()
 	white := gfx.RGBA(255, 255, 255, 1)
 	black := tokens.RGBA(0, 0, 0, 1)
-	h := openPage(t, still(), pageW, pageH, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Background(white).Children(func() {
-			ui.Column(c.Key("box")).Absolute().Left(10).Top(10).Width(width).Children(func() {
-				if _, ok := l.TextMarked(c.Key("m"), text, query, size, line, weight, black, opt); !ok {
+	h := openPage(t, still(), pageW, pageH, func(l *Look) {
+		ui.Column().Fill().Background(white).Children(func() {
+			ui.Key("box")
+			ui.Column().Absolute().Left(10).Top(10).Width(width).Children(func() {
+				ui.Key("m")
+				if _, ok := l.TextMarked(text, query, size, line, weight, black, opt); !ok {
 					t.Errorf("%q 里应有 %q 的命中", text, query)
 				}
 			})
@@ -91,12 +93,13 @@ func TestTextMarkedVerticalCentering(t *testing.T) {
 	white := gfx.RGBA(255, 255, 255, 1)
 	black := tokens.RGBA(0, 0, 0, 1)
 	const pitch = 50
-	h := openPage(t, still(), 320, 20+pitch*len(cases), func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Background(white).Children(func() {
+	h := openPage(t, still(), 320, 20+pitch*len(cases), func(l *Look) {
+		ui.Column().Fill().Background(white).Children(func() {
 			for i, tc := range cases {
-				cc := c.Key(fmt.Sprintf("case-%d", i))
-				ui.Column(cc).Absolute().Left(10).Top(float32(10 + i*pitch)).Width(217).Children(func() {
-					l.TextMarked(cc.Key("m"), "好的设计是尽可能少的设计", "设计", tc.size, tc.line, tc.weight, black, MarkOptions{})
+				ui.Key(fmt.Sprintf("case-%d", i))
+				ui.Column().Absolute().Left(10).Top(float32(10 + i*pitch)).Width(217).Children(func() {
+					ui.Key("m")
+					l.TextMarked("好的设计是尽可能少的设计", "设计", tc.size, tc.line, tc.weight, black, MarkOptions{})
 				})
 			}
 		})
@@ -138,12 +141,12 @@ func TestMarkShapeMatchesRoundedPath(t *testing.T) {
 	}
 	white := gfx.RGBA(255, 255, 255, 1)
 	const pitch, offset = 30, 100
-	h := openPage(t, still(), 220, 20+pitch*len(cases), func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Background(white).Children(func() {
+	h := openPage(t, still(), 220, 20+pitch*len(cases), func(l *Look) {
+		ui.Column().Fill().Background(white).Children(func() {
 			for i, tc := range cases {
 				for side := 0; side < 2; side++ {
-					cc := c.Key(fmt.Sprintf("shape-%d-%d", i, side))
-					ui.Column(cc).Absolute().Left(float32(10 + side*offset)).Top(float32(10 + i*pitch)).Width(tc.w).Height(tc.h).
+					ui.Key(fmt.Sprintf("shape-%d-%d", i, side))
+					ui.Column().Absolute().Left(float32(10 + side*offset)).Top(float32(10 + i*pitch)).Width(tc.w).Height(tc.h).
 						Draw(func(d *ui.DrawContext) {
 							if side == 0 {
 								PaintRoundedCorners(d, d.Rect, markBg, tc.rl, tc.rr, tc.rr, tc.rl)
@@ -356,11 +359,14 @@ func TestTextMarkedLabelsAndHeight(t *testing.T) {
 	}
 	white := gfx.RGBA(255, 255, 255, 1)
 	black := tokens.RGBA(0, 0, 0, 1)
-	h := openPage(t, still(), 320, 160, func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Background(white).Children(func() {
-			ui.Column(c.Key("box")).Absolute().Left(10).Top(10).Width(200).Children(func() {
-				l.TextMarked(c.Key("m"), text, "设计", size, line, WeightMedium, black, MarkOptions{})
-				l.TextPx(c.Key("after"), "AFTER", 12, 16.5, WeightNormal, black)
+	h := openPage(t, still(), 320, 160, func(l *Look) {
+		ui.Column().Fill().Background(white).Children(func() {
+			ui.Key("box")
+			ui.Column().Absolute().Left(10).Top(10).Width(200).Children(func() {
+				ui.Key("m")
+				l.TextMarked(text, "设计", size, line, WeightMedium, black, MarkOptions{})
+				ui.Key("after")
+				l.TextPx("AFTER", 12, 16.5, WeightNormal, black)
 			})
 		})
 	})

@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -48,7 +47,7 @@ func newMCPEnv() *mcpEnv {
 
 func (e *mcpEnv) open(t *testing.T) *rig {
 	t.Helper()
-	return openPage(t, func(look *kit.Look) func(c ui.C) {
+	return openPage(t, func(look *kit.Look) func() {
 		m := &sscreen.MCP{Look: look, Guard: e.guard(), Service: e.mcp, Collections: e.lib, Wake: func() {}}
 		t.Cleanup(m.Close)
 		return m.Page
@@ -259,7 +258,7 @@ func TestMCPInstallFailureReportsReasonWithoutSecrets(t *testing.T) {
 
 func TestMCPNoServiceShowsLoadFailure(t *testing.T) {
 	e := newMCPEnv()
-	r := openPage(t, func(look *kit.Look) func(c ui.C) {
+	r := openPage(t, func(look *kit.Look) func() {
 		m := &sscreen.MCP{Look: look, Guard: e.guard(), Wake: func() {}}
 		t.Cleanup(m.Close)
 		return m.Page

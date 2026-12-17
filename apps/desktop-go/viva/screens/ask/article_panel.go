@@ -172,7 +172,7 @@ func (s *Screen) takePrompt(spec ArticleSpec, v ArticleView, key string) {
 
 // ArticlePanel 声明围绕本文的对话面板：section flex h-full min-h-0 flex-col bg-background，是带名字的区域。
 // 从上到下：头部、（展开时的）本文历史、保存失败提示、消息区、底部（选段引用、联网开关、联网缺失提示、输入区）。
-func (s *Screen) ArticlePanel(c ui.C, spec ArticleSpec) {
+func (s *Screen) ArticlePanel(spec ArticleSpec) {
 	l := s.Look
 	t := l.T
 	a := &s.art
@@ -197,56 +197,63 @@ func (s *Screen) ArticlePanel(c ui.C, spec ArticleSpec) {
 
 	// 面板不声明自己的焦点作用域：它可能画在表格视图的详情浮层里，浮层的焦点陷阱只放行自己作用域里的命中区，
 	// 嵌套的作用域会让整块面板点不动。「焦点在不在面板里」改看焦点控件的位置（ArticleEscape）。
-	c = c.Key("article-ask" + spec.ScopeKey)
-	ui.Column(c).FillWidth().FillHeight().MinHeight(0).
+	ui.Key("article-ask" + spec.ScopeKey)
+	ui.Column().FillWidth().FillHeight().MinHeight(0).
 		Draw(func(d *ui.DrawContext) {
 			a.rect = d.Rect
 			l.PaintSurface(d, kit.Surface{Bg: t.Background})
 			d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleGroup, locales.ArticleAskTitle(), gfx.HitOptions{})
 		}).
 		Children(func() {
-			s.articleHeader(c, spec, v, key)
+			s.articleHeader(spec, v, key)
 			if a.history {
-				s.articleHistory(c, spec.Target.ItemID, func(id string) { s.openArticleSession(spec, key, id) })
+				s.articleHistory(spec.Target.ItemID, func(id string) { s.openArticleSession(spec, key, id) })
 			}
 			if v.SaveError != "" {
-				s.articleSaveError(c, v.SaveError)
+				s.articleSaveError(v.SaveError)
 			}
-			s.articleBody(c, spec, v)
-			s.articleFooter(c, spec, v, key)
+			s.articleBody(spec, v)
+			s.articleFooter(spec, v, key)
 		})
 }
 
 // articleHeader 是头部：flex shrink-0 items-center gap-2 border-b border-border p-3。左边标题与文章标题（单行截断），
 // 右边「新对话」「历史」两枚 text-xs 的文字钮，以及有 OnClose 时的 ×。
-func (s *Screen) articleHeader(c ui.C, spec ArticleSpec, v ArticleView, key string) {
+func (s *Screen) articleHeader(spec ArticleSpec, v ArticleView, key string) {
 	l := s.Look
 	t := l.T
 	a := &s.art
-	ui.Row(c.Key("head")).FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(2)).
+	ui.Key("head")
+	ui.Row().FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(2)).
 		PadSides(l.Space(3), l.Space(3), l.Space(3)+1, l.Space(3)).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border) }).
 		Children(func() {
-			ui.Column(c.Key("titles")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() {
+			ui.Key("titles")
+			ui.Column().Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() {
 				// 窄面板里英文标题会折成两行（渲染层 h2 不截断），所以允许折行。
-				l.Heading(c.Key("title"), 2, locales.ArticleAskTitle(), kit.TextSM, kit.WeightSemibold, t.Foreground, kit.Wrapped())
-				l.Text(c.Key("item"), v.Title, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis())
+				ui.Key("title")
+				l.Heading(2, locales.ArticleAskTitle(), kit.TextSM, kit.WeightSemibold, t.Foreground, kit.Wrapped())
+				ui.Key("item")
+				l.Text(v.Title, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis())
 			})
 			base := textBtn{Style: kit.TextXS, Weight: kit.WeightNormal, Fg: t.Foreground}
 			newBtn := base
 			newBtn.Disabled = v.Loading
-			if s.textButton(c.Key("new"), locales.ArticleAskNew(), newBtn) {
+			ui.Key("new")
+			if s.textButton(locales.ArticleAskNew(), newBtn) {
 				s.newArticleConversation(spec, key)
 			}
 			open := a.history
 			hist := base
 			hist.Expanded = &open
-			if s.textButton(c.Key("history"), locales.ArticleAskHistory(), hist) {
+			ui.Key("history")
+			if s.textButton(locales.ArticleAskHistory(), hist) {
 				a.history = !a.history
 			}
 			if spec.OnClose != nil {
 				name := locales.ArticleAskClose()
-				b := l.Button(c.Key("close"), kit.ButtonSpec{Label: "\u00d7", Name: name}, kit.ButtonStyle{
+				ui.Key("close")
+				b := l.Button(kit.ButtonSpec{Label: "\u00d7", Name: name}, kit.ButtonStyle{
 					PadX: l.Space(2), PadY: l.Space(1), Radius: l.Rem(0.25), Text: kit.TextBase, Weight: kit.WeightNormal,
 					Fg: t.Foreground,
 				}).Shrink(0)
@@ -299,14 +306,17 @@ func (s *Screen) closeArticle() {
 }
 
 // articleSaveError 是保存失败的提示：p-3 text-xs text-destructive，role="alert"，带下划线的「重试保存」。
-func (s *Screen) articleSaveError(c ui.C, message string) {
+func (s *Screen) articleSaveError(message string) {
 	l := s.Look
 	t := l.T
-	ui.Flow(c.Key("save-error")).FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(1)).LineGap(0).Pad(l.Space(3)).
+	ui.Key("save-error")
+	ui.Flow().FillWidth().Shrink(0).Items(ui.Center).Gap(l.Space(1)).LineGap(0).Pad(l.Space(3)).
 		Draw(func(d *ui.DrawContext) { markAlert(d) }).
 		Children(func() {
-			l.Text(c.Key("text"), message, kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped()).Shrink(1).MinWidth(0)
-			if s.textButton(c.Key("retry"), locales.ArticleAskRetrySave(), textBtn{
+			ui.Key("text")
+			l.Text(message, kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped()).Shrink(1).MinWidth(0)
+			ui.Key("retry")
+			if s.textButton(locales.ArticleAskRetrySave(), textBtn{
 				Style: kit.TextXS, Weight: kit.WeightNormal, Fg: t.Destructive, Underline: true,
 			}) {
 				s.spawn(func() { s.Store.Article().Persist() })
@@ -315,50 +325,57 @@ func (s *Screen) articleSaveError(c ui.C, message string) {
 }
 
 // articleBody 是消息区：min-h-0 flex-1 space-y-5 overflow-auto p-4。四种内容：加载中、读取失败（带重试）、消息列表、空态说明。
-func (s *Screen) articleBody(c ui.C, spec ArticleSpec, v ArticleView) {
+func (s *Screen) articleBody(spec ArticleSpec, v ArticleView) {
 	l := s.Look
 	t := l.T
 	a := &s.art
 	pad := l.Space(4)
-	l.ScrollAreaView(c.Key("scroll"), [4]float32{pad, pad, pad, pad}, func(view kit.ScrollView) {
+	ui.Key("scroll")
+	l.ScrollAreaView([4]float32{pad, pad, pad, pad}, func(view kit.ScrollView) {
 		if a.toEnd {
 			view.State.ScrollToEnd()
 			a.toEnd = false
 		}
 		switch {
 		case v.Loading:
-			ui.Column(c.Key("loading")).FillWidth().Draw(func(d *ui.DrawContext) { markStatus(d) }).Children(func() {
-				l.Text(c.Key("text"), locales.CommonLoading(), kit.TextBase, kit.WeightNormal, t.Foreground)
+			ui.Key("loading")
+			ui.Column().FillWidth().Draw(func(d *ui.DrawContext) { markStatus(d) }).Children(func() {
+				ui.Key("text")
+				l.Text(locales.CommonLoading(), kit.TextBase, kit.WeightNormal, t.Foreground)
 			})
 		case v.LoadError != "":
-			if l.LoadErrorState(c.Key("load-error"), v.LoadError) {
+			ui.Key("load-error")
+			if l.LoadErrorState(v.LoadError) {
 				s.spawn(func() { s.Store.Article().Open(spec.Target, spec.SessionID) })
 			}
 		case len(v.Messages) > 0:
-			ui.Column(c.Key("messages")).FillWidth().Gap(l.Space(5)).Children(func() {
+			ui.Key("messages")
+			ui.Column().FillWidth().Gap(l.Space(5)).Children(func() {
 				for _, m := range v.Messages {
-					s.articleCard(c, m, v.Running)
+					s.articleCard(m, v.Running)
 				}
 			})
 		default:
 			// text-sm leading-7 text-muted-foreground
-			l.TextPx(c.Key("empty"), locales.ArticleAskEmpty(), 14, 28, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+			ui.Key("empty")
+			l.TextPx(locales.ArticleAskEmpty(), 14, 28, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 		}
 	}).FillWidth().Grow(1).MinHeight(0).Follow(true)
 }
 
 // articleFooter 是底部：shrink-0 space-y-2 border-t border-border p-3。
-func (s *Screen) articleFooter(c ui.C, spec ArticleSpec, v ArticleView, key string) {
+func (s *Screen) articleFooter(spec ArticleSpec, v ArticleView, key string) {
 	l := s.Look
 	t := l.T
 	a := &s.art
 	art := s.Store.Article()
 	draft := art.Draft(key)
-	ui.Column(c.Key("footer")).FillWidth().Shrink(0).Gap(l.Space(2)).PadSides(l.Space(3)+1, l.Space(3), l.Space(3), l.Space(3)).
+	ui.Key("footer")
+	ui.Column().FillWidth().Shrink(0).Gap(l.Space(2)).PadSides(l.Space(3)+1, l.Space(3), l.Space(3), l.Space(3)).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border) }).
 		Children(func() {
 			if q := draft.Quote; q != nil && q.Selection != nil {
-				s.articleQuote(c, key, q)
+				s.articleQuote(key, q)
 			}
 			webTop, webBottom := float32(6), float32(2)
 			if s.Look.RootPx < 15 || s.Look.RootPx > 17 {
@@ -370,8 +387,10 @@ func (s *Screen) articleFooter(c ui.C, spec ArticleSpec, v ArticleView, key stri
 			}
 			// 开关按钮是行内元素，只占自己的宽度（外层 Row 吃掉 Column 的拉伸）；勾选符与文字是相邻的两个文本节点。
 			// 它落在父级 16px/24px 行高的 strut 行盒里：行盒 24 高，按钮（16 高）中档从第 6 px 起（上 +6、下 +2）；小、大档像素取整后实测各上移 1px（5 / 3）。
-			ui.Row(c.Key("web-wrap")).PadSides(webTop, 0, webBottom, 0).Children(func() {
-				if s.textButton(c.Key("web"), label+locales.ArticleAskWeb(), textBtn{
+			ui.Key("web-wrap")
+			ui.Row().PadSides(webTop, 0, webBottom, 0).Children(func() {
+				ui.Key("web")
+				if s.textButton(label+locales.ArticleAskWeb(), textBtn{
 					Style: kit.TextXS, Weight: kit.WeightNormal, Fg: t.MutedForeground,
 					Role: gfx.RoleSwitch, Checked: v.WebEnabled, Disabled: v.Running,
 					Runs: []string{label, locales.ArticleAskWeb()},
@@ -380,9 +399,9 @@ func (s *Screen) articleFooter(c ui.C, spec ArticleSpec, v ArticleView, key stri
 				}
 			})
 			if art.MissingSearch() {
-				s.articleMissingSearch(c, spec, key)
+				s.articleMissingSearch(spec, key)
 			}
-			s.chatComposer(c, &a.in, composerSpec{
+			s.chatComposer(&a.in, composerSpec{
 				Key: key, Running: v.Running, Disabled: art.Submitting() || v.Loading || v.LoadError != "",
 				OnSend: func() { s.sendArticle(spec, key, false) },
 				OnStop: art.Stop,
@@ -392,7 +411,7 @@ func (s *Screen) articleFooter(c ui.C, spec ArticleSpec, v ArticleView, key stri
 
 // articleQuote 是引用的选段：rounded border border-border p-2 text-xs，上面是「阅读视图 · 楼层」，选段最高 6rem 可滚动、保留换行，
 // 下面「移除选段」。
-func (s *Screen) articleQuote(c ui.C, key string, q *aiflow.ArticleTarget) {
+func (s *Screen) articleQuote(key string, q *aiflow.ArticleTarget) {
 	l := s.Look
 	t := l.T
 	head := articleViewLabel(q.View)
@@ -400,17 +419,23 @@ func (s *Screen) articleQuote(c ui.C, key string, q *aiflow.ArticleTarget) {
 		head += fmt.Sprintf(" \u00b7 %d", *q.Floor)
 	}
 	selection := *q.Selection
-	ui.Column(c.Key("quote")).FillWidth().Pad(l.Space(2) + 1).
+	ui.Key("quote")
+	ui.Column().FillWidth().Pad(l.Space(2) + 1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(0.25)})
 		}).
 		Children(func() {
-			l.Text(c.Key("head"), head, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginBottom(l.Space(1))
-			l.ScrollArea(c.Key("scroll"), [4]float32{}, func() {
-				l.Text(c.Key("text"), selection, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Wrapped())
+			ui.Key("head")
+			l.Text(head, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginBottom(l.Space(1))
+			ui.Key("scroll")
+			l.ScrollArea([4]float32{}, func() {
+				ui.Key("text")
+				l.Text(selection, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Wrapped())
 			}).FillWidth().MaxHeight(l.Rem(6))
-			ui.Row(c.Key("remove-wrap")).MarginTop(l.Space(1)).Children(func() {
-				if s.textButton(c.Key("remove"), locales.ArticleAskRemoveQuote(), textBtn{
+			ui.Key("remove-wrap")
+			ui.Row().MarginTop(l.Space(1)).Children(func() {
+				ui.Key("remove")
+				if s.textButton(locales.ArticleAskRemoveQuote(), textBtn{
 					Style: kit.TextXS, Weight: kit.WeightNormal, Fg: t.Primary,
 				}) {
 					s.Store.Article().SetQuote(key, nil)
@@ -442,23 +467,29 @@ func articleViewLabel(view string) string {
 
 // articleMissingSearch 是「尚未配置联网搜索，问题已保留」：role="alert" space-y-2 rounded border border-border p-2 text-xs，
 // 「前往配置」去设置的 AI 分区，「关闭联网后发送」关掉联网开关再发。
-func (s *Screen) articleMissingSearch(c ui.C, spec ArticleSpec, key string) {
+func (s *Screen) articleMissingSearch(spec ArticleSpec, key string) {
 	l := s.Look
 	t := l.T
-	ui.Column(c.Key("no-search")).FillWidth().Gap(l.Space(2)).Pad(l.Space(2) + 1).
+	ui.Key("no-search")
+	ui.Column().FillWidth().Gap(l.Space(2)).Pad(l.Space(2) + 1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(0.25)})
 			markAlert(d)
 		}).
 		Children(func() {
-			l.Text(c.Key("text"), locales.ArticleAskNoSearch(), kit.TextXS, kit.WeightNormal, t.Foreground, kit.Wrapped())
-			ui.Flow(c.Key("buttons")).FillWidth().LineGap(0).Items(ui.Center).Children(func() {
+			ui.Key("text")
+			l.Text(locales.ArticleAskNoSearch(), kit.TextXS, kit.WeightNormal, t.Foreground, kit.Wrapped())
+			ui.Key("buttons")
+			ui.Flow().FillWidth().LineGap(0).Items(ui.Center).Children(func() {
 				base := textBtn{Style: kit.TextXS, Weight: kit.WeightNormal, Fg: t.Primary}
-				if s.textButton(c.Key("configure"), locales.ArticleAskConfigure(), base) && s.Store.OnOpenSettingsAI != nil {
+				ui.Key("configure")
+				if s.textButton(locales.ArticleAskConfigure(), base) && s.Store.OnOpenSettingsAI != nil {
 					s.Store.OnOpenSettingsAI()
 				}
-				ui.Row(c.Key("offline-wrap")).MarginLeft(l.Space(3)).Children(func() {
-					if s.textButton(c.Key("offline"), locales.ArticleAskSendOffline(), base) {
+				ui.Key("offline-wrap")
+				ui.Row().MarginLeft(l.Space(3)).Children(func() {
+					ui.Key("offline")
+					if s.textButton(locales.ArticleAskSendOffline(), base) {
 						s.sendArticle(spec, key, true)
 					}
 				})

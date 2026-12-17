@@ -52,9 +52,9 @@ func TestChromeDisclosureMarkerAdvanceMatchesTheRenderLayer(t *testing.T) {
 func paintedMarker(t *testing.T, c disclosureCase, open bool) image.Image {
 	t.Helper()
 	m := ChromeDisclosureMarker(c.size, c.line, 1)
-	return renderCells(t, 1, cellW, func(cell ui.C, _ int) {
-		ui.Column(cell).Width(cellW).PadTop(c.top - 100*float32(math.Floor(float64(c.top)/100))).Children(func() {
-			ui.Slot(cell).Size(m.Advance, c.line).Shrink(0).Draw(func(d *ui.DrawContext) {
+	return renderCells(t, 1, cellW, func(_ int) {
+		ui.Column().Width(cellW).PadTop(c.top - 100*float32(math.Floor(float64(c.top)/100))).Children(func() {
+			ui.Slot().Size(m.Advance, c.line).Shrink(0).Draw(func(d *ui.DrawContext) {
 				PaintDisclosure(d, d.Rect, m, open, tokens.RGBA(0, 0, 0, 1))
 			})
 		})

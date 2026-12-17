@@ -76,37 +76,40 @@ func (f *FlareSolverr) config() settings.FlareSolverr {
 }
 
 // Page 声明整块：border border-border rounded-xl p-4，里面 space-y-3。
-func (f *FlareSolverr) Page(c ui.C) {
+func (f *FlareSolverr) Page() {
 	l := f.Look
 	t := l.T
 	f.mb.drain()
 	f.sync()
 	surface := kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(0.75)}
-	ui.Column(c).FillWidth().MinWidth(0).Pad(l.Space(4) + 1).Gap(l.Space(3)).
+	ui.Column().FillWidth().MinWidth(0).Pad(l.Space(4) + 1).Gap(l.Space(3)).
 		Draw(func(d *ui.DrawContext) { l.PaintSurface(d, surface) }).
 		Children(func() {
-			f.header(c)
-			l.Text(c, locales.WebCaptureSolverHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
-			f.fields(c)
+			f.header()
+			l.Text(locales.WebCaptureSolverHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+			f.fields()
 			hint := locales.WebCaptureSolverLocalHint()
 			if f.draft.Connection == "ssh" {
 				hint = locales.WebCaptureSolverRemoteHint()
 			}
-			l.Text(c.Key("hint2"), hint, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
-			f.buttons(c)
+			ui.Key("hint2")
+			l.Text(hint, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+			f.buttons()
 			if f.message != "" {
-				l.Text(c.Key("message"), f.message, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Wrapped())
+				ui.Key("message")
+				l.Text(f.message, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Wrapped())
 			}
 		})
 }
 
 // header 是标题加启用开关（flex items-center justify-between gap-3）。
-func (f *FlareSolverr) header(c ui.C) {
+func (f *FlareSolverr) header() {
 	l := f.Look
-	ui.Row(c.Key("header")).FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(3)).Children(func() {
-		l.Heading(c, 3, locales.WebCaptureSolverTitle(), kit.TextSM, kit.WeightMedium, l.T.Foreground, kit.Wrapped()).Shrink(1).MinWidth(0)
+	ui.Key("header")
+	ui.Row().FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(3)).Children(func() {
+		l.Heading(3, locales.WebCaptureSolverTitle(), kit.TextSM, kit.WeightMedium, l.T.Foreground, kit.Wrapped()).Shrink(1).MinWidth(0)
 		on := f.draft.Enabled
-		sw := l.SwitchWith(c, &on, kit.SwitchSpec{Label: locales.WebCaptureSolverEnable(), Disabled: f.busy})
+		sw := l.SwitchWith(&on, kit.SwitchSpec{Label: locales.WebCaptureSolverEnable(), Disabled: f.busy})
 		if sw.Clicked() && !f.busy {
 			f.draft.Enabled, f.message = on, ""
 		}
@@ -114,11 +117,12 @@ func (f *FlareSolverr) header(c ui.C) {
 }
 
 // fields 是连接方式、端口与（SSH 时的）主机别名：grid gap-3，sm 起两列，主机别名占满两列。
-func (f *FlareSolverr) fields(c ui.C) {
+func (f *FlareSolverr) fields() {
 	l := f.Look
-	wide := l.ViewportWidth(c) >= solverGridBreakpoint
+	wide := l.ViewportWidth() >= solverGridBreakpoint
 	cell := func(key string, label string, body func()) {
-		col := ui.Column(c.Key(key)).MinWidth(0).Gap(l.Space(1)) // label space-y-1 min-w-0
+		ui.Key(key)
+		col := ui.Column().MinWidth(0).Gap(l.Space(1)) // label space-y-1 min-w-0
 		if wide && key != "ssh-host" {
 			col = col.Grow(1).Basis(0)
 		} else {
@@ -127,16 +131,17 @@ func (f *FlareSolverr) fields(c ui.C) {
 		col.Children(func() {
 			// 渲染层的标签是 <label> 里的内联 <span class="text-sm">：行盒由外层的 16px/24px 行高撑成 24px，14px 的文字按基线落在其中，
 			// 比单独一行 20px 的文字低 3px、行盒高 4px（实测：文字顶低 3px，控件顶低 4px）。
-			lc := c.Key(key + "-label")
-			ui.Column(lc).FillWidth().Height(l.Rem(1.5)).PadTop(l.Rem(0.1875)).Children(func() {
-				l.Text(lc.Key("text"), label, kit.TextSM, kit.WeightNormal, l.T.Foreground)
+			ui.Key(key + "-label")
+			ui.Column().FillWidth().Height(l.Rem(1.5)).PadTop(l.Rem(0.1875)).Children(func() {
+				ui.Key("text")
+				l.Text(label, kit.TextSM, kit.WeightNormal, l.T.Foreground)
 			})
 			body()
 		})
 	}
 	connection := func() {
 		cell("connection", locales.WebCaptureSolverConnection(), func() {
-			picked, ok := l.Select(c, &f.connSel, kit.SelectSpec{
+			picked, ok := l.Select(&f.connSel, kit.SelectSpec{
 				Label: locales.WebCaptureSolverConnection(), Value: f.draft.Connection,
 				Options: []kit.SelectOption{
 					{Value: "local", Label: locales.WebCaptureSolverLocal()},
@@ -153,16 +158,19 @@ func (f *FlareSolverr) fields(c ui.C) {
 	}
 	port := func() {
 		cell("port", locales.WebCaptureSolverPort(), func() {
-			f.input(c.Key("port-input"), &f.port, kit.SettingsInputSpec{Name: locales.WebCaptureSolverPort()})
+			ui.Key("port-input")
+			f.input(&f.port, kit.SettingsInputSpec{Name: locales.WebCaptureSolverPort()})
 		})
 	}
 	host := func() {
 		cell("ssh-host", locales.WebCaptureSolverHost(), func() {
-			f.input(c.Key("host-input"), &f.sshHost, kit.SettingsInputSpec{Name: locales.WebCaptureSolverHost(), Placeholder: "my-server"})
+			ui.Key("host-input")
+			f.input(&f.sshHost, kit.SettingsInputSpec{Name: locales.WebCaptureSolverHost(), Placeholder: "my-server"})
 		})
 	}
 	if wide {
-		ui.Row(c.Key("grid")).FillWidth().Gap(l.Space(3)).Children(func() {
+		ui.Key("grid")
+		ui.Row().FillWidth().Gap(l.Space(3)).Children(func() {
 			connection()
 			port()
 		})
@@ -176,9 +184,9 @@ func (f *FlareSolverr) fields(c ui.C) {
 }
 
 // input 声明一个文本框：编辑清掉上一条结果；测试进行中文字不能改（渲染层 disabled={busy}），编辑后退回原文。
-func (f *FlareSolverr) input(c ui.C, fld *ui.Field, spec kit.SettingsInputSpec) {
+func (f *FlareSolverr) input(fld *ui.Field, spec kit.SettingsInputSpec) {
 	before := fld.Text()
-	box := f.Look.SettingsInput(c, fld, spec)
+	box := f.Look.SettingsInput(fld, spec)
 	if !box.Changed() {
 		return
 	}
@@ -190,18 +198,21 @@ func (f *FlareSolverr) input(c ui.C, fld *ui.Field, spec kit.SettingsInputSpec) 
 }
 
 // buttons 是「测试连接」与「保存设置」（flex gap-2）：rounded-lg px-3 py-2 text-sm，测试带边框，保存是主色实心；测试进行中都禁用。
-func (f *FlareSolverr) buttons(c ui.C) {
+func (f *FlareSolverr) buttons() {
 	l := f.Look
 	t := l.T
 	base := kit.ButtonStyle{Radius: l.Rem(0.75), PadX: l.Space(3), PadY: l.Space(2), Text: kit.TextSM, Weight: kit.WeightNormal}
 	check, save := base, base
 	check.Fg, check.Border, check.BorderW = t.Foreground, t.Border, 1
 	save.Fg, save.Bg = t.PrimaryForeground, t.Primary
-	ui.Row(c.Key("buttons")).FillWidth().Gap(l.Space(2)).Children(func() {
-		if l.Button(c.Key("check"), kit.ButtonSpec{Label: locales.WebCaptureSolverCheck(), Disabled: f.busy}, check).Clicked() {
+	ui.Key("buttons")
+	ui.Row().FillWidth().Gap(l.Space(2)).Children(func() {
+		ui.Key("check")
+		if l.Button(kit.ButtonSpec{Label: locales.WebCaptureSolverCheck(), Disabled: f.busy}, check).Clicked() {
 			f.check()
 		}
-		if l.Button(c.Key("save"), kit.ButtonSpec{Label: locales.WebCaptureSolverSave(), Disabled: f.busy}, save).Clicked() {
+		ui.Key("save")
+		if l.Button(kit.ButtonSpec{Label: locales.WebCaptureSolverSave(), Disabled: f.busy}, save).Clicked() {
 			f.save()
 		}
 	})

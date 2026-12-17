@@ -31,17 +31,18 @@ type SwitchSpec struct {
 // 同样补间：环的宽度从 0 长到 2px、不透明度从 0 到 0.5。没有悬停与按下的样式。
 //
 // *on 在点击时由 Viva 写回；返回的 Box 的 Clicked/Changed 照常可用。
-func (l *Look) Switch(c ui.C, on *bool, label string) ui.Box {
-	return l.SwitchWith(c, on, SwitchSpec{Label: label})
+func (l *Look) Switch(on *bool, label string) ui.Box {
+	return l.SwitchWith(on, SwitchSpec{Label: label})
 }
 
 // SwitchWith 是带选项的 Switch。
-func (l *Look) SwitchWith(c ui.C, on *bool, spec SwitchSpec) ui.Box {
+func (l *Look) SwitchWith(on *bool, spec SwitchSpec) ui.Box {
 	t := l.T
 	checked := *on
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	// 过渡进度挂在专用的动画 ID 上：SwitchBase 的命中 ID 由 *on 的地址决定，取不到。
-	anim := ui.ID(c.Key("anim"))
+	ui.Key("anim")
+	anim := ui.ID()
 	width, height := l.Rem(3), l.Rem(1.75)
 	diameter, top := l.Rem(1.25), l.Rem(0.125)
 	border, off, travel := float32(2), float32(2), float32(20) // 边框宽、未选中的 left、旋钮行程（px 字面量）
@@ -53,7 +54,7 @@ func (l *Look) SwitchWith(c ui.C, on *bool, spec SwitchSpec) ui.Box {
 	radius := height / 2
 
 	// flex-shrink-0：窄行里让说明文字让位，开关保持原宽。
-	track := ui.SwitchBase(c, on, spec.Label).Size(width, height).Shrink(0).HitOutset(0, 0, 0, 0)
+	track := ui.SwitchBase(on, spec.Label).Size(width, height).Shrink(0).HitOutset(0, 0, 0, 0)
 	if spec.Disabled {
 		track = track.Disabled(true)
 	} else {

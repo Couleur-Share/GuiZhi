@@ -137,14 +137,14 @@ func (b *preWrapLayout) MeasureHeight(ctx *ui.LayoutContext) float32 {
 
 // TextPreWrap 是保留换行与空白的文字（pre-wrap），query 非空（去首尾空白后）时把每一处命中画成 mark。
 // size、line 是逻辑像素；返回的盒子占满可用宽度，高度是行数乘行高。
-func (l *Look) TextPreWrap(c ui.C, s, query string, size, line, weight float32, color tokens.Color, view PreWrapView) ui.Box {
+func (l *Look) TextPreWrap(s, query string, size, line, weight float32, color tokens.Color, view PreWrapView) ui.Box {
 	layout := &preWrapLayout{
-		look: l, canvas: c.Canvas(), text: s, query: strings.TrimSpace(query),
+		look: l, canvas: ui.Canvas(), text: s, query: strings.TrimSpace(query),
 		size: size, weight: weight, line: line, pad: l.Space(0.5),
 	}
 	dy := BaselineShift(weight, size, line, l.Scale)
 	radius := l.Rem(0.75) - 4 // rounded-sm：calc(var(--radius) - 4px)
-	return ui.CustomLayout(c, layout).FillWidth().Draw(func(d *ui.DrawContext) {
+	return ui.CustomLayout(layout).FillWidth().Draw(func(d *ui.DrawContext) {
 		res := layout.resultAt(d.Rect.Width)
 		if view.Layout != nil {
 			view.Layout(d.Rect, len(res.marks), func(i int) float32 {

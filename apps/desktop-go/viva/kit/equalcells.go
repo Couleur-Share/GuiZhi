@@ -27,8 +27,8 @@ type EqualCells struct {
 }
 
 // EqualCellsBox 声明一个占满可用宽度的 EqualCells 容器，返回 Box 以便继续链式设置（Pad 等），最后自己调用 Children。
-func EqualCellsBox(c ui.C, cells *EqualCells) ui.Box {
-	return ui.CustomLayout(c, cells).FillWidth()
+func EqualCellsBox(cells *EqualCells) ui.Box {
+	return ui.CustomLayout(cells).FillWidth()
 }
 
 // MeasureWidth 是内容想要的宽度：各孩子首选宽度加间距（占满宽度的容器用不到）。

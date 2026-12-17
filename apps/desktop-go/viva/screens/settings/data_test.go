@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -39,7 +38,7 @@ func newDataEnv() *dataEnv {
 // open 打开「数据与备份」页（页面自带服务；关闭时收尾后台工作）。
 func (e *dataEnv) open(t *testing.T) *rig {
 	t.Helper()
-	return openPage(t, func(look *kit.Look) func(c ui.C) {
+	return openPage(t, func(look *kit.Look) func() {
 		d := &sscreen.Data{
 			Look: look, Store: e.store, Guard: e.guard(), Runtime: e.data, Backup: e.backup, Transfer: e.cfg, Wake: func() {},
 		}
@@ -66,7 +65,7 @@ func (r *rig) reveal(role gfx.Role, name string) {
 	for i := 0; i < 40; i++ {
 		n, ok := r.node(role, name)
 		dy := float32(260)
-		if ok {
+		if ok && n.Bounds.Width > 0 && n.Bounds.Height > 0 {
 			y := n.Bounds.Y + n.Bounds.Height/2
 			if y > 30 && y < 785 || y == last {
 				return
@@ -163,6 +162,7 @@ func TestDataListAndFolderButtons(t *testing.T) {
 		legacyBackup("knowledge-auto-2.db", services.BackupKindAuto, 900),
 	})
 	r := e.open(t)
+	r.reveal(gfx.RoleButton, locales.SettingsBackupNow())
 	waitUntil(r, "快照列表出现", func() bool { return r.hasText("knowledge-manual-1.db") })
 	if !r.hasText("3.0 MB") || !r.hasText("900 B") {
 		t.Error("列表里应有文件大小（不足 1 KB 按字节显示）")
@@ -203,11 +203,13 @@ func TestDataFolderButtonsStayDisabledWithoutPaths(t *testing.T) {
 func TestDataEmptyAndListLoadError(t *testing.T) {
 	e := newDataEnv()
 	r := e.open(t)
+	r.reveal(gfx.RoleButton, locales.SettingsBackupNow())
 	waitUntil(r, "空态", func() bool { return r.hasText(locales.SettingsBackupEmpty()) })
 
 	e2 := newDataEnv()
 	e2.backup.Fail("List", errors.New("db busy"))
 	r2 := e2.open(t)
+	r2.reveal(gfx.RoleButton, locales.SettingsBackupNow())
 	waitUntil(r2, "读取失败", func() bool { return r2.hasText("db busy") })
 	if r2.hasText(locales.SettingsBackupEmpty()) {
 		t.Error("读取失败不能渲染成空态")
@@ -226,6 +228,7 @@ func TestDataEmptyAndListLoadError(t *testing.T) {
 func TestDataCreateBackupSuccessAndRetry(t *testing.T) {
 	e := newDataEnv()
 	r := e.open(t)
+	r.reveal(gfx.RoleButton, locales.SettingsBackupNow())
 	waitUntil(r, "空态", func() bool { return r.hasText(locales.SettingsBackupEmpty()) })
 
 	e.backup.Fail("Create", errors.New("disk full"))
@@ -249,6 +252,7 @@ func TestDataBusyDisablesOtherActions(t *testing.T) {
 	e := newDataEnv()
 	e.backup.SetLegacy([]services.BackupInfo{legacyBackup("a.db", services.BackupKindManual, 1024)})
 	r := e.open(t)
+	r.reveal(gfx.RoleButton, locales.SettingsBackupNow())
 	waitUntil(r, "列表出现", func() bool { return r.hasText("a.db") })
 
 	release := e.backup.Hold("Create")
@@ -269,6 +273,7 @@ func TestDataRestoreConfirmCancelAndFailure(t *testing.T) {
 	e := newDataEnv()
 	e.backup.SetLegacy([]services.BackupInfo{legacyBackup("knowledge-manual-1.db", services.BackupKindManual, 4096)})
 	r := e.open(t)
+	r.reveal(gfx.RoleButton, locales.SettingsBackupNow())
 	waitUntil(r, "列表出现", func() bool { return r.hasText("knowledge-manual-1.db") })
 
 	r.press(gfx.RoleButton, locales.SettingsBackupRestore())
@@ -308,6 +313,7 @@ func TestDataDeleteConfirmCancelAndFailure(t *testing.T) {
 	e := newDataEnv()
 	e.backup.SetLegacy([]services.BackupInfo{legacyBackup("old.db", services.BackupKindAuto, 4096)})
 	r := e.open(t)
+	r.reveal(gfx.RoleButton, locales.SettingsBackupNow())
 	waitUntil(r, "列表出现", func() bool { return r.hasText("old.db") })
 
 	r.press(gfx.RoleButton, locales.SettingsBackupDelete())

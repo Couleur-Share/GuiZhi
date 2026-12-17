@@ -22,7 +22,7 @@ type Scene struct {
 	ID string
 	// Build 按装配好的外观返回页面函数。场景自带它需要的状态（例如内存里的设置存取），
 	// 每次渲染都应从初始状态开始，保证对照是确定的。
-	Build func(look *kit.Look) func(c ui.C)
+	Build func(look *kit.Look) func()
 	// Steps 可选：画面首次稳定后、采集前，像用户那样操作界面，把它带到要对照的状态（滚动、点开下拉……）。
 	// 与渲染层场景的 enter 一一对应；做完后会让动画走完、画面再次稳定。
 	Steps func(s *headless.Session) error
@@ -30,7 +30,7 @@ type Scene struct {
 	// 操作步骤要用到装配页面时新建的状态（Store 之类）时用它：同一个 Scene 值会被并行渲染多次（单元测试里每个样本一次），
 	// 状态存在场景值上就会串线；Prepare 每次渲染新建自己的一份，步骤闭包拿的是自己那份。
 	// Build 仍须可用（模糊背景的「对话框打开之前」渲染只走 Build，见 BackdropSpec.BaseSteps）。
-	Prepare func(look *kit.Look) (view func(c ui.C), steps func(s *headless.Session) error)
+	Prepare func(look *kit.Look) (view func(), steps func(s *headless.Session) error)
 	// Spec 可选：场景自己的外观，输入是变体的外观。渲染层场景在操作中会改变主题（选「自定义」会按十六进制重新取色相与饱和度），
 	// 对照的是改变之后的画面，所以这类场景用它把变体的外观换成改变之后的样子。
 	Spec func(base kit.Spec) kit.Spec
@@ -85,7 +85,7 @@ func render(s Scene, v Variant, region Region, wantImage bool) (*Facts, image.Im
 	look.Viewport = float32(vw)
 	look.Scale = 1
 	background := look.Col(look.T.Background)
-	var view func(c ui.C)
+	var view func()
 	steps := s.Steps
 	if s.Prepare != nil {
 		view, steps = s.Prepare(look)
@@ -94,13 +94,13 @@ func render(s Scene, v Variant, region Region, wantImage bool) (*Facts, image.Im
 	}
 	// 与窗口一致：每次绘制开始登记 Tab 停靠点，按键经 TabKey（Tab 可达与聚焦跟随滚动，台账 B-030）。
 	declare := view
-	view = func(c ui.C) {
+	view = func() {
 		look.BeginPaint()
-		declare(c)
+		declare()
 	}
 	page := ui.NewPage(ui.PageConfig{View: view, Theme: &look.Theme, Background: &background})
 	var canvas gfx.Canvas
-	config := ui.Configure(page, app.Config{Title: s.ID, Width: region.Width, Height: region.Height})
+	config := kit.ConfigurePage(page, app.Config{Title: s.ID, Width: region.Width, Height: region.Height})
 	config.OnKey = kit.KeyFirst(look.OnKey, config.OnKey) // 与窗口同一处接线（app.bindInput）
 	// 带修饰键的可打印字符（知识库详情的 Ctrl+S、Ctrl+F、Alt+Z）单走 OnShortcut，同样与窗口一致。
 	config.OnShortcut = kit.KeyFirst(look.OnShortcut, config.OnShortcut)
@@ -197,18 +197,25 @@ func collectViva(session *headless.Session, scene string, v Variant, region Regi
 	snap := session.Snapshot()
 	f := &Facts{
 		Schema: SchemaVersion, Scene: scene, Variant: v, Region: region,
-		Capture: Capture{DPR: 1, Engine: "viva v0.6.9"},
+		Capture: Capture{DPR: 1, Engine: "viva v0.7.0"},
 	}
 	var secure []secureBox // 口令框的外框与所在层：同层、框里的文字（占位符或圆点）不进事实，口径同渲染层（见下）
-	for _, n := range session.Access() {
-		f.Nodes = append(f.Nodes, nodeOf(n))
-	}
-	// 口令框取自命中区而不是可访问树：模态对话框打开后背后页面的节点退出可访问树（A-015），页面上的口令框仍在命中区里，
-	// 它的占位符文字也仍在画面上（渲染层采集同样跳过 type=password，不论它是否在遮罩背后）。
+	offscreen := map[gfx.ID]bool{}
 	for _, h := range snap.Hits {
+		if h.Offscreen {
+			offscreen[h.ID] = true
+		}
 		if h.Secure {
 			secure = append(secure, secureBox{h.Bounds, h.Layer})
 		}
+	}
+	for _, n := range session.Access() {
+		// Viva v0.7.0 给刚滚出滚动容器（裁剪余量内）或持焦点的离屏控件保留 0×0 的键盘停靠点；
+		// 可视无障碍口径仍按台账 A-010 只收画在可视区内的控件。
+		if offscreen[n.ID] && n.Bounds.Width <= 0 && n.Bounds.Height <= 0 {
+			continue
+		}
+		f.Nodes = append(f.Nodes, nodeOf(n))
 	}
 	for i, t := range snap.Texts {
 		if insideAny(secure, t.Bounds, t.Layer) {
@@ -330,10 +337,18 @@ func clippedOutX(t gfx.Text, painted float64) bool {
 
 // isDrawn 报告 text 是否真的被画出来了：labels 里有同样内容、位置相差不超过 1 个逻辑像素
 // （绘制时位置会取整）的一行。被裁剪得一点不剩的文字不会成为 label。
+// Viva 0.7.0 对等宽网格行（Mono）左右各扩出 1 个字格的探出区（overhangCells = 1），
+// label.Bounds.X 会左移 CellWidth 并把字元列号右移 1 列（字形实际绘制位置不变），匹配时一并接纳该偏移。
 func isDrawn(labels []app.Label, text gfx.Text) bool {
 	for _, l := range labels {
-		if l.Value == text.Value &&
-			math.Abs(float64(l.Bounds.X-text.Bounds.X)) <= 1 && math.Abs(float64(l.Bounds.Y-text.Bounds.Y)) <= 1 {
+		if l.Value != text.Value || math.Abs(float64(l.Bounds.Y-text.Bounds.Y)) > 1 {
+			continue
+		}
+		dx := math.Abs(float64(l.Bounds.X - text.Bounds.X))
+		if text.Style.Mono && text.CellWidth > 0 {
+			dx = min(dx, math.Abs(float64(l.Bounds.X-(text.Bounds.X-text.CellWidth))))
+		}
+		if dx <= 1 {
 			return true
 		}
 	}

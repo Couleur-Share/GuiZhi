@@ -22,36 +22,40 @@ const handleKeyStep = 16
 //
 // 键盘用 Box.Shortcut 注册，而具名的容器按「焦点落在容器里面」匹配，焦点就在容器自己身上时匹配不到（同 kit.ColumnResizer）；
 // 所以绝对定位的外壳挂快捷键，把手本体（命中区、拖动、竖条）在里面拿焦点。
-func (s *Screen) columnHandle(c ui.C, col tableColumn) {
+func (s *Screen) columnHandle(col tableColumn) {
 	l := s.Look
-	hc := c.Key("handle-" + string(col.ID))
-	shell := ui.Column(hc).Absolute().Top(0).Bottom(0).Right(-l.Rem(0.25)).Width(l.Rem(0.5))
+	ui.Key("handle-" + string(col.ID))
+	shell := ui.Column().Absolute().Top(0).Bottom(0).Right(-l.Rem(0.25)).Width(l.Rem(0.5))
 	if shell.Shortcut(0, "left") {
 		s.setColumnWidth(col.ID, col.Width-handleKeyStep, true)
 	}
 	if shell.Shortcut(0, "right") {
 		s.setColumnWidth(col.ID, col.Width+handleKeyStep, true)
 	}
-	shell.Children(func() { s.columnHandleBar(hc.Key("bar"), col) })
+	shell.Children(func() {
+		ui.Key("bar")
+		s.columnHandleBar(col)
+	})
 }
 
 // columnHandleBar 是把手本体：占满外壳，带命中区、指针拖动与竖条的绘制。
-func (s *Screen) columnHandleBar(c ui.C, col tableColumn) {
+func (s *Screen) columnHandleBar(col tableColumn) {
 	l := s.Look
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	st := s.table.resizer(col.ID)
 	name := locales.LibraryResizeColumn(col.Label())
-	box := ui.Column(c).FillWidth().FillHeight().
+	box := ui.Column().FillWidth().FillHeight().
 		HitWith(id, name, gfx.HitOptions{
 			Role: gfx.RoleSeparator, Cursor: gfx.PointerCursorResizeHorizontal, Hint: name,
 			// 可聚焦的 separator 在浏览器的可访问树里带默认的取值范围（aria-valuenow 50、范围 0–100）。
 			Range: gfx.ValueRange{Now: 50, Min: 0, Max: 100, Set: true},
 		})
 	state := box.State()
-	hover := l.HoverProgress(c, id, 0, state.Hovered || st.dragging || state.FocusVisible, kit.DurationQuick)
-	drag := l.HoverProgress(c, id, 1, st.dragging, kit.DurationQuick)
+	hover := l.HoverProgress(id, 0, state.Hovered || st.dragging || state.FocusVisible, kit.DurationQuick)
+	drag := l.HoverProgress(id, 1, st.dragging, kit.DurationQuick)
 	bar := kit.MixToken(kit.MixToken(t.Primary.WithAlpha(0), t.Primary.WithAlpha(0.7), hover), t.Primary, drag)
+	l.WatchLayout()
 	box.Draw(func(d *ui.DrawContext) {
 		canvas := d.Canvas
 		if ev, ok := canvas.PointerOn(id); ok {
@@ -63,13 +67,13 @@ func (s *Screen) columnHandleBar(c ui.C, col tableColumn) {
 				st.moved = true
 				s.setColumnWidth(col.ID, st.startWidth+ev.X-st.startX, false)
 				canvas.Consume()
-				canvas.RequestFrame()
+				l.RequestLayout(d)
 			case ev.Kind == gfx.PointerUp && st.dragging:
 				st.dragging = false
 				// 点一下把手没有拖动：不保存（否则默认列宽被写成偏好，之后默认值再变也不会生效）。
 				s.setColumnWidth(col.ID, st.startWidth+ev.X-st.startX, st.moved)
 				canvas.Consume()
-				canvas.RequestFrame()
+				l.RequestLayout(d)
 			}
 		}
 		// absolute inset-y-1 left-1/2 w-0.5 -translate-x-1/2 rounded-full

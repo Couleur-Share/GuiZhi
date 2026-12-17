@@ -82,24 +82,29 @@ func (d *Data) Close() {
 }
 
 // Page 声明整页：标题加五个分区，再加对话框（浮层，不占版面）。
-func (d *Data) Page(c ui.C) {
+func (d *Data) Page() {
 	l := d.Look
 	d.w.drain()
 	d.start()
 	d.repo.Look, d.repo.Guard, d.repo.Backup, d.repo.Wake, d.repo.Locale = l, d.Guard, d.Backup, d.Wake, d.Locale
 	d.transfer.Look, d.transfer.Guard, d.transfer.Service, d.transfer.Runtime, d.transfer.Wake, d.transfer.Locale = l, d.Guard, d.Transfer, d.Runtime, d.Wake, d.Locale
-	l.SettingsContent(c, locales.SettingsData(), func() {
-		l.SettingSections(c, func() {
-			d.plan(c)
-			d.repo.Page(c.Key("repo"))
-			d.snapshots(c.Key("snapshots"))
-			d.export(c)
-			d.transfer.Page(c.Key("transfer"))
+	l.SettingsContent(locales.SettingsData(), func() {
+		l.SettingSections(func() {
+			d.plan()
+			ui.Key("repo")
+			d.repo.Page()
+			ui.Key("snapshots")
+			d.snapshots()
+			d.export()
+			ui.Key("transfer")
+			d.transfer.Page()
 		})
 	})
-	d.dialog(c)
-	d.repo.Dialogs(c.Key("repo-dialogs"))
-	d.transfer.Dialogs(c.Key("transfer-dialogs"))
+	d.dialog()
+	ui.Key("repo-dialogs")
+	d.repo.Dialogs()
+	ui.Key("transfer-dialogs")
+	d.transfer.Dialogs()
 }
 
 // start 在页面第一次出现时读取旧快照列表与运行时路径（渲染层 useEffect(reloadBackups)）。
@@ -179,15 +184,15 @@ func keepOptions() []kit.SelectOption {
 	return []kit.SelectOption{{Value: "5", Label: "5"}, {Value: "10", Label: "10"}, {Value: "20", Label: "20"}, {Value: "30", Label: "30"}}
 }
 
-func (d *Data) plan(c ui.C) {
+func (d *Data) plan() {
 	l := d.Look
 	app := func() settings.App { return d.Store.Values().App }
-	l.SettingSection(c, locales.SettingsBackupAutoSection(), []kit.SettingRow{
+	l.SettingSection(locales.SettingsBackupAutoSection(), []kit.SettingRow{
 		{
 			Label: locales.SettingsBackupAuto(), Description: locales.SettingsBackupAutoDesc(),
 			Control: func() {
 				on := app().BackupAutoEnabled
-				if l.Switch(c, &on, locales.SettingsBackupAuto()).Clicked() {
+				if l.Switch(&on, locales.SettingsBackupAuto()).Clicked() {
 					next := on
 					d.save(func(v *settings.Values) { v.App.BackupAutoEnabled = next })
 				}
@@ -196,7 +201,7 @@ func (d *Data) plan(c ui.C) {
 		{
 			Label: locales.SettingsBackupInterval(), Description: locales.SettingsBackupIntervalDesc(),
 			Control: func() {
-				picked, ok := l.Select(c, &d.intervalSel, kit.SelectSpec{
+				picked, ok := l.Select(&d.intervalSel, kit.SelectSpec{
 					Label: locales.SettingsBackupInterval(), Value: strconv.Itoa(app().BackupIntervalHours),
 					Options: intervalOptions(), Width: l.Rem(8), // w-32
 				})
@@ -208,7 +213,7 @@ func (d *Data) plan(c ui.C) {
 		{
 			Label: locales.SettingsBackupKeep(), Description: locales.SettingsBackupKeepDesc(),
 			Control: func() {
-				picked, ok := l.Select(c, &d.keepSel, kit.SelectSpec{
+				picked, ok := l.Select(&d.keepSel, kit.SelectSpec{
 					Label: locales.SettingsBackupKeep(), Value: strconv.Itoa(app().BackupKeepCount),
 					Options: keepOptions(), Width: l.Rem(8), // w-32
 				})
@@ -222,24 +227,29 @@ func (d *Data) plan(c ui.C) {
 
 // ── 旧数据库快照 ──
 
-func (d *Data) snapshots(c ui.C) {
+func (d *Data) snapshots() {
 	l := d.Look
-	l.SettingSectionBody(c, locales.SettingsBackupSection(), func() {
-		d.toolbar(c)
+	l.SettingSectionBody(locales.SettingsBackupSection(), func() {
+		d.toolbar()
 		switch {
 		case d.loading:
-			spinnerBox(l, c.Key("loading"))
+			ui.Key("loading")
+			spinnerBox(l)
 		case d.loadErr != nil:
-			if l.LoadErrorState(c.Key("load-error"), d.loadErr.Error()) {
+			ui.Key("load-error")
+			if l.LoadErrorState(d.loadErr.Error()) {
 				d.reload()
 			}
 		case len(d.backups) == 0:
-			l.Text(c.Key("empty"), locales.SettingsBackupEmpty(), kit.TextSM, kit.WeightNormal, l.T.MutedForeground, kit.Centered(), kit.Wrapped()).
+			ui.Key("empty")
+			l.Text(locales.SettingsBackupEmpty(), kit.TextSM, kit.WeightNormal, l.T.MutedForeground, kit.Centered(), kit.Wrapped()).
 				FillWidth().PadSides(l.Space(6), l.Space(4), l.Space(6), l.Space(4))
 		default:
-			l.ScrollArea(c.Key("list"), [4]float32{}, func() {
+			ui.Key("list")
+			l.ScrollArea([4]float32{}, func() {
 				for i, b := range d.backups {
-					d.snapshotRow(c.Key("row-"+b.FileName), b, i == len(d.backups)-1)
+					ui.Key("row-" + b.FileName)
+					d.snapshotRow(b, i == len(d.backups)-1)
 				}
 			}).FillWidth().MaxHeight(l.Rem(18)) // max-h-72
 		}
@@ -247,34 +257,38 @@ func (d *Data) snapshots(c ui.C) {
 }
 
 // toolbar 是列表上方的三枚按钮（flex items-center gap-2 px-4 py-3 border-b border-border/70）。
-func (d *Data) toolbar(c ui.C) {
+func (d *Data) toolbar() {
 	l := d.Look
 	t := l.T
 	idle := d.busy == dataIdle
-	ui.Row(c.Key("toolbar")).FillWidth().Items(ui.Center).Gap(l.Space(2)).
+	ui.Key("toolbar")
+	ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).
 		PadSides(l.Space(3), l.Space(4), l.Space(3)+1, l.Space(4)).
 		DrawOver(func(dc *ui.DrawContext) { l.PaintEdge(dc, kit.EdgeBottom, 1, t.Border.WithAlpha(0.7)) }).
 		Children(func() {
 			primary := primaryBtn(l, shape(l, 2.25, 3, 1.5, kit.TextSM, kit.WeightMedium))
 			outline := outlineBtn(l, shape(l, 2.25, 3, 1.5, kit.TextSM, kit.WeightNormal), t.Muted.WithAlpha(0.6))
 			create := kit.ButtonSpec{Label: locales.SettingsBackupNow(), Icon: icons.DatabaseBackup, Disabled: !idle}
-			if btn(l, c.Key("create"), create, primary, d.busy == dataCreating) {
+			ui.Key("create")
+			if btn(l, create, primary, d.busy == dataCreating) {
 				d.create()
 			}
 			openDir := kit.ButtonSpec{Label: locales.SettingsOpenBackupsDir(), Icon: icons.FolderOpen, Disabled: !d.havePaths}
-			if btn(l, c.Key("open-backups"), openDir, outline, false) {
+			ui.Key("open-backups")
+			if btn(l, openDir, outline, false) {
 				d.open(d.paths.BackupsDir, locales.SettingsOpenBackupsDir())
 			}
 			// 后台任务（定时备份、后台 Wiki 编译）失败时不弹窗，只记进 error.log；这个按钮是它们唯一的出口。
 			logs := kit.ButtonSpec{Label: locales.SettingsOpenLogs(), Icon: icons.ScrollText, Disabled: !d.havePaths, Hint: locales.SettingsOpenLogsHint(), Description: locales.SettingsOpenLogsHint()}
-			if btn(l, c.Key("open-logs"), logs, outline, false) {
+			ui.Key("open-logs")
+			if btn(l, logs, outline, false) {
 				d.open(d.paths.LogsDir, locales.SettingsOpenLogs())
 			}
 		})
 }
 
 // snapshotRow 是一份旧快照：来源徽标、时间、文件名与大小，恢复与删除两个动作（flex items-center gap-3 px-4 py-2.5，非末行带 border-b border-border/50）。
-func (d *Data) snapshotRow(c ui.C, b services.BackupInfo, last bool) {
+func (d *Data) snapshotRow(b services.BackupInfo, last bool) {
 	l := d.Look
 	t := l.T
 	pad := [4]float32{l.Space(2.5), l.Space(4), l.Space(2.5), l.Space(4)}
@@ -282,33 +296,39 @@ func (d *Data) snapshotRow(c ui.C, b services.BackupInfo, last bool) {
 		pad[2]++
 	}
 	idle := d.busy == dataIdle
-	ui.Row(c).FillWidth().Items(ui.Center).Gap(l.Space(3)).PadSides(pad[0], pad[1], pad[2], pad[3]).
+	ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(3)).PadSides(pad[0], pad[1], pad[2], pad[3]).
 		DrawOver(func(dc *ui.DrawContext) {
 			if !last {
 				l.PaintEdge(dc, kit.EdgeBottom, 1, t.Border.WithAlpha(0.5))
 			}
 		}).
 		Children(func() {
-			backupKindBadge(l, c.Key("badge"), b.Kind)
-			ui.Column(c.Key("info")).Grow(1).Basis(0).MinWidth(0).Children(func() {
-				l.Text(c.Key("time"), formatDateTime(b.CreatedAt, true, d.Locale), kit.TextSM, kit.WeightNormal, t.Foreground, kit.Ellipsis())
-				backupFileMeta(l, c.Key("file"), b.FileName, formatBytes(b.SizeBytes, true))
+			ui.Key("badge")
+			backupKindBadge(l, b.Kind)
+			ui.Key("info")
+			ui.Column().Grow(1).Basis(0).MinWidth(0).Children(func() {
+				ui.Key("time")
+				l.Text(formatDateTime(b.CreatedAt, true, d.Locale), kit.TextSM, kit.WeightNormal, t.Foreground, kit.Ellipsis())
+				ui.Key("file")
+				backupFileMeta(l, b.FileName, formatBytes(b.SizeBytes, true))
 			})
 			ic, size := iconOf(l, icons.ArchiveRestore, true)
 			restore := kit.ButtonSpec{Label: locales.SettingsBackupRestore(), Icon: ic, IconSize: size, Disabled: !idle}
-			if btn(l, c.Key("restore"), restore, outlineBtn(l, shape(l, 2, 2.5, 1, kit.TextXS, kit.WeightNormal), t.Muted.WithAlpha(0.6)), false) {
+			ui.Key("restore")
+			if btn(l, restore, outlineBtn(l, shape(l, 2, 2.5, 1, kit.TextXS, kit.WeightNormal), t.Muted.WithAlpha(0.6)), false) {
 				d.ask, d.target = askRestore, b
 			}
 			ic, size = iconOf(l, icons.Trash2, true)
 			del := kit.ButtonSpec{Name: locales.SettingsBackupDelete(), Hint: locales.SettingsBackupDelete(), Icon: ic, IconSize: size, Center: true, Disabled: !idle}
-			if btn(l, c.Key("delete"), del, iconBtn(l, l.Rem(2), t.Destructive.WithAlpha(0.1), t.Destructive), false) {
+			ui.Key("delete")
+			if btn(l, del, iconBtn(l, l.Rem(2), t.Destructive.WithAlpha(0.1), t.Destructive), false) {
 				d.ask, d.target = askDelete, b
 			}
 		})
 }
 
 // dialog 是恢复与删除的确认对话框（破坏性，红色确认钮）。
-func (d *Data) dialog(c ui.C) {
+func (d *Data) dialog() {
 	l := d.Look
 	spec := kit.ConfirmSpec{
 		Open: d.ask != askNone, ConfirmText: locales.CommonConfirm(), CancelText: locales.CommonCancel(), Destructive: true,
@@ -321,7 +341,7 @@ func (d *Data) dialog(c ui.C) {
 		spec.Title = locales.SettingsBackupDelete()
 		spec.Message = locales.SettingsBackupDeleteConfirmMessage(d.target.FileName)
 	}
-	switch l.ConfirmDialog(c, &d.confirm, spec) {
+	switch l.ConfirmDialog(&d.confirm, spec) {
 	case kit.ConfirmAccepted:
 		ask, target := d.ask, d.target
 		d.ask = askNone
@@ -399,14 +419,15 @@ func (d *Data) remove(b services.BackupInfo) {
 
 // ── Markdown 导出 ──
 
-func (d *Data) export(c ui.C) {
+func (d *Data) export() {
 	l := d.Look
-	l.SettingSection(c, locales.SettingsExportSection(), []kit.SettingRow{{
+	l.SettingSection(locales.SettingsExportSection(), []kit.SettingRow{{
 		Label: locales.SettingsExportMarkdown(), Description: locales.SettingsExportMarkdownDesc(),
 		Control: func() {
 			spec := kit.ButtonSpec{Label: locales.SettingsExportStart(), Icon: icons.FileDown, Disabled: d.busy != dataIdle}
 			st := outlineBtn(l, shape(l, 2.25, 3, 1.5, kit.TextSM, kit.WeightNormal), l.T.Muted.WithAlpha(0.6))
-			if btn(l, c.Key("export"), spec, st, d.busy == dataExporting) {
+			ui.Key("export")
+			if btn(l, spec, st, d.busy == dataExporting) {
 				d.exportMarkdown()
 			}
 		},
@@ -442,15 +463,17 @@ func (d *Data) exportMarkdown() {
 
 // backupFileMeta 是行里的「文件名 · 大小」：渲染层的 {fileName} · {size} 是三个相邻的文本节点（truncate 的 p），
 // 所以拆成三段画、对照才逐段对得上；文件名一段在放不下时带省略号收缩，分隔与大小保持完整。
-func backupFileMeta(l *kit.Look, c ui.C, name, size string) {
+func backupFileMeta(l *kit.Look, name, size string) {
 	st := kit.TextXS
 	px := l.Rem(st.Size)
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	muted := l.T.MutedForeground
-	ui.Row(c).FillWidth().MinWidth(0).Items(ui.Start).Children(func() {
-		l.Text(c.Key("name"), name, st, kit.WeightNormal, muted, kit.Ellipsis()).Width(canvas.TextWidthWeight(name, px, kit.WeightNormal)).Shrink(1).MinWidth(0)
+	ui.Row().FillWidth().MinWidth(0).Items(ui.Start).Children(func() {
+		ui.Key("name")
+		l.Text(name, st, kit.WeightNormal, muted, kit.Ellipsis()).Width(canvas.TextWidthWeight(name, px, kit.WeightNormal)).Shrink(1).MinWidth(0)
 		for i, run := range []string{" \u00b7 ", size} {
-			l.Text(c.Key("tail"+string(rune('0'+i))), run, st, kit.WeightNormal, muted).Width(canvas.TextWidthWeight(run, px, kit.WeightNormal)).Shrink(0)
+			ui.Key("tail" + string(rune('0'+i)))
+			l.Text(run, st, kit.WeightNormal, muted).Width(canvas.TextWidthWeight(run, px, kit.WeightNormal)).Shrink(0)
 		}
 	})
 }

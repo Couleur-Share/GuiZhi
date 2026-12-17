@@ -35,57 +35,61 @@ func openableItemID(task services.ImportTask) string {
 // group/row relative rounded-xl border px-3 py-2 transition-colors：选中 border-primary/50 bg-primary/10，
 // 否则 border-border/70 bg-background/50，悬停 bg-accent/30。悬停与「焦点在行内」影响前导槽与浮出的动作条，
 // 整行的命中区只用来感知悬停（不进可访问树）。返回行的最外层盒子：窗口化的行列（kit.RowWindow）布局后读它的高度。
-func (s *Screen) taskRow(c ui.C, v View, task services.ImportTask, now int64) ui.Box {
+func (s *Screen) taskRow(v View, task services.ImportTask, now int64) ui.Box {
 	l := s.Look
 	t := l.T
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	checked := v.IsSelected(task.ID)
 	hasSelection := len(v.Selected) > 0
 	group := task.ID
 
-	c = c.Key("row-" + task.ID)
-	id := ui.ID(c)
+	ui.Key("row-" + task.ID)
+	id := ui.ID()
 	s.rowHover.Add(group, id)
 	hovered := s.rowHover.Hovered(canvas) == group
 	active := s.rowHover.Active(canvas, group)
 
 	// 悬停与选中各一个进度量：悬停中被选中时底色从 accent/30 补间到 primary/10。
-	ph := l.HoverProgress(c, id, 0, hovered, kit.DurationDefault)
-	pc := l.HoverProgress(c, id, 1, checked, kit.DurationDefault)
+	ph := l.HoverProgress(id, 0, hovered, kit.DurationDefault)
+	pc := l.HoverProgress(id, 1, checked, kit.DurationDefault)
 	bg := kit.MixToken(kit.MixToken(t.Background.WithAlpha(0.5), t.Accent.WithAlpha(0.3), ph), t.Primary.WithAlpha(0.1), pc)
 	border := kit.MixToken(t.Border.WithAlpha(0.7), t.Primary.WithAlpha(0.5), pc)
 
 	pad := func(n float32) float32 { return l.Space(n) + 1 } // 内边距加 1px 边框
-	return ui.Column(c).FillWidth().PadSides(pad(2), pad(3), pad(2), pad(3)).
+	return ui.Column().FillWidth().PadSides(pad(2), pad(3), pad(2), pad(3)).
 		HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true}).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: bg, Border: border, BorderW: 1, Radius: l.Rem(0.75)})
 		}).
 		Children(func() {
 			// flex items-start gap-2.5
-			ui.Row(c.Key("main")).FillWidth().Items(ui.Start).Gap(l.Space(2.5)).Children(func() {
-				s.leadingSlot(c, task, checked, hasSelection, hovered, active)
-				ui.Column(c.Key("body")).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-					s.rowTitle(c, task)
-					s.rowMeta(c, task, now)
+			ui.Key("main")
+			ui.Row().FillWidth().Items(ui.Start).Gap(l.Space(2.5)).Children(func() {
+				s.leadingSlot(task, checked, hasSelection, hovered, active)
+				ui.Key("body")
+				ui.Column().Grow(1).Shrink(1).MinWidth(0).Children(func() {
+					s.rowTitle(task)
+					s.rowMeta(task, now)
 					if task.Error != "" {
-						l.Text(c.Key("error"), FormatTaskError(task.Error), kit.TextXS, kit.WeightNormal,
+						ui.Key("error")
+						l.Text(FormatTaskError(task.Error), kit.TextXS, kit.WeightNormal,
 							t.Destructive.WithAlpha(0.9), kit.Wrapped()).MarginTop(l.Space(1))
 					}
 					if task.Warning != "" {
-						l.Text(c.Key("warning"), FormatTaskWarning(task.Warning), kit.TextXS, kit.WeightNormal,
+						ui.Key("warning")
+						l.Text(FormatTaskWarning(task.Warning), kit.TextXS, kit.WeightNormal,
 							s.tone("amber-600", "amber-400"), kit.Wrapped()).MarginTop(l.Space(1))
 					}
 				})
-				s.timeLabel(c, task)
+				s.timeLabel(task)
 			})
-			s.actionBar(c, task, active)
+			s.actionBar(task, active)
 		})
 }
 
 // timeLabel 是行尾的时间：mt-0.5 shrink-0 text-xs tabular-nums text-muted-foreground；悬停气泡写入队与更新两个时刻。
 // 运行中的任务显示入队时间，其余显示更新时间。
-func (s *Screen) timeLabel(c ui.C, task services.ImportTask) {
+func (s *Screen) timeLabel(task services.ImportTask) {
 	l := s.Look
 	ms := task.UpdatedAt
 	if IsActive(task) {
@@ -98,12 +102,13 @@ func (s *Screen) timeLabel(c ui.C, task services.ImportTask) {
 	)
 	// 提示（title）挂在一个有身份的元素上：包一层只负责悬停的命中区（无名、不可聚焦，不进可访问树；
 	// 渲染层的 title 属性同样不产生节点）。命中区也算「行内」，悬停它时整行仍处于悬停。
-	c = c.Key("time")
-	id := ui.ID(c)
+	ui.Key("time")
+	id := ui.ID()
 	s.rowHover.Add(task.ID, id)
-	ui.Row(c).Shrink(0).MarginTop(l.Space(0.5)).HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: tip}).
+	ui.Row().Shrink(0).MarginTop(l.Space(0.5)).HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: tip}).
 		Children(func() {
-			l.Text(c.Key("label"), label, kit.TextXS, kit.WeightNormal, l.T.MutedForeground)
+			ui.Key("label")
+			l.Text(label, kit.TextXS, kit.WeightNormal, l.T.MutedForeground)
 		})
 }
 
@@ -125,7 +130,7 @@ func taskIcon(task services.ImportTask) gfx.Icon {
 // 图标与勾选框叠在同一个 16px 方格里交叉淡入，行内元素不会因此位移。
 //
 // 三档互斥：已勾选 border-primary bg-primary；多选中未勾选 border-border；平时 opacity-0，悬停或焦点在行内时显出。
-func (s *Screen) leadingSlot(c ui.C, task services.ImportTask, checked, hasSelection, hovered, active bool) {
+func (s *Screen) leadingSlot(task services.ImportTask, checked, hasSelection, hovered, active bool) {
 	l := s.Look
 	t := l.T
 	name := locales.ImportsSelect()
@@ -137,37 +142,39 @@ func (s *Screen) leadingSlot(c ui.C, task services.ImportTask, checked, hasSelec
 			desc = hint
 		}
 	}
-	c = c.Key("lead")
-	id := ui.ID(c)
+	ui.Key("lead")
+	id := ui.ID()
 	s.rowHover.Add(task.ID, id)
 	size := l.Rem(1)
-	box := ui.Stack(c).Size(size, size).Shrink(0).MarginTop(l.Space(0.5)).
+	box := ui.Stack().Size(size, size).Shrink(0).MarginTop(l.Space(0.5)).
 		HitWith(id, name, gfx.HitOptions{Role: gfx.RoleButton, Selected: checked, Description: l.HintDescription(id, desc), Hint: hint, Cursor: gfx.PointerCursorHand})
 
 	boxVisible := checked || hasSelection
 	showIcon := !boxVisible && !hovered // opacity-100 group-hover/row:opacity-0
 	showBox := boxVisible || active     // group-hover 或 group-focus-within
-	pi := l.HoverProgress(c, id, 0, showIcon, kit.DurationQuick)
-	pb := l.HoverProgress(c, id, 1, showBox, kit.DurationQuick)
+	pi := l.HoverProgress(id, 0, showIcon, kit.DurationQuick)
+	pb := l.HoverProgress(id, 1, showBox, kit.DurationQuick)
 
 	surface := kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(0.25)}
 	if checked {
 		surface.Bg, surface.Border = t.Primary, t.Primary
 	}
 	box.Children(func() {
-		ui.Row(c.Key("type")).Absolute().Inset(0).Justify(ui.Center).Items(ui.Center).Opacity(pi).Children(func() {
-			l.Icon(c, taskIcon(task), l.Rem(0.875), t.MutedForeground)
+		ui.Key("type")
+		ui.Row().Absolute().Inset(0).Justify(ui.Center).Items(ui.Center).Opacity(pi).Children(func() {
+			l.Icon(taskIcon(task), l.Rem(0.875), t.MutedForeground)
 		})
-		ui.Row(c.Key("check")).Absolute().Inset(0).Justify(ui.Center).Items(ui.Center).Opacity(pb).
+		ui.Key("check")
+		ui.Row().Absolute().Inset(0).Justify(ui.Center).Items(ui.Center).Opacity(pb).
 			Draw(func(d *ui.DrawContext) { l.PaintSurface(d, surface) }).
 			Children(func() {
 				if checked {
-					l.Icon(c, icons.Check, l.Rem(0.75), t.PrimaryForeground)
+					l.Icon(icons.Check, l.Rem(0.75), t.PrimaryForeground)
 				}
 			})
 	})
 	if box.Clicked() {
-		if info, ok := c.Canvas().ClickInfo(); ok && info.Modifiers&gfx.ModifierShift != 0 {
+		if info, ok := ui.Canvas().ClickInfo(); ok && info.Modifiers&gfx.ModifierShift != 0 {
 			s.Store.RangeSelectTo(task.ID)
 		} else {
 			s.Store.ToggleSelection(task.ID)
@@ -177,7 +184,7 @@ func (s *Screen) leadingSlot(c ui.C, task services.ImportTask, checked, hasSelec
 
 // rowTitle 是任务标题：能打开结果的是文字按钮（悬停变主色加下划线），其余是普通文字；都 truncate text-sm。
 // 显示名顶掉原始地址时，原始地址是它的描述（title 气泡）。
-func (s *Screen) rowTitle(c ui.C, task services.ImportTask) {
+func (s *Screen) rowTitle(task services.ImportTask) {
 	l := s.Look
 	t := l.T
 	name := task.DisplayName
@@ -191,28 +198,31 @@ func (s *Screen) rowTitle(c ui.C, task services.ImportTask) {
 	}
 	if itemID == "" {
 		if desc == "" {
-			l.Text(c.Key("title"), name, kit.TextSM, kit.WeightNormal, t.Foreground, kit.Ellipsis())
+			ui.Key("title")
+			l.Text(name, kit.TextSM, kit.WeightNormal, t.Foreground, kit.Ellipsis())
 			return
 		}
 		// 提示（title）挂在一个有身份的元素上：包一层只负责悬停的命中区（无名、不可聚焦，不进可访问树），命中区也算「行内」。
-		c = c.Key("title")
-		id := ui.ID(c)
+		ui.Key("title")
+		id := ui.ID()
 		s.rowHover.Add(task.ID, id)
-		ui.Row(c).FillWidth().HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: desc}).Children(func() {
-			l.Text(c.Key("text"), name, kit.TextSM, kit.WeightNormal, t.Foreground, kit.Ellipsis()).Grow(1).Shrink(1).MinWidth(0)
+		ui.Row().FillWidth().HitWith(id, "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: desc}).Children(func() {
+			ui.Key("text")
+			l.Text(name, kit.TextSM, kit.WeightNormal, t.Foreground, kit.Ellipsis()).Grow(1).Shrink(1).MinWidth(0)
 		})
 		return
 	}
-	c = c.Key("title")
-	id := ui.ID(c)
+	ui.Key("title")
+	id := ui.ID()
 	s.rowHover.Add(task.ID, id)
-	box := ui.Row(c).FillWidth().HitWith(id, name, gfx.HitOptions{Role: gfx.RoleButton, Description: l.HintDescription(id, desc), Hint: desc, Cursor: gfx.PointerCursorHand})
+	box := ui.Row().FillWidth().HitWith(id, name, gfx.HitOptions{Role: gfx.RoleButton, Description: l.HintDescription(id, desc), Hint: desc, Cursor: gfx.PointerCursorHand})
 	hovered := box.State().Hovered
-	p := l.HoverProgress(c, id, 0, hovered, kit.DurationDefault)
+	p := l.HoverProgress(id, 0, hovered, kit.DurationDefault)
 	color := kit.MixToken(t.Foreground, t.Primary, p)
 	box.Children(func() {
 		// hover:text-primary hover:underline：颜色有 150ms 过渡，下划线随悬停立即出现。
-		l.Text(c.Key("text"), name, kit.TextSM, kit.WeightNormal, color, kit.Ellipsis(), kit.Underline(hovered)).Grow(1).Shrink(1).MinWidth(0)
+		ui.Key("text")
+		l.Text(name, kit.TextSM, kit.WeightNormal, color, kit.Ellipsis(), kit.Underline(hovered)).Grow(1).Shrink(1).MinWidth(0)
 	})
 	if box.Clicked() && s.Hooks.OpenItem != nil {
 		s.Hooks.OpenItem(itemID)
@@ -220,27 +230,31 @@ func (s *Screen) rowTitle(c ui.C, task services.ImportTask) {
 }
 
 // rowMeta 是标题下面的一行元信息：mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground。
-func (s *Screen) rowMeta(c ui.C, task services.ImportTask, now int64) {
+func (s *Screen) rowMeta(task services.ImportTask, now int64) {
 	l := s.Look
 	t := l.T
-	ui.Flow(c.Key("meta")).FillWidth().Items(ui.Center).Gap(l.Space(2)).LineGap(l.Space(1)).MarginTop(l.Space(1)).Children(func() {
-		s.statusBadge(c, task)
+	ui.Key("meta")
+	ui.Flow().FillWidth().Items(ui.Center).Gap(l.Space(2)).LineGap(l.Space(1)).MarginTop(l.Space(1)).Children(func() {
+		s.statusBadge(task)
 		if task.Status == services.ImportStatusCompleted && task.ResultItemID != "" {
-			s.viewResultButton(c, task)
+			s.viewResultButton(task)
 		}
-		s.originLabel(c, task, t.MutedForeground)
+		s.originLabel(task, t.MutedForeground)
 		if host, ok := ResolveTaskHost(task); ok {
-			l.Text(c.Key("host"), host, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).Shrink(1).MinWidth(0)
+			ui.Key("host")
+			l.Text(host, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).Shrink(1).MinWidth(0)
 		}
 		if folder, ok := ResolveTaskFolder(task); ok {
-			l.Text(c.Key("folder"), folder, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).
+			ui.Key("folder")
+			l.Text(folder, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).
 				Shrink(1).MinWidth(0).MaxWidth(l.Rem(18))
 		}
 		if task.ItemType != "" {
-			l.Text(c.Key("type"), kit.GetItemTypeMeta(task.ItemType).Label, kit.TextXS, kit.WeightNormal, t.MutedForeground)
+			ui.Key("type")
+			l.Text(kit.GetItemTypeMeta(task.ItemType).Label, kit.TextXS, kit.WeightNormal, t.MutedForeground)
 		}
-		s.progressHint(c, task, now)
-		s.stageSummary(c, task)
+		s.progressHint(task, now)
+		s.stageSummary(task)
 	})
 }
 
@@ -280,30 +294,35 @@ func (s *Screen) badgeFor(task services.ImportTask) badgeStyle {
 }
 
 // statusBadge 是状态徽标：inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none。
-func (s *Screen) statusBadge(c ui.C, task services.ImportTask) {
+func (s *Screen) statusBadge(task services.ImportTask) {
 	l := s.Look
 	b := s.badgeFor(task)
-	ui.Row(c.Key("status")).Shrink(0).Items(ui.Center).Gap(l.Space(1)).
+	ui.Key("status")
+	ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).
 		PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), l.Space(1.5)).
 		Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: b.bg, Radius: 9999}) }).
 		Children(func() {
 			icon := l.Rem(0.625) // h-2.5 w-2.5
 			switch {
 			case b.spin:
-				l.Spinner(c.Key("icon"), icon, b.fg)
+				ui.Key("icon")
+				l.Spinner(icon, b.fg)
 			case b.icon.ViewBox > 0:
-				l.Icon(c.Key("icon"), b.icon, icon, b.fg)
+				ui.Key("icon")
+				l.Icon(b.icon, icon, b.fg)
 			}
-			l.TextPx(c.Key("label"), b.label, 10, 10, kit.WeightNormal, b.fg)
+			ui.Key("label")
+			l.TextPx(b.label, 10, 10, kit.WeightNormal, b.fg)
 		})
 }
 
 // viewResultButton 是刚完成任务状态旁常驻的「查看成果」：把用户带到入库事实与后续动作。
 // inline-flex h-5 items-center rounded-md bg-primary/10 px-1.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/15。
-func (s *Screen) viewResultButton(c ui.C, task services.ImportTask) {
+func (s *Screen) viewResultButton(task services.ImportTask) {
 	l := s.Look
 	t := l.T
-	b := l.Button(c.Key("view-result"), kit.ButtonSpec{Label: locales.ImportsViewResult(), Groups: &s.rowHover, Group: task.ID}, kit.ButtonStyle{
+	ui.Key("view-result")
+	b := l.Button(kit.ButtonSpec{Label: locales.ImportsViewResult(), Groups: &s.rowHover, Group: task.ID}, kit.ButtonStyle{
 		Height: l.Rem(1.25), PadX: l.Space(1.5), Radius: l.Rem(0.75) - 2, FontPx: 10, LinePx: l.Rem(1), Weight: kit.WeightMedium,
 		Fg: t.Primary, Bg: t.Primary.WithAlpha(0.1), BgHover: t.Primary.WithAlpha(0.15), Transition: kit.DurationDefault,
 		Ring: t.Primary.WithAlpha(0.3), FocusRing: true, // focus:outline-none focus:ring-2 focus:ring-primary/30
@@ -315,33 +334,39 @@ func (s *Screen) viewResultButton(c ui.C, task services.ImportTask) {
 
 // originLabel 是提交来源：inline-flex shrink-0 items-center gap-1，图标 h-3 w-3，文字继承 text-xs，图标与文字同色（currentColor）。
 // 行里是次要色，详情弹窗的字段值里是正文色。
-func (s *Screen) originLabel(c ui.C, task services.ImportTask, color tokens.Color) {
+func (s *Screen) originLabel(task services.ImportTask, color tokens.Color) {
 	l := s.Look
 	icon, label := icons.Monitor, locales.ImportsOriginDesktopLabel()
 	if task.Origin == OriginMobile {
 		icon, label = icons.Smartphone, locales.ImportsOriginMobileLabel()
 	}
-	ui.Row(c.Key("origin")).Shrink(0).Items(ui.Center).Gap(l.Space(1)).Children(func() {
-		l.Icon(c.Key("icon"), icon, l.Rem(0.75), color)
-		l.Text(c.Key("label"), label, kit.TextXS, kit.WeightNormal, color)
+	ui.Key("origin")
+	ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).Children(func() {
+		ui.Key("icon")
+		l.Icon(icon, l.Rem(0.75), color)
+		ui.Key("label")
+		l.Text(label, kit.TextXS, kit.WeightNormal, color)
 	})
 }
 
 // progressHint 是进度信息。视频链路可跑几十分钟，只有一个转圈无法区分「在推进」和「卡死」，所以给出任务已用时长；
 // 单个阶段超过阈值还没动静时补一条本阶段耗时。排队与处理分开报：排在后面的任务能等上一个钟头，
 // 把这段算进「已用」等于在说一件没发生的事。
-func (s *Screen) progressHint(c ui.C, task services.ImportTask, now int64) {
+func (s *Screen) progressHint(task services.ImportTask, now int64) {
 	l := s.Look
 	t := l.T
 	switch task.Status {
 	case services.ImportStatusPending:
-		l.Text(c.Key("queued"), locales.ImportsQueuedFor(FormatDuration(max(0, now-task.CreatedAt))),
+		ui.Key("queued")
+		l.Text(locales.ImportsQueuedFor(FormatDuration(max(0, now-task.CreatedAt))),
 			kit.TextXS, kit.WeightNormal, t.MutedForeground)
 	case services.ImportStatusProcessing:
-		l.Text(c.Key("elapsed"), locales.ImportsElapsed(FormatDuration(ResolveWorkElapsed(task, now))),
+		ui.Key("elapsed")
+		l.Text(locales.ImportsElapsed(FormatDuration(ResolveWorkElapsed(task, now))),
 			kit.TextXS, kit.WeightNormal, t.MutedForeground)
 		if inStage := max(0, now-task.UpdatedAt); inStage >= StallThresholdMs {
-			l.Text(c.Key("stalled"), locales.ImportsStageElapsed(FormatDuration(inStage)),
+			ui.Key("stalled")
+			l.Text(locales.ImportsStageElapsed(FormatDuration(inStage)),
 				kit.TextXS, kit.WeightNormal, s.tone("amber-600", "amber-400"))
 		}
 	}
@@ -350,7 +375,7 @@ func (s *Screen) progressHint(c ui.C, task services.ImportTask, now int64) {
 // stageSummary 是行上常驻的耗时摘要「共 X · 最慢 Y」：任务一结束就让耗时信息消失，「排版慢了八分钟」这种异常只能靠翻数据库发现。
 // 运行中的任务由 progressHint 负责；没有阶段统计的任务不显示。
 // inline-flex items-center gap-1 rounded text-[11px] text-muted-foreground hover:text-foreground hover:underline。
-func (s *Screen) stageSummary(c ui.C, task services.ImportTask) {
+func (s *Screen) stageSummary(task services.ImportTask) {
 	if IsActive(task) || len(task.StageStats) == 0 {
 		return
 	}
@@ -368,19 +393,21 @@ func (s *Screen) stageSummary(c ui.C, task services.ImportTask) {
 	if second != "" {
 		name += " " + second
 	}
-	c = c.Key("summary")
-	id := ui.ID(c)
+	ui.Key("summary")
+	id := ui.ID()
 	s.rowHover.Add(task.ID, id)
-	box := ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(1)).
+	box := ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).
 		HitWith(id, name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 	hovered := box.State().Hovered
-	p := l.HoverProgress(c, id, 0, hovered, kit.DurationDefault)
+	p := l.HoverProgress(id, 0, hovered, kit.DurationDefault)
 	color := kit.MixToken(t.MutedForeground, t.Foreground, p)
 	box.Children(func() {
 		// hover:underline：两段文字各是一个弹性项，下划线各画各的，间隙里没有线。
-		l.TextPx(c.Key("total"), first, 11, l.Rem(1), kit.WeightNormal, color, kit.Underline(hovered))
+		ui.Key("total")
+		l.TextPx(first, 11, l.Rem(1), kit.WeightNormal, color, kit.Underline(hovered))
 		if second != "" {
-			l.TextPx(c.Key("slowest"), second, 11, l.Rem(1), kit.WeightNormal, color, kit.Underline(hovered))
+			ui.Key("slowest")
+			l.TextPx(second, 11, l.Rem(1), kit.WeightNormal, color, kit.Underline(hovered))
 		}
 	})
 	if box.Clicked() {

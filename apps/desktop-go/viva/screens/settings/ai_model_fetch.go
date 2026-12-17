@@ -133,38 +133,44 @@ func (a *AI) batchAddModels() {
 }
 
 // fetchModal 声明「拉取模型」弹窗；每帧都要经过。
-func (a *AI) fetchModal(c ui.C) {
+func (a *AI) fetchModal() {
 	l := a.Look
 	f := a.fetch
 	spec := kit.ModalSpec{Open: f != nil, Size: kit.ModalXL, CloseLabel: locales.CommonClose()}
 	if f != nil {
 		spec.Title = locales.SettingsFetchModels()
-		spec.Body = func(c ui.C) { a.fetchBody(c, f) }
+		spec.Body = func() { a.fetchBody(f) }
 	}
-	if l.Modal(c, &a.ftModal, spec) {
+	if l.Modal(&a.ftModal, spec) {
 		a.fetch = nil
 	}
 }
 
-func (a *AI) fetchBody(c ui.C, f *fetchState) {
+func (a *AI) fetchBody(f *fetchState) {
 	l := a.Look
 	t := l.T
-	ui.Column(c).FillWidth().Gap(l.Space(4)).Children(func() {
+	ui.Column().FillWidth().Gap(l.Space(4)).Children(func() {
 		if f.loading {
-			ui.Row(c.Key("loading")).FillWidth().Height(l.Rem(20)).Items(ui.Center).Justify(ui.Center).Gap(l.Space(2)).
+			ui.Key("loading")
+			ui.Row().FillWidth().Height(l.Rem(20)).Items(ui.Center).Justify(ui.Center).Gap(l.Space(2)).
 				Draw(func(d *ui.DrawContext) {
 					l.PaintSurface(d, kit.Surface{Bg: t.Muted.WithAlpha(0.2), Border: t.Border.WithAlpha(0.6), BorderW: 1, Radius: l.Rem(1)})
 				}).Children(func() {
-				l.Spinner(c.Key("spin"), l.Rem(1), t.MutedForeground)
-				l.Text(c.Key("text"), locales.CommonLoading(), kit.TextSM, kit.WeightNormal, t.MutedForeground)
+				ui.Key("spin")
+				l.Spinner(l.Rem(1), t.MutedForeground)
+				ui.Key("text")
+				l.Text(locales.CommonLoading(), kit.TextSM, kit.WeightNormal, t.MutedForeground)
 			})
 		} else {
-			a.modelList(c.Key("list"), f)
+			ui.Key("list")
+			a.modelList(f)
 		}
-		ui.Row(c.Key("footer")).FillWidth().Items(ui.Center).Justify(ui.End).Gap(l.Space(2)).PadSides(l.Space(4)+1, 0, 0, 0).
+		ui.Key("footer")
+		ui.Row().FillWidth().Items(ui.Center).Justify(ui.End).Gap(l.Space(2)).PadSides(l.Space(4)+1, 0, 0, 0).
 			Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border) }).Children(func() {
 			b := shape(l, 2.25, 4, 2, kit.TextSM, kit.WeightNormal)
-			if btn(l, c.Key("cancel"), kit.ButtonSpec{Label: locales.CommonCancel()}, outlineBtn(l, b, t.Muted), false) {
+			ui.Key("cancel")
+			if btn(l, kit.ButtonSpec{Label: locales.CommonCancel()}, outlineBtn(l, b, t.Muted), false) {
 				a.fetch = nil
 			}
 			n := len(f.selected)
@@ -173,7 +179,8 @@ func (a *AI) fetchBody(c ui.C, f *fetchState) {
 				label = locales.SettingsAddNModels(n)
 			}
 			add := primaryBtn(l, shape(l, 2.25, 4, 2, kit.TextSM, kit.WeightMedium))
-			if btn(l, c.Key("add"), kit.ButtonSpec{Label: label, Disabled: f.loading || n == 0}, add, false) {
+			ui.Key("add")
+			if btn(l, kit.ButtonSpec{Label: label, Disabled: f.loading || n == 0}, add, false) {
 				a.batchAddModels()
 			}
 		})
@@ -181,7 +188,7 @@ func (a *AI) fetchBody(c ui.C, f *fetchState) {
 }
 
 // modelList 是远端模型列表：头部（标题、数量、搜索框）加可滚动的分组列表。
-func (a *AI) modelList(c ui.C, f *fetchState) {
+func (a *AI) modelList(f *fetchState) {
 	l := a.Look
 	t := l.T
 	query := strings.ToLower(trimmed(f.search.Text()))
@@ -212,50 +219,64 @@ func (a *AI) modelList(c ui.C, f *fetchState) {
 		return ri < rj
 	})
 
-	ui.Column(c).FillWidth().Draw(func(d *ui.DrawContext) {
+	ui.Column().FillWidth().Draw(func(d *ui.DrawContext) {
 		l.PaintSurface(d, kit.Surface{Bg: t.Muted.WithAlpha(0.2), Border: t.Border, BorderW: 1, Radius: l.Rem(1)})
 	}).Children(func() {
 		// 头部
-		ui.Column(c.Key("head")).FillWidth().PadSides(l.Space(2.5)+1, l.Space(3)+1, l.Space(2.5)+1, l.Space(3)+1).
+		ui.Key("head")
+		ui.Column().FillWidth().PadSides(l.Space(2.5)+1, l.Space(3)+1, l.Space(2.5)+1, l.Space(3)+1).
 			Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border.WithAlpha(0.6)) }).Children(func() {
-			ui.Row(c.Key("title")).FillWidth().Items(ui.Center).Justify(ui.Between).MarginBottom(l.Space(2)).Children(func() {
-				l.Text(c.Key("label"), locales.SettingsSelectModels(), kit.TextXS, kit.WeightMedium, t.MutedForeground)
-				ui.Row(c.Key("counts")).Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
+			ui.Key("title")
+			ui.Row().FillWidth().Items(ui.Center).Justify(ui.Between).MarginBottom(l.Space(2)).Children(func() {
+				ui.Key("label")
+				l.Text(locales.SettingsSelectModels(), kit.TextXS, kit.WeightMedium, t.MutedForeground)
+				ui.Key("counts")
+				ui.Row().Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
 					total := locales.SettingsTotalModels(len(f.models))
 					if query != "" && shown != len(f.models) {
 						total += " · " + itoa(shown)
 					}
-					l.TextPx(c.Key("total"), total, 11, 16.5, kit.WeightNormal, t.MutedForeground)
+					ui.Key("total")
+					l.TextPx(total, 11, 16.5, kit.WeightNormal, t.MutedForeground)
 					if n := len(f.selected); n > 0 {
-						ui.Row(c.Key("sel")).PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), l.Space(1.5)).
+						ui.Key("sel")
+						ui.Row().PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), l.Space(1.5)).
 							Draw(func(d *ui.DrawContext) {
 								l.PaintSurface(d, kit.Surface{Bg: t.Primary.WithAlpha(0.1), Radius: l.Rem(0.25)})
 							}).Children(func() {
-							l.TextPx(c.Key("n"), locales.SettingsSelectedModels(n), 11, 16.5, kit.WeightNormal, t.Primary)
+							ui.Key("n")
+							l.TextPx(locales.SettingsSelectedModels(n), 11, 16.5, kit.WeightNormal, t.Primary)
 						})
 					}
 				})
 			})
-			aiField(l, c.Key("search"), &f.search, aiFieldSpec{
+			ui.Key("search")
+			aiField(l, &f.search, aiFieldSpec{
 				Name: locales.SettingsSearchModels(), Placeholder: locales.SettingsSearchModels(), Height: l.Rem(2), Radius: l.Rem(0.75),
 				Bg: t.Background, Left: l.Rem(2), Right: l.Space(3), Size: l.Rem(0.75), PlaceholderInk: t.MutedForeground,
-				Overlay: func(c ui.C) {
-					ui.Row(c.Key("icon")).Absolute().Left(l.Rem(0.625)).Top(0).Bottom(0).Items(ui.Center).Children(func() {
-						l.Icon(c.Key("i"), icons.Search, l.Rem(0.875), t.MutedForeground)
+				Overlay: func() {
+					ui.Key("icon")
+					ui.Row().Absolute().Left(l.Rem(0.625)).Top(0).Bottom(0).Items(ui.Center).Children(func() {
+						ui.Key("i")
+						l.Icon(icons.Search, l.Rem(0.875), t.MutedForeground)
 					})
 				},
 			})
 		})
 		// 列表
-		l.ScrollArea(c.Key("scroll"), [4]float32{l.Space(1.5), l.Space(1.5), l.Space(1.5), l.Space(1.5)}, func() {
-			ui.Column(c.Key("cats")).FillWidth().Gap(l.Space(1)).Children(func() {
+		ui.Key("scroll")
+		l.ScrollArea([4]float32{l.Space(1.5), l.Space(1.5), l.Space(1.5), l.Space(1.5)}, func() {
+			ui.Key("cats")
+			ui.Column().FillWidth().Gap(l.Space(1)).Children(func() {
 				if len(cats) == 0 {
-					l.Text(c.Key("none"), locales.SettingsNoModelsMatch(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Centered()).
+					ui.Key("none")
+					l.Text(locales.SettingsNoModelsMatch(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Centered()).
 						FillWidth().PadSides(l.Space(6), 0, l.Space(6), 0)
 					return
 				}
 				for _, cat := range cats {
-					a.modelCategory(c.Key("cat:"+cat), f, cat, groups[cat])
+					ui.Key("cat:" + cat)
+					a.modelCategory(f, cat, groups[cat])
 				}
 			})
 		}).FillWidth().MaxHeight(l.Rem(15)) // max-h-60
@@ -263,7 +284,7 @@ func (a *AI) modelList(c ui.C, f *fetchState) {
 }
 
 // modelCategory 是一个家族分组：头部（折叠钮加全选钮）与下面缩进的模型行。
-func (a *AI) modelCategory(c ui.C, f *fetchState, cat string, models []services.AIRemoteModel) {
+func (a *AI) modelCategory(f *fetchState, cat string, models []services.AIRemoteModel) {
 	l := a.Look
 	t := l.T
 	label := cat
@@ -279,17 +300,18 @@ func (a *AI) modelCategory(c ui.C, f *fetchState, cat string, models []services.
 			all = false
 		}
 	}
-	ui.Column(c).FillWidth().Children(func() {
-		head := ui.Row(c.Key("head")).FillWidth().Items(ui.Center)
+	ui.Column().FillWidth().Children(func() {
+		ui.Key("head")
+		head := ui.Row().FillWidth().Items(ui.Center)
 		head.Children(func() {
 			// 折叠钮
 			toggleName := locales.SettingsCollapseModelCategory(label)
 			if collapsed {
 				toggleName = locales.SettingsExpandModelCategory(label)
 			}
-			tk := c.Key("toggle")
-			id := ui.ID(tk)
-			tb := ui.Row(tk).Grow(1).MinWidth(0).Items(ui.Center).Gap(l.Space(2)).PadSides(l.Space(1.5), l.Space(2), l.Space(1.5), l.Space(2)).
+			ui.Key("toggle")
+			id := ui.ID()
+			tb := ui.Row().Grow(1).MinWidth(0).Items(ui.Center).Gap(l.Space(2)).PadSides(l.Space(1.5), l.Space(2), l.Space(1.5), l.Space(2)).
 				HitWith(id, toggleName, gfx.HitOptions{Role: gfx.RoleButton, Expandable: true, Expanded: !collapsed, Cursor: gfx.PointerCursorHand})
 			l.TabStop(tb)
 			hover := tb.State().Hovered
@@ -302,12 +324,19 @@ func (a *AI) modelCategory(c ui.C, f *fetchState, cat string, models []services.
 				if collapsed {
 					ic = icons.ChevronRight
 				}
-				l.Icon(c.Key("chev"), ic, l.Rem(0.75), t.MutedForeground).Shrink(0)
-				l.ProviderBrandIcon(c.Key("brand"), cat, 16) // span.shrink-0 里的裸图标，16px（没有底盒）
-				l.Text(c.Key("name"), label, kit.TextXS, kit.WeightMedium, t.Foreground)
-				ui.Row(c.Key("count")).PadSides(l.Space(0.5), l.Space(1), l.Space(0.5), l.Space(1)).
+				ui.Key("chev")
+				l.Icon(ic, l.Rem(0.75), t.MutedForeground).Shrink(0)
+				ui.Key("brand")
+				l.ProviderBrandIcon(cat, 16) // span.shrink-0 里的裸图标，16px（没有底盒）
+				ui.Key("name")
+				l.Text(label, kit.TextXS, kit.WeightMedium, t.Foreground)
+				ui.Key("count")
+				ui.Row().PadSides(l.Space(0.5), l.Space(1), l.Space(0.5), l.Space(1)).
 					Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: t.Muted, Radius: l.Rem(0.25)}) }).
-					Children(func() { l.TextPx(c.Key("n"), itoa(len(models)), 10, 15, kit.WeightNormal, t.MutedForeground) })
+					Children(func() {
+						ui.Key("n")
+						l.TextPx(itoa(len(models)), 10, 15, kit.WeightNormal, t.MutedForeground)
+					})
 			})
 			if tb.Clicked() {
 				f.collapsed[cat] = !collapsed
@@ -327,7 +356,8 @@ func (a *AI) modelCategory(c ui.C, f *fetchState, cat string, models []services.
 			case some:
 				st.Fg, st.FgHover, st.Bg, st.BgHover = t.Primary.WithAlpha(0.7), t.Primary.WithAlpha(0.7), t.Primary.WithAlpha(0.08), t.Primary.WithAlpha(0.15)
 			}
-			if l.Button(c.Key("all"), kit.ButtonSpec{Label: selText, Name: selName}, st).Clicked() {
+			ui.Key("all")
+			if l.Button(kit.ButtonSpec{Label: selText, Name: selName}, st).Clicked() {
 				for _, m := range models {
 					if all {
 						delete(f.selected, m.ID)
@@ -340,16 +370,18 @@ func (a *AI) modelCategory(c ui.C, f *fetchState, cat string, models []services.
 		if collapsed {
 			return
 		}
-		ui.Column(c.Key("models")).FillWidth().PadSides(0, 0, 0, l.Rem(1.75)).Gap(l.Space(0.5)).Children(func() {
+		ui.Key("models")
+		ui.Column().FillWidth().PadSides(0, 0, 0, l.Rem(1.75)).Gap(l.Space(0.5)).Children(func() {
 			for _, m := range models {
-				a.remoteModelRow(c.Key("m:"+m.ID), f, m)
+				ui.Key("m:" + m.ID)
+				a.remoteModelRow(f, m)
 			}
 		})
 	})
 }
 
 // remoteModelRow 是一个可勾选的远端模型。
-func (a *AI) remoteModelRow(c ui.C, f *fetchState, m services.AIRemoteModel) {
+func (a *AI) remoteModelRow(f *fetchState, m services.AIRemoteModel) {
 	l := a.Look
 	t := l.T
 	on := f.selected[m.ID]
@@ -357,8 +389,8 @@ func (a *AI) remoteModelRow(c ui.C, f *fetchState, m services.AIRemoteModel) {
 	if on {
 		name = locales.SettingsDeselectModel(m.ID)
 	}
-	id := ui.ID(c)
-	box := ui.Row(c).FillWidth().Items(ui.Center).Gap(l.Space(2)).PadSides(l.Space(1.5), l.Space(2.5), l.Space(1.5), l.Space(2.5)).
+	id := ui.ID()
+	box := ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).PadSides(l.Space(1.5), l.Space(2.5), l.Space(1.5), l.Space(2.5)).
 		HitWith(id, name, gfx.HitOptions{Role: gfx.RoleButton, Selected: on, Cursor: gfx.PointerCursorHand})
 	l.TabStop(box)
 	fg, bg := t.Foreground, t.Background.WithAlpha(0)
@@ -371,7 +403,8 @@ func (a *AI) remoteModelRow(c ui.C, f *fetchState, m services.AIRemoteModel) {
 	box.Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: bg, Radius: l.Rem(0.75)}) }).Children(func() {
 		// 勾选指示：h-3.5 w-3.5 的小方框，选中是 primary 底加对勾。
 		side := l.Rem(0.875)
-		ui.Row(c.Key("box")).Size(side, side).Shrink(0).Items(ui.Center).Justify(ui.Center).
+		ui.Key("box")
+		ui.Row().Size(side, side).Shrink(0).Items(ui.Center).Justify(ui.Center).
 			Draw(func(d *ui.DrawContext) {
 				if on {
 					l.PaintSurface(d, kit.Surface{Bg: t.Primary, Border: t.Primary, BorderW: 1, Radius: l.Rem(0.25)})
@@ -380,18 +413,24 @@ func (a *AI) remoteModelRow(c ui.C, f *fetchState, m services.AIRemoteModel) {
 				l.PaintSurface(d, kit.Surface{Bg: t.Background, Border: t.Border, BorderW: 1, Radius: l.Rem(0.25)})
 			}).Children(func() {
 			if on {
-				l.Icon(c.Key("mark"), icons.Check, l.Rem(0.625), t.PrimaryForeground)
+				ui.Key("mark")
+				l.Icon(icons.Check, l.Rem(0.625), t.PrimaryForeground)
 			}
 		})
-		l.Text(c.Key("id"), m.ID, kit.TextXS, kit.WeightNormal, fg, kit.Ellipsis()).Grow(1).MinWidth(0)
+		ui.Key("id")
+		l.Text(m.ID, kit.TextXS, kit.WeightNormal, fg, kit.Ellipsis()).Grow(1).MinWidth(0)
 		if m.OwnedBy != "" {
 			pillBg, pillFg := t.Muted, t.MutedForeground
 			if on {
 				pillBg, pillFg = t.Primary.WithAlpha(0.2), t.Primary
 			}
-			ui.Row(c.Key("owner")).Shrink(0).PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), l.Space(1.5)).
+			ui.Key("owner")
+			ui.Row().Shrink(0).PadSides(l.Space(0.5), l.Space(1.5), l.Space(0.5), l.Space(1.5)).
 				Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: pillBg, Radius: l.Rem(0.25)}) }).
-				Children(func() { l.TextPx(c.Key("t"), m.OwnedBy, 10, 15, kit.WeightNormal, pillFg) })
+				Children(func() {
+					ui.Key("t")
+					l.TextPx(m.OwnedBy, 10, 15, kit.WeightNormal, pillFg)
+				})
 		}
 	})
 	if box.Clicked() {

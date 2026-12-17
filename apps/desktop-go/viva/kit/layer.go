@@ -85,8 +85,8 @@ func fadePresence(canvas *gfx.Canvas, id gfx.ID, enter, exit gfx.Motion, pivot g
 }
 
 // dismissLayer 声明整窗的背景层并返回这一帧是否被要求关闭（点了背景，或按了 Esc）。
-func (l *Look) dismissLayer(c ui.C, s dismissSpec) bool {
-	id := ui.ID(c)
+func (l *Look) dismissLayer(s dismissSpec) bool {
+	id := ui.ID()
 	var popScope func()
 	backdrop := gfx.HitOptions{
 		Role: gfx.RoleButton, SkipFocus: true, Backdrop: true,
@@ -94,7 +94,7 @@ func (l *Look) dismissLayer(c ui.C, s dismissSpec) bool {
 	}
 	// 盒子自带的命中在 Draw 钩子之前登记，进不了 Modal 的焦点作用域；在 Modal 里时改在钩子里（作用域之内）登记。
 	inModal := s.InModal && !l.modalScope.IsZero()
-	layer := ui.Overlay(c, ui.OverlaySpec{Band: s.Band, Bounds: c.Bounds()})
+	layer := ui.Overlay(ui.OverlaySpec{Band: s.Band, Bounds: ui.PageBounds()})
 	if !inModal {
 		layer = layer.HitWith(id, "", backdrop)
 	}
@@ -125,20 +125,20 @@ func (l *Look) dismissLayer(c ui.C, s dismissSpec) bool {
 		})
 	clicked := false
 	if inModal {
-		clicked = c.Canvas().Clicked(id) // 没有盒子自带的命中，按身份读
+		clicked = ui.Canvas().Clicked(id) // 没有盒子自带的命中，按身份读
 	} else {
 		clicked = layer.Clicked()
 	}
 	if clicked && s.ByKeyboard != nil {
-		*s.ByKeyboard = c.Canvas().ClickedByKey(id)
+		*s.ByKeyboard = ui.Canvas().ClickedByKey(id)
 	}
 	return clicked
 }
 
 // floatingPanel 声明面板层里的一个矩形：r 是页面坐标里的位置与大小。
 // 返回的 Box 就是面板本身：调用方在它上面 Draw 表面、再 Children 声明内容。
-func (l *Look) floatingPanel(c ui.C, band ui.Band, r gfx.Rect) ui.Box {
-	return ui.Overlay(c, ui.OverlaySpec{Band: band, Bounds: r})
+func (l *Look) floatingPanel(band ui.Band, r gfx.Rect) ui.Box {
+	return ui.Overlay(ui.OverlaySpec{Band: band, Bounds: r})
 }
 
 // enterPresence 在面板这一帧的绘制开头开启入场过渡（渲染层的 animate-in fade-in zoom-in-*），配套 d.Canvas.EndPresence()。

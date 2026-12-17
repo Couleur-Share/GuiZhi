@@ -51,17 +51,18 @@ func (s *Screen) chipInk(tone chipTone) (border, fg tokens.Color) {
 }
 
 // detailHeader 是详情头部：shrink-0 px-6 pb-3 pt-5。
-func (s *Screen) detailHeader(c ui.C, v View, item services.LibraryItem, caps ItemCaps, trashed bool, onClose func()) {
+func (s *Screen) detailHeader(v View, item services.LibraryItem, caps ItemCaps, trashed bool, onClose func()) {
 	l := s.Look
-	c = c.Key("header")
-	ui.Column(c).FillWidth().Shrink(0).PadSides(l.Space(5), l.Space(6), l.Space(3), l.Space(6)).Children(func() {
-		s.detailTitle(c, v, item, trashed)
+	ui.Key("header")
+	ui.Column().FillWidth().Shrink(0).PadSides(l.Space(5), l.Space(6), l.Space(3), l.Space(6)).Children(func() {
+		s.detailTitle(v, item, trashed)
 		// mt-2.5 flex flex-wrap items-start gap-x-3 gap-y-2：空间不足时整组操作换行，避免把元信息挤成碎片。
 		// 动作区的 ml-auto：Viva 没有自动外边距，改让 Flow 的每一行靠行尾排（Justify 对每一行各自生效）。chip 行 Grow(1) 在自己那一行吃掉剩余空间，
 		// 与动作区同一行时它们照旧分摊；动作区折到下一行单独成行时，靠右（渲染层 ml-auto 的效果）。
-		ui.Flow(c.Key("meta")).FillWidth().MarginTop(l.Space(2.5)).Items(ui.Start).Justify(ui.End).Gap(l.Space(3)).LineGap(l.Space(2)).Children(func() {
-			s.detailChips(c, v, item, trashed)
-			s.detailActions(c, v, item, caps, trashed, onClose)
+		ui.Key("meta")
+		ui.Flow().FillWidth().MarginTop(l.Space(2.5)).Items(ui.Start).Justify(ui.End).Gap(l.Space(3)).LineGap(l.Space(2)).Children(func() {
+			s.detailChips(v, item, trashed)
+			s.detailActions(v, item, caps, trashed, onClose)
 		})
 	})
 }
@@ -71,7 +72,7 @@ func (s *Screen) detailHeader(c ui.C, v View, item services.LibraryItem, caps It
 //
 // 渲染层的标题框随内容增高、超过三行再滚动；这里是单行输入：长标题横向滚动，不折行也不增高（台账 B-062）。
 // Enter 把光标交给正文编辑器（编辑态下岛里的 .cm-content）。回收站条目只读：输入被丢掉，文字退回原值。
-func (s *Screen) detailTitle(c ui.C, v View, item services.LibraryItem, trashed bool) {
+func (s *Screen) detailTitle(v View, item services.LibraryItem, trashed bool) {
 	l := s.Look
 	t := l.T
 	d := &s.detail
@@ -80,13 +81,13 @@ func (s *Screen) detailTitle(c ui.C, v View, item services.LibraryItem, trashed 
 	height := float32(math.Round(float64(l.Space(0.5) + size*1.375)))
 	// 新建的空白条目：光标直接落进标题（渲染层 titleFocusItemId）。每个条目一个输入控件：切换条目就是新控件，
 	// AutoFocus 在它第一次出现的那一帧生效。
-	key := c.Key("title-" + item.ID)
+	ui.Key("title-" + item.ID)
 	focus := v.Detail.TitleFocusID == item.ID
 	if d.titleItem != item.ID {
 		d.titleItem = item.ID
 		d.title.SetText(item.Title)
 	}
-	box := l.Input(key, &d.title, locales.LibraryTitlePlaceholder(), locales.LibraryTitlePlaceholder(), kit.InputSpec{
+	box := l.Input(&d.title, locales.LibraryTitlePlaceholder(), locales.LibraryTitlePlaceholder(), kit.InputSpec{
 		Size: size, Weight: kit.WeightSemibold, Color: t.Foreground, Height: height,
 		// 文字落在渲染层 textarea 首行的位置：行盒顶在 pt-0.5 之下，行高 leading-snug（框顶带小数时与 input 居中差一行）。
 		PadTop: l.Space(0.5), LineHeight: size * 1.375,
@@ -136,34 +137,41 @@ func (s *Screen) saveStatusOf(det DetailView, item services.LibraryItem) saveSta
 }
 
 // detailChips 是头部左边的 chip 行：flex min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-1.5。
-func (s *Screen) detailChips(c ui.C, v View, item services.LibraryItem, trashed bool) {
+func (s *Screen) detailChips(v View, item services.LibraryItem, trashed bool) {
 	l := s.Look
 	t := l.T
 	det := v.Detail
 	st := s.saveStatusOf(det, item)
-	ui.Flow(c.Key("chips")).Grow(1).Shrink(1).Basis(l.Rem(16)).MinWidth(0).Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
-		s.collectionChip(c, v, item, trashed)
-		s.sourceChip(c, item)
+	ui.Key("chips")
+	ui.Flow().Grow(1).Shrink(1).Basis(l.Rem(16)).MinWidth(0).Items(ui.Center).Gap(l.Space(1.5)).Children(func() {
+		s.collectionChip(v, item, trashed)
+		s.sourceChip(item)
 		if words := s.derivedOf(item).words; words > 0 {
 			// px-1 text-xs text-muted-foreground
-			ui.Row(c.Key("words")).Shrink(0).PadSides(0, l.Space(1), 0, l.Space(1)).Children(func() {
-				l.Text(c.Key("words-text"), locales.LibraryWordCount(words), kit.TextXS, kit.WeightNormal, t.MutedForeground)
+			ui.Key("words")
+			ui.Row().Shrink(0).PadSides(0, l.Space(1), 0, l.Space(1)).Children(func() {
+				ui.Key("words-text")
+				l.Text(locales.LibraryWordCount(words), kit.TextXS, kit.WeightNormal, t.MutedForeground)
 			})
 		}
 		if item.IsPinned {
-			s.metaChip(c.Key("pinned"), icons.Pin, locales.LibraryPinnedBadge(), chipMuted, "")
+			ui.Key("pinned")
+			s.metaChip(icons.Pin, locales.LibraryPinnedBadge(), chipMuted, "")
 		}
 		if item.Status == services.LibraryStatusArchived {
-			s.metaChip(c.Key("archived"), icons.Archive, locales.LibraryArchivedBadge(), chipMuted, "")
+			ui.Key("archived")
+			s.metaChip(icons.Archive, locales.LibraryArchivedBadge(), chipMuted, "")
 		}
 		if det.JustSaved && !st.dirty && !det.Saving && det.SaveError == "" {
-			s.metaChip(c.Key("saved"), icons.Check, locales.LibrarySaved(), chipMuted, "")
+			ui.Key("saved")
+			s.metaChip(icons.Check, locales.LibrarySaved(), chipMuted, "")
 		}
 		if st.dirty || det.Saving || det.SaveError != "" {
-			s.metaChip(c.Key("status"), icons.Clock, st.label, st.tone, det.SaveError)
+			ui.Key("status")
+			s.metaChip(icons.Clock, st.label, st.tone, det.SaveError)
 		}
 		if st.dirty && !trashed {
-			s.saveButton(c)
+			s.saveButton()
 		}
 	})
 }
@@ -182,29 +190,32 @@ func wordCount(content string) int {
 
 // metaChip 是一枚只读的元信息 chip（渲染层 MetaChip）：inline-flex h-6 items-center gap-1 rounded-md border px-2 text-[11px]，
 // 图标 h-3.5 w-3.5，文字最宽 12rem 超出截断；title 非空时悬停出气泡。
-func (s *Screen) metaChip(c ui.C, ic gfx.Icon, label string, tone chipTone, title string) {
+func (s *Screen) metaChip(ic gfx.Icon, label string, tone chipTone, title string) {
 	l := s.Look
 	border, fg := s.chipInk(tone)
-	row := ui.Row(c).Height(l.Rem(1.5)).Shrink(0).Items(ui.Center).Gap(l.Space(1)).
+	row := ui.Row().Height(l.Rem(1.5)).Shrink(0).Items(ui.Center).Gap(l.Space(1)).
 		PadSides(0, l.Space(2)+1, 0, l.Space(2)+1)
 	if title != "" {
 		// 只有悬停气泡：渲染层的 <span title> 在可访问树里是无名的 generic，不是分组，不进可访问节点。
-		row = row.HitWith(ui.ID(c), "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: title})
+		row = row.HitWith(ui.ID(), "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: title})
 	}
 	row.Draw(func(d *ui.DrawContext) {
 		l.PaintSurface(d, kit.Surface{Border: border, BorderW: 1, Radius: l.Rem(0.75) - 2})
 	}).Children(func() {
-		l.Icon(c.Key("icon"), ic, l.Rem(0.875), fg)
-		l.TextPx(c.Key("label"), label, chipFont, chipLine, kit.WeightNormal, fg, kit.Ellipsis()).MaxWidth(l.Rem(12)).Shrink(1)
+		ui.Key("icon")
+		l.Icon(ic, l.Rem(0.875), fg)
+		ui.Key("label")
+		l.TextPx(label, chipFont, chipLine, kit.WeightNormal, fg, kit.Ellipsis()).MaxWidth(l.Rem(12)).Shrink(1)
 	})
 }
 
 // saveButton 是未保存时出现的「保存」钮：inline-flex h-6 items-center gap-1 rounded-md bg-primary px-2 text-[11px] font-medium
 // text-primary-foreground hover:bg-primary/90，图标 h-3 w-3，title 是「保存 (Ctrl+S)」。
-func (s *Screen) saveButton(c ui.C) {
+func (s *Screen) saveButton() {
 	l := s.Look
 	t := l.T
-	box := l.Button(c.Key("save"), kit.ButtonSpec{
+	ui.Key("save")
+	box := l.Button(kit.ButtonSpec{
 		Label: locales.LibrarySave(), Icon: icons.Save, IconSize: l.Rem(0.75), Hint: locales.LibrarySaveNow(), Description: locales.LibrarySaveNow(),
 	}, kit.ButtonStyle{
 		Height: l.Rem(1.5), PadX: l.Space(2), Radius: l.Rem(0.75) - 2, Gap: l.Space(1), FontPx: chipFont, LinePx: chipLine, Weight: kit.WeightMedium,
@@ -222,7 +233,7 @@ func (s *Screen) flushSave() {
 
 // collectionChip 是所属合集 chip（渲染层 CollectionChip）：点击弹出合集列表。
 // 走「移到合集」命令而不是防抖保存队列——分类是过滤条件，改完侧栏计数与当前列表都要立刻跟上。
-func (s *Screen) collectionChip(c ui.C, v View, item services.LibraryItem, trashed bool) {
+func (s *Screen) collectionChip(v View, item services.LibraryItem, trashed bool) {
 	l := s.Look
 	t := l.T
 	d := &s.detail
@@ -239,8 +250,8 @@ func (s *Screen) collectionChip(c ui.C, v View, item services.LibraryItem, trash
 		name = current.Name
 		emoji = jsTrim(current.Icon)
 	}
-	cc := c.Key("collection")
-	box := s.inlineButton(cc, inlineSpec{
+	ui.Key("collection")
+	box := s.inlineButton(inlineSpec{
 		Name: name, Value: name, Role: gfx.RoleCombobox, Popup: true, Open: d.collection.open, Disabled: trashed, DisabledOpacity: 0.6,
 		Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent.WithAlpha(0.6),
 		Border: t.Border.WithAlpha(0.7), BorderHover: t.Border, BorderW: 1,
@@ -248,12 +259,16 @@ func (s *Screen) collectionChip(c ui.C, v View, item services.LibraryItem, trash
 	}, func(fg tokens.Color) {
 		if emoji != "" {
 			// aria-hidden leading-none：表情按 chip 的 11px 字号画。
-			s.emojiGlyph(cc.Key("emoji"), emoji, chipFont, 0, fg)
+			ui.Key("emoji")
+			s.emojiGlyph(emoji, chipFont, 0, fg)
 		} else {
-			l.Icon(cc.Key("icon"), icons.Folder, l.Rem(0.875), fg)
+			ui.Key("icon")
+			l.Icon(icons.Folder, l.Rem(0.875), fg)
 		}
-		l.TextPx(cc.Key("name"), name, chipFont, chipLine, kit.WeightNormal, fg, kit.Ellipsis()).MaxWidth(l.Rem(8)).Shrink(1)
-		l.Icon(cc.Key("chevron"), icons.ChevronDown, l.Rem(0.75), fg)
+		ui.Key("name")
+		l.TextPx(name, chipFont, chipLine, kit.WeightNormal, fg, kit.Ellipsis()).MaxWidth(l.Rem(8)).Shrink(1)
+		ui.Key("chevron")
+		l.Icon(icons.ChevronDown, l.Rem(0.75), fg)
 	})
 	if box.Clicked() {
 		if d.collection.open {
@@ -263,11 +278,11 @@ func (s *Screen) collectionChip(c ui.C, v View, item services.LibraryItem, trash
 			d.collection.show(gfx.Point{X: r.X, Y: r.Y + r.Height + 4})
 		}
 	}
-	s.collectionMenuView(c, v, item)
+	s.collectionMenuView(v, item)
 }
 
 // collectionMenuView 声明合集菜单：「未归合集」加每个合集一项，选中即移动。
-func (s *Screen) collectionMenuView(c ui.C, v View, item services.LibraryItem) {
+func (s *Screen) collectionMenuView(v View, item services.LibraryItem) {
 	l := s.Look
 	d := &s.detail
 	items := []kit.MenuItem{{Label: locales.LibraryNoCollection(), OnSelect: func() { s.moveToCollection([]string{item.ID}, "") }}}
@@ -276,7 +291,8 @@ func (s *Screen) collectionMenuView(c ui.C, v View, item services.LibraryItem) {
 		items = append(items, kit.MenuItem{Label: col.Name, OnSelect: func() { s.moveToCollection([]string{item.ID}, id) }})
 	}
 	keep := d.collectionRect
-	if l.ContextMenu(c.Key("collection-menu"), &d.collection.st, kit.MenuSpec{
+	ui.Key("collection-menu")
+	if l.ContextMenu(&d.collection.st, kit.MenuSpec{
 		Open: d.collection.open, X: d.collection.at.X, Y: d.collection.at.Y, Items: items, Keep: &keep,
 	}) {
 		d.collection.close()
@@ -356,26 +372,29 @@ func sourceViewOf(item services.LibraryItem) sourceView {
 }
 
 // sourceChip 是来源 chip（渲染层 SourceChip）：不可点的只有文字；链接那种旁边还有一枚刷新钮（回收站条目没有）。
-func (s *Screen) sourceChip(c ui.C, item services.LibraryItem) {
+func (s *Screen) sourceChip(item services.LibraryItem) {
 	sv := s.derivedOf(item).source
 	if sv.label == "" {
 		return
 	}
 	l := s.Look
 	t := l.T
-	cc := c.Key("source")
+	ui.Key("source")
 	border, fg := s.chipInk(chipMuted)
 	body := func(color tokens.Color, link bool) {
-		l.Icon(cc.Key("icon"), icons.Link, l.Rem(0.875), color)
-		l.TextPx(cc.Key("label"), sv.label, chipFont, chipLine, kit.WeightNormal, color, kit.Ellipsis()).MaxWidth(l.Rem(14)).Shrink(1)
+		ui.Key("icon")
+		l.Icon(icons.Link, l.Rem(0.875), color)
+		ui.Key("label")
+		l.TextPx(sv.label, chipFont, chipLine, kit.WeightNormal, color, kit.Ellipsis()).MaxWidth(l.Rem(14)).Shrink(1)
 		if link {
-			l.Icon(cc.Key("external"), icons.ExternalLink, l.Rem(0.75), color)
+			ui.Key("external")
+			l.Icon(icons.ExternalLink, l.Rem(0.75), color)
 		}
 	}
 	if sv.href == "" {
-		row := ui.Row(cc).Height(l.Rem(1.5)).Shrink(0).Items(ui.Center).Gap(l.Space(1)).PadSides(0, l.Space(2)+1, 0, l.Space(2)+1)
+		row := ui.Row().Height(l.Rem(1.5)).Shrink(0).Items(ui.Center).Gap(l.Space(1)).PadSides(0, l.Space(2)+1, 0, l.Space(2)+1)
 		if sv.tooltip != "" {
-			row = row.HitWith(ui.ID(cc), "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: sv.tooltip})
+			row = row.HitWith(ui.ID(), "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: sv.tooltip})
 		}
 		row.Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Border: border, BorderW: 1, Radius: l.Rem(0.75) - 2})
@@ -383,12 +402,13 @@ func (s *Screen) sourceChip(c ui.C, item services.LibraryItem) {
 		return
 	}
 	// inline-flex items-center gap-1：链接 chip 加（有来源且未删除时的）刷新钮。
-	ui.Row(c.Key("source-wrap")).Shrink(0).Items(ui.Center).Gap(l.Space(1)).Children(func() {
+	ui.Key("source-wrap")
+	ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).Children(func() {
 		hint := sv.tooltip
 		if hint == "" {
 			hint = locales.LibraryMediaMetaOpenSource()
 		}
-		link := s.inlineButton(cc, inlineSpec{
+		link := s.inlineButton(inlineSpec{
 			Name: sv.label, Role: gfx.RoleLink, Hint: hint, Description: hint,
 			Fg: fg, FgHover: t.Foreground, BgHover: t.Accent.WithAlpha(0.6), Border: border, BorderHover: t.Border, BorderW: 1,
 			Radius: l.Rem(0.75) - 2, Height: l.Rem(1.5), PadX: l.Space(2) + 1, Gap: l.Space(1),
@@ -397,11 +417,15 @@ func (s *Screen) sourceChip(c ui.C, item services.LibraryItem) {
 			s.openSource(sv.href)
 		}
 		if item.DeletedAt == 0 {
-			refresh := s.inlineButton(c.Key("source-refresh"), inlineSpec{
+			ui.Key("source-refresh")
+			refresh := s.inlineButton(inlineSpec{
 				Name: locales.LibraryRefreshSource(), Hint: locales.LibraryRefreshSource(),
 				Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent,
 				Radius: l.Rem(0.75) - 2, Height: l.Rem(1.5), Width: l.Rem(1.5),
-			}, func(color tokens.Color) { l.Icon(c.Key("source-refresh-icon"), icons.RefreshCw, l.Rem(0.875), color) })
+			}, func(color tokens.Color) {
+				ui.Key("source-refresh-icon")
+				l.Icon(icons.RefreshCw, l.Rem(0.875), color)
+			})
 			if refresh.Clicked() {
 				s.refreshSource(item, sv)
 			}
@@ -423,22 +447,25 @@ func (s *Screen) actionButtonStyle() kit.ButtonStyle {
 }
 
 // detailActions 是头部右边的动作区：-mt-1 ml-auto flex shrink-0 items-center gap-0.5（按钮 32px、chip 24px，上提 4px 才与第一行 chip 对齐）。
-func (s *Screen) detailActions(c ui.C, v View, item services.LibraryItem, caps ItemCaps, trashed bool, onClose func()) {
+func (s *Screen) detailActions(v View, item services.LibraryItem, caps ItemCaps, trashed bool, onClose func()) {
 	l := s.Look
 	t := l.T
 	// ml-auto：与 chip 行同一行时 chip 行吃掉剩余空间，这一组贴着行尾；折到下一行时靠右（由外层 Flow 的 Justify(End) 承担，见 detailHeader）。
-	ui.Row(c.Key("actions")).Shrink(0).Grow(0).MarginTop(-l.Space(1)).Items(ui.Center).Gap(l.Space(0.5)).Children(func() {
+	ui.Key("actions")
+	ui.Row().Shrink(0).Grow(0).MarginTop(-l.Space(1)).Items(ui.Center).Gap(l.Space(0.5)).Children(func() {
 		if trashed {
-			s.restoreButton(c, item)
+			s.restoreButton(item)
 		} else {
-			s.liveActions(c, v, item, caps)
+			s.liveActions(v, item, caps)
 		}
 		if onClose != nil {
 			// mx-1 h-4 w-px bg-border，后面是关闭钮。
-			ui.Row(c.Key("sep")).Size(1, l.Rem(1)).Shrink(0).MarginX(l.Space(1)).Draw(func(d *ui.DrawContext) {
+			ui.Key("sep")
+			ui.Row().Size(1, l.Rem(1)).Shrink(0).MarginX(l.Space(1)).Draw(func(d *ui.DrawContext) {
 				l.PaintSurface(d, kit.Surface{Bg: t.Border})
 			})
-			box := l.Button(c.Key("close"), kit.ButtonSpec{
+			ui.Key("close")
+			box := l.Button(kit.ButtonSpec{
 				Icon: icons.X, IconSize: l.Rem(1), Center: true, Name: locales.LibraryCloseDetail(), Hint: locales.LibraryCloseDetail(),
 			}, s.actionButtonStyle())
 			if box.Clicked() {
@@ -450,10 +477,11 @@ func (s *Screen) detailActions(c ui.C, v View, item services.LibraryItem, caps I
 
 // restoreButton 是回收站条目唯一的动作：inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium
 // text-primary-foreground hover:bg-primary/90。
-func (s *Screen) restoreButton(c ui.C, item services.LibraryItem) {
+func (s *Screen) restoreButton(item services.LibraryItem) {
 	l := s.Look
 	t := l.T
-	box := l.Button(c.Key("restore"), kit.ButtonSpec{Label: locales.LibraryRestore(), Icon: icons.RotateCcw, IconSize: l.Rem(1)}, kit.ButtonStyle{
+	ui.Key("restore")
+	box := l.Button(kit.ButtonSpec{Label: locales.LibraryRestore(), Icon: icons.RotateCcw, IconSize: l.Rem(1)}, kit.ButtonStyle{
 		Height: l.Rem(2), PadX: l.Space(3), Radius: l.Rem(0.75), Gap: l.Space(1.5), Text: kit.TextSM, Weight: kit.WeightMedium,
 		Fg: t.PrimaryForeground, Bg: t.Primary, BgHover: t.Primary.WithAlpha(0.9), Transition: kit.DurationDefault,
 	})
@@ -463,13 +491,14 @@ func (s *Screen) restoreButton(c ui.C, item services.LibraryItem) {
 }
 
 // liveActions 是未删除条目的动作：提问、专注阅读、收藏、更多。
-func (s *Screen) liveActions(c ui.C, v View, item services.LibraryItem, caps ItemCaps) {
+func (s *Screen) liveActions(v View, item services.LibraryItem, caps ItemCaps) {
 	l := s.Look
 	t := l.T
 	if caps.AskAvailable {
 		// mr-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium；展开时 bg-primary/15 text-primary，
 		// 否则 text-foreground hover:bg-accent/60；aria-expanded。点击开合右侧的提问栏（detailask.go，台账 B-061）。
-		box := l.Button(c.Key("ask"), kit.ButtonSpec{
+		ui.Key("ask")
+		box := l.Button(kit.ButtonSpec{
 			Label: locales.ArticleAskAction(), Icon: icons.MessageCircle, IconSize: l.Rem(1), Name: locales.ArticleAskTitle(),
 			Disclosure: true, On: s.askOpenFor(item.ID),
 		}, kit.ButtonStyle{
@@ -492,7 +521,8 @@ func (s *Screen) liveActions(c ui.C, v View, item services.LibraryItem, caps Ite
 	if focus {
 		hint, ic = locales.LibraryExitFocusReading(), icons.Minimize2
 	}
-	if l.Button(c.Key("focus"), kit.ButtonSpec{Icon: ic, IconSize: l.Rem(1), Center: true, Name: hint, Hint: hint, Toggle: true, On: focus}, s.actionButtonStyle()).Clicked() {
+	ui.Key("focus")
+	if l.Button(kit.ButtonSpec{Icon: ic, IconSize: l.Rem(1), Center: true, Name: hint, Hint: hint, Toggle: true, On: focus}, s.actionButtonStyle()).Clicked() {
 		s.toggleFocusReading()
 	}
 	// 收藏：星标填充琥珀色。
@@ -500,16 +530,19 @@ func (s *Screen) liveActions(c ui.C, v View, item services.LibraryItem, caps Ite
 	if item.IsFavorite {
 		fav = locales.LibraryUnfavorite()
 	}
-	favBox := l.Button(c.Key("favorite"), kit.ButtonSpec{Center: true, Name: fav, Hint: fav, Toggle: true, On: item.IsFavorite}, s.actionButtonStyle())
+	ui.Key("favorite")
+	favBox := l.Button(kit.ButtonSpec{Center: true, Name: fav, Hint: fav, Toggle: true, On: item.IsFavorite}, s.actionButtonStyle())
 	favBox.Children(func() {
 		if item.IsFavorite {
-			l.IconFilled(c.Key("favorite-icon"), icons.Star, l.Rem(1), tokens.Tailwind("amber-400"))
+			ui.Key("favorite-icon")
+			l.IconFilled(icons.Star, l.Rem(1), tokens.Tailwind("amber-400"))
 		} else {
-			l.Icon(c.Key("favorite-icon"), icons.Star, l.Rem(1), t.MutedForeground)
+			ui.Key("favorite-icon")
+			l.Icon(icons.Star, l.Rem(1), t.MutedForeground)
 		}
 	})
 	if favBox.Clicked() {
 		s.toggleFavorite(item.ID)
 	}
-	s.detailMore(c, v, item, caps)
+	s.detailMore(v, item, caps)
 }

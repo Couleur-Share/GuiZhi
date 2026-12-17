@@ -26,15 +26,16 @@ const (
 // 卡片自己仍是原来的小数高度。单行卡片 6 + 39.25 = 45.25 取 45，相邻卡片之间因此是 5.75px 而不是 6px，
 // 往下每张卡片都比不取整时高 0.25px 的累计——不照做，几行之后卡片的位置就差出一个像素。
 // 取整用的是上一帧量到的卡片高度（首帧没有记录时按自然高度，随后一帧收敛）。
-func (s *Screen) entryRow(c ui.C, v ListView, e services.LibraryEntry, query string) ui.Box {
+func (s *Screen) entryRow(v ListView, e services.LibraryEntry, query string) ui.Box {
 	l := s.Look
 	pad := l.Space(1.5)
-	row := ui.Column(c.Key("row-"+e.ID)).FillWidth().PadSides(pad, l.Space(2), 0, l.Space(2))
+	ui.Key("row-" + e.ID)
+	row := ui.Column().FillWidth().PadSides(pad, l.Space(2), 0, l.Space(2))
 	if h := s.pane.cardHeight[e.ID]; h > 0 {
 		row = row.Height(roundHalfUp(pad + h))
 	}
 	return row.Children(func() {
-		s.entryCard(c, v, e, query)
+		s.entryCard(v, e, query)
 	})
 }
 
@@ -46,7 +47,7 @@ func (s *Screen) noteCardHeight(d *ui.DrawContext, id string) {
 	}
 	if h := d.Rect.Height; math.Abs(float64(h-p.cardHeight[id])) > 0.01 {
 		p.cardHeight[id] = h
-		d.Canvas.RequestFrame()
+		s.Look.RequestLayout(d)
 	}
 }
 
@@ -59,12 +60,12 @@ func (s *Screen) noteCardHeight(d *ui.DrawContext, id string) {
 //
 // 底色与文字色走 transition-colors（150 ms）；阴影不在过渡清单里，选中就立刻有。
 // 点击：Ctrl/Meta 切换勾选，Shift 选一段，否则清掉勾选并打开这一条。
-func (s *Screen) entryCard(c ui.C, v ListView, e services.LibraryEntry, query string) {
+func (s *Screen) entryCard(v ListView, e services.LibraryEntry, query string) {
 	l := s.Look
 	t := l.T
-	canvas := c.Canvas()
-	c = c.Key("card")
-	id := ui.ID(c)
+	canvas := ui.Canvas()
+	ui.Key("card")
+	id := ui.ID()
 	selected := v.SelectedID == e.ID
 	checked := v.IsSelected(e.ID)
 	typeMeta := kit.GetItemTypeMeta(e.ItemType)
@@ -74,20 +75,21 @@ func (s *Screen) entryCard(c ui.C, v ListView, e services.LibraryEntry, query st
 	}
 	radius := l.Rem(0.75) // rounded-xl：本应用的 Tailwind 只改了 lg/md/sm，xl 保持默认的 0.75rem
 
-	typeID := ui.ID(c.Key("type"))
+	ui.Key("type")
+	typeID := ui.ID()
 	s.rowHit(canvas, e, id, false)
 	s.rowHit(canvas, e, typeID, false)
 	hovered := s.cardGroups.Hovered(canvas) == e.ID
 
-	box := ui.Row(c).FillWidth().Shrink(0).Items(ui.Start).Gap(l.Space(2)).
+	box := ui.Row().FillWidth().Shrink(0).Items(ui.Start).Gap(l.Space(2)).
 		PadSides(l.Space(2.5), l.Space(3), l.Space(2.5), l.Space(3)).
 		HitWith(id, cardName(title, e, query), gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 	l.TabStop(box)
 
 	// 悬停、勾选、选中各一个进度量：状态切换时底色与文字色在 150 ms 里补间。
-	ph := l.HoverProgress(c, id, 0, hovered && !selected && !checked, kit.DurationDefault)
-	pc := l.HoverProgress(c, id, 1, checked && !selected, kit.DurationDefault)
-	pa := l.HoverProgress(c, id, 2, selected, kit.DurationDefault)
+	ph := l.HoverProgress(id, 0, hovered && !selected && !checked, kit.DurationDefault)
+	pc := l.HoverProgress(id, 1, checked && !selected, kit.DurationDefault)
+	pa := l.HoverProgress(id, 2, selected, kit.DurationDefault)
 	bg := kit.MixToken(kit.MixToken(kit.MixToken(t.Muted.WithAlpha(0.6), t.Muted, ph), t.Primary.WithAlpha(0.2), pc), t.Primary, pa)
 	fg := kit.MixToken(t.Foreground, t.PrimaryForeground, pa)
 	var shadows []tokens.Shadow
@@ -108,10 +110,12 @@ func (s *Screen) entryCard(c ui.C, v ListView, e services.LibraryEntry, query st
 			if selected {
 				pin = fg
 			}
-			l.Icon(c.Key("pin"), icons.Pin, l.Rem(0.875), pin).MarginTop(l.Space(0.5))
+			ui.Key("pin")
+			l.Icon(icons.Pin, l.Rem(0.875), pin).MarginTop(l.Space(0.5))
 		}
 		// min-w-0 flex-1：标题与摘要。
-		ui.Column(c.Key("text")).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+		ui.Key("text")
+		ui.Column().Grow(1).Shrink(1).MinWidth(0).Children(func() {
 			// block text-sm font-medium leading-snug line-clamp-2：渲染层的 line-clamp-2 不生效（Tailwind 3.4 里 display 工具类排在
 			// line-clamp 之后，`block` 把 `-webkit-box` 盖掉了），长标题整段折行、卡片随之变高，这里照渲染出来的样子不截断。
 			// 500 档字重按渲染层不做字偶距的宽度折行（kit.TextNoKern，台账 A-026 / B-044）。
@@ -119,10 +123,12 @@ func (s *Screen) entryCard(c ui.C, v ListView, e services.LibraryEntry, query st
 			titleSize, titleLine := l.Rem(0.875), l.Rem(0.875)*1.375
 			marked := false
 			if query != "" && e.Title != "" {
-				_, marked = l.TextMarked(c.Key("title"), title, query, titleSize, titleLine, kit.WeightMedium, fg, kit.MarkOptions{})
+				ui.Key("title")
+				_, marked = l.TextMarked(title, query, titleSize, titleLine, kit.WeightMedium, fg, kit.MarkOptions{})
 			}
 			if !marked {
-				l.TextNoKern(c.Key("title"), title, titleSize, titleLine, kit.WeightMedium, fg, kit.NoKernOptions{})
+				ui.Key("title")
+				l.TextNoKern(title, titleSize, titleLine, kit.WeightMedium, fg, kit.NoKernOptions{})
 			}
 			if query != "" && e.Snippet != "" {
 				snippet := t.MutedForeground
@@ -131,27 +137,33 @@ func (s *Screen) entryCard(c ui.C, v ListView, e services.LibraryEntry, query st
 				}
 				// mt-0.5 block text-xs leading-snug line-clamp-2（同样不生效）
 				snippetSize, snippetLine := l.Rem(0.75), l.Rem(0.75)*1.375
-				text, ok := l.TextMarked(c.Key("snippet"), e.Snippet, query, snippetSize, snippetLine, kit.WeightNormal, snippet, kit.MarkOptions{})
+				ui.Key("snippet")
+				text, ok := l.TextMarked(e.Snippet, query, snippetSize, snippetLine, kit.WeightNormal, snippet, kit.MarkOptions{})
 				if !ok {
-					text = l.TextPx(c.Key("snippet"), e.Snippet, snippetSize, snippetLine, kit.WeightNormal, snippet, kit.Wrapped())
+					ui.Key("snippet")
+					text = l.TextPx(e.Snippet, snippetSize, snippetLine, kit.WeightNormal, snippet, kit.Wrapped())
 				}
 				text.MarginTop(l.Space(0.5))
 			}
 		})
 		// mt-0.5 flex shrink-0 items-center gap-1：星标与类型图标。
-		ui.Row(c.Key("badges")).Shrink(0).MarginTop(l.Space(0.5)).Items(ui.Center).Gap(l.Space(1)).Children(func() {
+		ui.Key("badges")
+		ui.Row().Shrink(0).MarginTop(l.Space(0.5)).Items(ui.Center).Gap(l.Space(1)).Children(func() {
 			if e.IsFavorite {
 				// h-3.5 w-3.5 fill-amber-400 text-amber-400
-				l.IconFilled(c.Key("star"), icons.Star, l.Rem(0.875), tokens.Tailwind("amber-400"))
+				ui.Key("star")
+				l.IconFilled(icons.Star, l.Rem(0.875), tokens.Tailwind("amber-400"))
 			}
 			tint := t.MutedForeground.WithAlpha(0.7)
 			if selected {
 				tint = t.PrimaryForeground.WithAlpha(0.8)
 			}
 			// 类型图标外面的 span 带 title，悬停出类型名；它不可聚焦、不进 Tab 序列。
-			ui.Row(c.Key("type")).Items(ui.Center).
+			ui.Key("type")
+			ui.Row().Items(ui.Center).
 				HitWith(typeID, "", gfx.HitOptions{SkipFocus: true, SkipTab: true, Hint: typeMeta.Label}).Children(func() {
-				l.Icon(c.Key("glyph"), typeMeta.Icon, l.Rem(0.875), tint)
+				ui.Key("glyph")
+				l.Icon(typeMeta.Icon, l.Rem(0.875), tint)
 			})
 		})
 	})

@@ -103,17 +103,19 @@ func newRig(t *testing.T, mutate ...func(*rig)) *rig {
 
 	bg := r.look.Col(r.look.T.Background)
 	pg := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
 			r.look.BeginPaint()
-			ui.Row(c).Fill().Children(func() {
-				ui.Column(c.Key("panel")).Width(r.look.Rem(15)).FillHeight().Children(func() {
+			ui.Row().Fill().Children(func() {
+				ui.Key("panel")
+				ui.Column().Width(r.look.Rem(15)).FillHeight().Children(func() {
 					if !r.hidden {
-						r.screen.Panel(c)
+						r.screen.Panel()
 					}
 				})
 				if r.workspace && !r.wsHidden {
-					ui.Column(c.Key("ws")).Grow(1).MinWidth(0).FillHeight().Children(func() { r.screen.Workspace(c) })
+					ui.Key("ws")
+					ui.Column().Grow(1).MinWidth(0).FillHeight().Children(func() { r.screen.Workspace() })
 				}
 			})
 			r.screen.EndFrame()
@@ -123,11 +125,11 @@ func newRig(t *testing.T, mutate ...func(*rig)) *rig {
 			if r.ask != nil {
 				r.ask.EndFrame()
 			}
-			r.look.Toasts(c, r.notifier)
+			r.look.Toasts(r.notifier)
 		},
 		Theme: &r.look.Theme, Background: &bg,
 	})
-	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := kit.ConfigurePage(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnKey = kit.KeyFirst(r.look.OnKey, config.OnKey) // 与窗口同一处接线（app.bindInput）：钩子在先，页面的按键路由在后
 	config.OnShortcut = kit.KeyFirst(r.look.OnShortcut, config.OnShortcut)
 	session, err := headless.Open(config, &r.canvas, headless.Options{Scale: 1})

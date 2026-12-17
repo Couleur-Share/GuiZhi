@@ -48,14 +48,14 @@ type selectPage struct {
 	pressed int
 }
 
-func (p *selectPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Pad(24).Gap(24).Children(func() {
-		btn := ui.Row(c).Size(120, 40).Hit(ui.ID(c), "其他按钮")
+func (p *selectPage) view(l *Look) {
+	ui.Column().Fill().Pad(24).Gap(24).Children(func() {
+		btn := ui.Row().Size(120, 40).Hit(ui.ID(), "其他按钮")
 		if btn.Clicked() {
 			p.pressed++
 		}
-		ui.Row(c).FillWidth().Children(func() {
-			if v, ok := l.Select(c, &p.st, SelectSpec{
+		ui.Row().FillWidth().Children(func() {
+			if v, ok := l.Select(&p.st, SelectSpec{
 				Label: "关闭窗口行为", Value: p.value, Width: l.Rem(10),
 				Options: []SelectOption{{Value: "ask", Label: "每次询问"}, {Value: "minimize", Label: "最小化到托盘"}, {Value: "exit", Label: "退出应用"}},
 			}); ok {
@@ -193,14 +193,14 @@ func TestSelectOptionLeadingIconSitsBeforeTheLabel(t *testing.T) {
 	var st SelectState
 	st.Open = true
 	var lead gfx.Rect
-	view := func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Pad(24).Children(func() {
-			l.Select(c, &st, SelectSpec{
+	view := func(l *Look) {
+		ui.Column().Fill().Pad(24).Children(func() {
+			l.Select(&st, SelectSpec{
 				Label: "供应商", Value: "", Width: l.Rem(10), // 不选中任何项：触发按钮不显示选项文字，下面数的就只有面板里的行
 				Options: []SelectOption{
 					{Value: "plain", Label: "无图标"},
-					{Value: "icon", Label: "有图标", Leading: func(c ui.C) {
-						ui.Slot(c).Size(16, 16).Shrink(0).Background(l.Col(l.T.Primary)).DrawOver(func(d *ui.DrawContext) { lead = d.Rect })
+					{Value: "icon", Label: "有图标", Leading: func() {
+						ui.Slot().Size(16, 16).Shrink(0).Background(l.Col(l.T.Primary)).DrawOver(func(d *ui.DrawContext) { lead = d.Rect })
 					}},
 				},
 			})
@@ -252,13 +252,13 @@ func TestSelectOptionWithLeadingStillPicks(t *testing.T) {
 	var st SelectState
 	st.Open = true
 	var picked []string
-	view := func(l *Look, c ui.C) {
-		ui.Column(c).Fill().Pad(24).Children(func() {
-			if v, ok := l.Select(c, &st, SelectSpec{
+	view := func(l *Look) {
+		ui.Column().Fill().Pad(24).Children(func() {
+			if v, ok := l.Select(&st, SelectSpec{
 				Label: "供应商", Value: "a", Width: l.Rem(10),
 				Options: []SelectOption{
 					{Value: "a", Label: "甲"},
-					{Value: "b", Label: "乙", Leading: func(c ui.C) { ui.Slot(c).Size(16, 16).Shrink(0) }},
+					{Value: "b", Label: "乙", Leading: func() { ui.Slot().Size(16, 16).Shrink(0) }},
 				},
 			}); ok {
 				picked = append(picked, v)

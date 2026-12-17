@@ -104,26 +104,29 @@ func newUIRig(t *testing.T, mutate ...func(*uiRig)) *uiRig {
 
 	bg := r.look.Col(r.look.T.Background)
 	pg := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
 			r.look.BeginPaint()
-			ui.Row(c).Fill().Children(func() {
+			ui.Row().Fill().Children(func() {
 				if !r.hidden {
-					ui.Column(c.Key("panel")).Width(r.look.Rem(15)).FillHeight().Children(func() { r.screen.Panel(c) })
-					ui.Column(c.Key("main")).Grow(1).FillHeight().MinWidth(0).Children(func() { r.screen.Workspace(c) })
+					ui.Key("panel")
+					ui.Column().Width(r.look.Rem(15)).FillHeight().Children(func() { r.screen.Panel() })
+					ui.Key("main")
+					ui.Column().Grow(1).FillHeight().MinWidth(0).Children(func() { r.screen.Workspace() })
 				}
 				if r.articleSpec != nil {
-					ui.Column(c.Key("aside")).Width(r.look.Rem(25)).FillHeight().Shrink(0).Children(func() {
-						r.screen.ArticlePanel(c, *r.articleSpec)
+					ui.Key("aside")
+					ui.Column().Width(r.look.Rem(25)).FillHeight().Shrink(0).Children(func() {
+						r.screen.ArticlePanel(*r.articleSpec)
 					})
 				}
 			})
-			r.look.Tooltips(c, &r.tips)
+			r.look.Tooltips(&r.tips)
 			r.screen.EndFrame()
 		},
 		Theme: &r.look.Theme, Background: &bg,
 	})
-	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := kit.ConfigurePage(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnKey = kit.KeyFirst(r.look.OnKey, config.OnKey) // 与窗口同一处接线：钩子在先，页面的按键路由在后
 	session, err := headless.Open(config, &r.canvas, headless.Options{Scale: 1})
 	if err != nil {

@@ -19,7 +19,7 @@ type Hooks struct {
 	LoadCollections func(ctx context.Context)
 	// ThemedTasks 画「主题页任务」页（主题阅读的任务列表，台账 B-064）：代替工作区的内容，每一帧调用；back 回到处理中心。
 	// 为空（没接主题阅读）时入口退回成「尚未迁移」的说明。
-	ThemedTasks func(c ui.C, back func())
+	ThemedTasks func(back func())
 }
 
 // themedTasksMilestone 与 themedTasksLedger 是「主题页任务」入口在没接线时的去向：主题阅读（AI 阅读）随 M3 迁入，台账 B-064。

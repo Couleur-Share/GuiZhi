@@ -4,8 +4,6 @@
 package settings
 
 import (
-	"github.com/vivaui/viva/ui"
-
 	"guizhi-mygo-shell/native/settings"
 	"guizhi-mygo-shell/viva/kit"
 	"guizhi-mygo-shell/viva/locales"
@@ -45,18 +43,18 @@ type General struct {
 }
 
 // Page 声明整页：标题加五个分区，再加「后台任务」确认对话框（浮层，不占版面）。
-func (g *General) Page(c ui.C) {
+func (g *General) Page() {
 	l := g.Look
-	l.SettingsContent(c, locales.SettingsGeneral(), func() {
-		l.SettingSections(c, func() {
-			g.startup(c)
-			g.editor(c)
-			g.wiki(c)
-			g.language(c)
-			g.notifications(c)
+	l.SettingsContent(locales.SettingsGeneral(), func() {
+		l.SettingSections(func() {
+			g.startup()
+			g.editor()
+			g.wiki()
+			g.language()
+			g.notifications()
 		})
 	})
-	g.backgroundDialog(c)
+	g.backgroundDialog()
 }
 
 // save 把一次修改交给 Store，返回是否写入成功（runGuardedMutation 的语义）：
@@ -71,10 +69,10 @@ func save(guard kit.Guard, store Store, mutate func(*settings.Values)) bool {
 }
 
 // toggle 是绑定到设置布尔字段的开关：点击后把新值交给 Store；写入失败时设置不变，界面保持原状并提示。
-func (g *General) toggle(c ui.C, label string, get func(settings.Values) bool, set func(*settings.Values, bool)) func() {
+func (g *General) toggle(label string, get func(settings.Values) bool, set func(*settings.Values, bool)) func() {
 	return func() {
 		on := get(g.Store.Values())
-		sw := g.Look.Switch(c, &on, label)
+		sw := g.Look.Switch(&on, label)
 		if sw.Clicked() {
 			next := on
 			g.save(func(v *settings.Values) { set(v, next) })
@@ -84,11 +82,11 @@ func (g *General) toggle(c ui.C, label string, get func(settings.Values) bool, s
 
 // backgroundTasks 是「后台任务」开关。关→开先弹确认（它会同时改开机启动、隐藏启动与关闭行为），开→关直接写入；
 // 开关本身由设置值决定：点开之后在确认之前它仍然是关的（渲染层的受控开关）。
-func (g *General) backgroundTasks(c ui.C) func() {
+func (g *General) backgroundTasks() func() {
 	label := locales.SettingsBackgroundTasks()
 	return func() {
 		on := g.Store.Values().App.BackgroundTasksEnabled
-		sw := g.Look.Switch(c, &on, label)
+		sw := g.Look.Switch(&on, label)
 		if !sw.Clicked() {
 			return
 		}
@@ -102,8 +100,8 @@ func (g *General) backgroundTasks(c ui.C) func() {
 
 // backgroundDialog 是「启用系统后台运行」确认对话框。确认后一次写入四项：后台任务、开机启动、隐藏启动、关闭按钮最小化到托盘
 // （渲染层 setBackgroundTasksEnabled(true) 的产品承诺：之后用户仍可分别修改这些偏好）。
-func (g *General) backgroundDialog(c ui.C) {
-	switch g.Look.ConfirmDialog(c, &g.backgroundConfirm, kit.ConfirmSpec{
+func (g *General) backgroundDialog() {
+	switch g.Look.ConfirmDialog(&g.backgroundConfirm, kit.ConfirmSpec{
 		Open:        g.backgroundAsk,
 		Title:       locales.SettingsBackgroundTasksConfirmTitle(),
 		Message:     locales.SettingsBackgroundTasksConfirmMessage(),
@@ -124,21 +122,21 @@ func (g *General) backgroundDialog(c ui.C) {
 	}
 }
 
-func (g *General) startup(c ui.C) {
+func (g *General) startup() {
 	rows := []kit.SettingRow{
 		{
 			Label: locales.SettingsBackgroundTasks(), Description: locales.SettingsBackgroundTasksDesc(),
-			Control: g.backgroundTasks(c),
+			Control: g.backgroundTasks(),
 		},
 		{
 			Label: locales.SettingsLaunchAtStartup(), Description: locales.SettingsLaunchAtStartupDesc(),
-			Control: g.toggle(c, locales.SettingsLaunchAtStartup(),
+			Control: g.toggle(locales.SettingsLaunchAtStartup(),
 				func(v settings.Values) bool { return v.App.LaunchAtStartup },
 				func(v *settings.Values, on bool) { v.App.LaunchAtStartup = on }),
 		},
 		{
 			Label: locales.SettingsMinimizeOnLaunch(), Description: locales.SettingsMinimizeOnLaunchDesc(),
-			Control: g.toggle(c, locales.SettingsMinimizeOnLaunch(),
+			Control: g.toggle(locales.SettingsMinimizeOnLaunch(),
 				func(v settings.Values) bool { return v.App.MinimizeOnLaunch },
 				func(v *settings.Values, on bool) { v.App.MinimizeOnLaunch = on }),
 		},
@@ -146,7 +144,7 @@ func (g *General) startup(c ui.C) {
 			// 渲染层仅在 Windows 上显示；归知只面向 Windows，所以恒显示。
 			Label: locales.SettingsCloseAction(), Description: locales.SettingsCloseActionDesc(),
 			Control: func() {
-				picked, ok := g.Look.Select(c, &g.closeSel, kit.SelectSpec{
+				picked, ok := g.Look.Select(&g.closeSel, kit.SelectSpec{
 					Label: locales.SettingsCloseAction(), Value: string(g.Store.Values().UI.CloseAction),
 					Options: closeActionOptions(), Width: g.Look.Rem(10), // w-40
 				})
@@ -156,7 +154,7 @@ func (g *General) startup(c ui.C) {
 			},
 		},
 	}
-	g.Look.SettingSection(c, locales.SettingsStartup(), rows)
+	g.Look.SettingSection(locales.SettingsStartup(), rows)
 }
 
 // closeActionOptions 是关闭行为的选项（渲染层 GeneralSettings 里的 ask / minimize / exit）。
@@ -168,40 +166,40 @@ func closeActionOptions() []kit.SelectOption {
 	}
 }
 
-func (g *General) editor(c ui.C) {
-	g.Look.SettingSection(c, locales.SettingsEditor(), []kit.SettingRow{
+func (g *General) editor() {
+	g.Look.SettingSection(locales.SettingsEditor(), []kit.SettingRow{
 		{
 			Label: locales.SettingsAutoSave(), Description: locales.SettingsAutoSaveDesc(),
-			Control: g.toggle(c, locales.SettingsAutoSave(),
+			Control: g.toggle(locales.SettingsAutoSave(),
 				func(v settings.Values) bool { return v.UI.AutoSave },
 				func(v *settings.Values, on bool) { v.UI.AutoSave = on }),
 		},
 		{
 			Label: locales.SettingsShowLineNumbers(), Description: locales.SettingsShowLineNumbersDesc(),
-			Control: g.toggle(c, locales.SettingsShowLineNumbers(),
+			Control: g.toggle(locales.SettingsShowLineNumbers(),
 				func(v settings.Values) bool { return v.UI.ShowLineNumbers },
 				func(v *settings.Values, on bool) { v.UI.ShowLineNumbers = on }),
 		},
 	})
 }
 
-func (g *General) wiki(c ui.C) {
-	g.Look.SettingSection(c, locales.SettingsWikiSection(), []kit.SettingRow{
+func (g *General) wiki() {
+	g.Look.SettingSection(locales.SettingsWikiSection(), []kit.SettingRow{
 		{
 			Label: locales.SettingsWikiAutoCompile(), Description: locales.SettingsWikiAutoCompileDesc(),
-			Control: g.toggle(c, locales.SettingsWikiAutoCompile(),
+			Control: g.toggle(locales.SettingsWikiAutoCompile(),
 				func(v settings.Values) bool { return v.UI.WikiCompileEnabled },
 				func(v *settings.Values, on bool) { v.UI.WikiCompileEnabled = on }),
 		},
 	})
 }
 
-func (g *General) language(c ui.C) {
-	g.Look.SettingSection(c, locales.SettingsLanguageAndRegion(), []kit.SettingRow{
+func (g *General) language() {
+	g.Look.SettingSection(locales.SettingsLanguageAndRegion(), []kit.SettingRow{
 		{
 			Label: locales.SettingsLanguage(), Description: locales.SettingsSelectLanguage(),
 			Control: func() {
-				picked, ok := g.Look.Select(c, &g.languageSel, kit.SelectSpec{
+				picked, ok := g.Look.Select(&g.languageSel, kit.SelectSpec{
 					Label: locales.SettingsLanguage(), Value: string(g.Store.Values().App.Language),
 					Options: languageOptions(), Width: g.Look.Rem(10), // w-40
 				})
@@ -221,11 +219,11 @@ func languageOptions() []kit.SelectOption {
 	}
 }
 
-func (g *General) notifications(c ui.C) {
-	g.Look.SettingSection(c, locales.SettingsNotifications(), []kit.SettingRow{
+func (g *General) notifications() {
+	g.Look.SettingSection(locales.SettingsNotifications(), []kit.SettingRow{
 		{
 			Label: locales.SettingsEnableNotifications(), Description: locales.SettingsEnableNotificationsDesc(),
-			Control: g.toggle(c, locales.SettingsEnableNotifications(),
+			Control: g.toggle(locales.SettingsEnableNotifications(),
 				func(v settings.Values) bool { return v.App.EnableNotifications },
 				func(v *settings.Values, on bool) { v.App.EnableNotifications = on }),
 		},

@@ -7,7 +7,6 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -65,7 +64,7 @@ func newAdvancedServices(fix parity.SettingsAdvancedFixture, withAI bool) advanc
 // readingSearchPanel 是 AI 页里的「联网搜索」块（ReadingSearchSettings，台账 B-074 / B-076）：
 // React 采集会话读到夹具里的搜索状态并渲染这一块（AISettingsPrototype 的最后一块之前），所以 Viva 一侧也挂上同一份状态的默认主题界面。
 // 每次渲染各建一份假服务与界面，不跨渲染共享。
-func readingSearchPanel(look *kit.Look, fix parity.SettingsAdvancedFixture) func(c ui.C) {
+func readingSearchPanel(look *kit.Look, fix parity.SettingsAdvancedFixture) func() {
 	var reply struct {
 		Search services.ThemedSearchStatus `json:"search"`
 	}
@@ -113,7 +112,7 @@ func ytdlpDisplayVersion(v string) string {
 
 // captureScene 是「采集与转写」页的内容区场景。
 func captureScene(id string, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix := settingsAdvancedFixture()
 		svc := newAdvancedServices(fix, false)
 		p := &settingsscreen.Capture{
@@ -133,7 +132,7 @@ func captureScene(id string, waivers ...parity.Waiver) parity.Scene {
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},
@@ -144,7 +143,7 @@ func captureScene(id string, waivers ...parity.Waiver) parity.Scene {
 
 // mcpScene 是「MCP 设置」页的内容区场景：范围读到「未归合集」一行、服务状态读到「组件就绪」。
 func mcpScene(id string, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix := settingsAdvancedFixture()
 		svc := newAdvancedServices(fix, false)
 		m := &settingsscreen.MCP{Look: look, Service: svc.mcp}
@@ -157,7 +156,7 @@ func mcpScene(id string, waivers ...parity.Waiver) parity.Scene {
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},
@@ -168,26 +167,30 @@ func mcpScene(id string, waivers ...parity.Waiver) parity.Scene {
 
 // aiLoaded 是「AI 模型服务」页的后台读取（配置、用量）都已上屏的判定：
 // 有数据时是端点名与用量块的分组钮，空配置时是「还没有添加任何模型」说明（用量块为零也有一行说明，随同一批读取到齐）。
-func aiLoaded(s *headless.Session, fix parity.SettingsAdvancedFixture, withAI bool) bool {
+// Viva 0.7.0 会跳过绘制滚动区视口下方 > 32px 的离屏子树（不在 Snapshot.Texts 里），因此同时检查滚动区已声明的文字。
+func aiLoaded(s *headless.Session, look *kit.Look, fix parity.SettingsAdvancedFixture, withAI bool) bool {
+	has := func(sub string) bool {
+		return snapshotHasText(s, sub) || (look != nil && look.HasDeclaredText(sub))
+	}
 	// 联网搜索块的读取是后台的：React 采集同样等「搜索服务」标签出现。
-	if !snapshotHasText(s, locales.SettingsReadingSearchProvider()) {
+	if !has(locales.SettingsReadingSearchProvider()) {
 		return false
 	}
 	if !withAI {
 		// 说明文字在窄侧栏里折成多行，画面上的文字是逐行的：只认开头几个字。
-		return snapshotHasText(s, string([]rune(locales.SettingsAiWorkbenchNoModels())[:6])) && snapshotHasText(s, locales.SettingsAiUsageEmpty(30))
+		return has(string([]rune(locales.SettingsAiWorkbenchNoModels())[:6])) && has(locales.SettingsAiUsageEmpty(30))
 	}
 	for _, p := range fix.AI.Providers {
-		if !snapshotHasText(s, p.Name) {
+		if !has(p.Name) {
 			return false
 		}
 	}
-	return snapshotHasText(s, locales.SettingsAiUsageGroupScenario())
+	return has(locales.SettingsAiUsageGroupScenario())
 }
 
 // waitAILoaded 等 AI 页读取到齐，再多出几帧收尾。
-func waitAILoaded(s *headless.Session, fix parity.SettingsAdvancedFixture, withAI bool) error {
-	if err := waitCond(s, "AI 模型服务读取完成", func() bool { return aiLoaded(s, fix, withAI) }); err != nil {
+func waitAILoaded(s *headless.Session, look *kit.Look, fix parity.SettingsAdvancedFixture, withAI bool) error {
+	if err := waitCond(s, "AI 模型服务读取完成", func() bool { return aiLoaded(s, look, fix, withAI) }); err != nil {
 		return err
 	}
 	return settleData(s)
@@ -195,15 +198,15 @@ func waitAILoaded(s *headless.Session, fix parity.SettingsAdvancedFixture, withA
 
 // aiScene 是「AI 模型服务」页的内容区场景；withAI 为假是无端点空态。
 func aiScene(id string, withAI bool, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix := settingsAdvancedFixture()
 		svc := newAdvancedServices(fix, withAI)
 		a := &settingsscreen.AI{Look: look, Service: svc.ai, Search: readingSearchPanel(look, fix)}
-		return a.Page, func(s *headless.Session) error { return waitAILoaded(s, fix, withAI) }
+		return a.Page, func(s *headless.Session) error { return waitAILoaded(s, look, fix, withAI) }
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},
@@ -215,12 +218,12 @@ func aiScene(id string, withAI bool, waivers ...parity.Waiver) parity.Scene {
 // aiDialogScene 是整窗（顶栏 + rail + AI 页）上弹着对话框的场景：等 AI 页读取到齐，点名为 opener 的按钮，再等标题为 title 的对话框出现。
 // 打开之前的页面（遮罩背后的模糊，台账 A-007）走 Build，由 BackdropSpec 的步骤补齐「读取到齐」。
 func aiDialogScene(id, opener, title string, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix := settingsAdvancedFixture()
 		svc := newAdvancedServices(fix, true)
 		w := advancedShell(look, settingsscreen.SectionAI, fix, svc)
 		return w.View, func(s *headless.Session) error {
-			if err := waitAILoaded(s, fix, true); err != nil {
+			if err := waitAILoaded(s, look, fix, true); err != nil {
 				return err
 			}
 			if err := clickAndSettle(s, gfx.RoleButton, opener); err != nil {
@@ -233,12 +236,12 @@ func aiDialogScene(id, opener, title string, waivers ...parity.Waiver) parity.Sc
 		}
 	}
 	backdrop := modalBackdrop(title)
-	backdrop.BaseSteps = func(s *headless.Session, _ *kit.Look) error {
-		return waitAILoaded(s, settingsAdvancedFixture(), true)
+	backdrop.BaseSteps = func(s *headless.Session, look *kit.Look) error {
+		return waitAILoaded(s, look, settingsAdvancedFixture(), true)
 	}
 	return withBackdrop(parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},

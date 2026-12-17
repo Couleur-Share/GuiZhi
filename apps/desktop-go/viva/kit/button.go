@@ -141,8 +141,8 @@ func orSame(hover, base tokens.Color) tokens.Color {
 // 命中区按渲染层的 button 声明：角色 button、手形光标；键盘聚焦时画 ring-2 ring-primary/50（全局 button:focus-visible）。
 // 悬停与禁用的颜色变化走过渡（Transition 档位）；禁用时整枚按钮按 DisabledOpacity 变淡。
 // 调用方若要给按钮命名（列表里的行），在传入的 c 上先 Key（Button 的第一步就是取命中 ID，会消耗这个键）。
-func (l *Look) Button(c ui.C, spec ButtonSpec, st ButtonStyle) ui.Box {
-	id := ui.ID(c)
+func (l *Look) Button(spec ButtonSpec, st ButtonStyle) ui.Box {
+	id := ui.ID()
 	if spec.IDOut != nil {
 		*spec.IDOut = id
 	}
@@ -158,7 +158,7 @@ func (l *Look) Button(c ui.C, spec ButtonSpec, st ButtonStyle) ui.Box {
 	}
 	// 边框占盒内的空间（box-sizing: border-box）：文字要让出它，没有定高时它也计入盒高。
 	padY, padX := st.PadY+st.BorderW, st.PadX+st.BorderW
-	row := ui.Row(c).Items(ui.Center).Gap(st.Gap).PadSides(padY, padX, padY, padX)
+	row := ui.Row().Items(ui.Center).Gap(st.Gap).PadSides(padY, padX, padY, padX)
 	if st.Height > 0 {
 		row = row.Height(st.Height)
 	}
@@ -187,10 +187,10 @@ func (l *Look) Button(c ui.C, spec ButtonSpec, st ButtonStyle) ui.Box {
 	}
 	hovered := box.State().Hovered && !spec.Disabled
 	// 过渡进度在声明时取一次：文字与图标的颜色要在声明里定下，不能等到绘制。
-	p := l.hoverTo(c.Canvas(), id, 0, hovered, st.Transition)
+	p := l.hoverTo(ui.Canvas(), id, 0, hovered, st.Transition)
 	on := float32(0)
 	if spec.Toggle || spec.Disclosure {
-		on = l.hoverTo(c.Canvas(), id, 1, spec.On, st.Transition)
+		on = l.hoverTo(ui.Canvas(), id, 1, spec.On, st.Transition)
 	}
 	opacity := float32(1)
 	if spec.Disabled {
@@ -260,20 +260,25 @@ func (l *Look) Button(c ui.C, spec ButtonSpec, st ButtonStyle) ui.Box {
 			if size == 0 {
 				size = l.Rem(1)
 			}
-			l.Spinner(c.Key("spinner"), size, fg)
+			ui.Key("spinner")
+			l.Spinner(size, fg)
 		}
 		if spec.Icon.ViewBox > 0 {
 			if spec.TranslateCentered {
-				l.IconShifted(c.Key("icon"), spec.Icon, iconSize, fg, &iconShift)
+				ui.Key("icon")
+				l.IconShifted(spec.Icon, iconSize, fg, &iconShift)
 			} else {
-				l.Icon(c.Key("icon"), spec.Icon, iconSize, fg)
+				ui.Key("icon")
+				l.Icon(spec.Icon, iconSize, fg)
 			}
 		}
 		if spec.Label != "" {
 			if st.FontPx > 0 {
-				l.TextPx(c.Key("label"), spec.Label, st.FontPx, st.LinePx, weight, fg)
+				ui.Key("label")
+				l.TextPx(spec.Label, st.FontPx, st.LinePx, weight, fg)
 			} else {
-				l.Text(c.Key("label"), spec.Label, st.Text, weight, fg)
+				ui.Key("label")
+				l.Text(spec.Label, st.Text, weight, fg)
 			}
 		}
 		if spec.Suffix != "" {
@@ -282,9 +287,11 @@ func (l *Look) Button(c ui.C, spec ButtonSpec, st ButtonStyle) ui.Box {
 				ink = fade(fg, spec.SuffixFade)
 			}
 			if spec.SuffixPx > 0 {
-				l.TextPx(c.Key("suffix"), spec.Suffix, spec.SuffixPx, l.Rem(st.Text.Line), weight, ink)
+				ui.Key("suffix")
+				l.TextPx(spec.Suffix, spec.SuffixPx, l.Rem(st.Text.Line), weight, ink)
 			} else {
-				l.Text(c.Key("suffix"), spec.Suffix, st.Text, weight, ink)
+				ui.Key("suffix")
+				l.Text(spec.Suffix, st.Text, weight, ink)
 			}
 		}
 	})

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -101,7 +100,7 @@ func (c closedLoginTools) PlatformLogin(_ context.Context, platform string, _ bo
 // 没登录成功不能弹「登录成功」：登录窗口被关掉时没有错误，但状态仍是未登录，提示要以结果为准。
 func TestCapturePlatformClosedLoginWindowIsNotSuccess(t *testing.T) {
 	e := newCaptureEnv()
-	r := openPage(t, func(look *kit.Look) func(c ui.C) {
+	r := openPage(t, func(look *kit.Look) func() {
 		p := &sscreen.Capture{
 			Look: look, Store: e.store, Guard: e.guard(), Service: closedLoginTools{e.cap}, Solver: e.solver, Platform: e.platform, Wake: func() {},
 		}

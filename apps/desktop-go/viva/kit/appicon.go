@@ -47,9 +47,9 @@ func loadAppIcon() (gfx.Bitmap, bool) {
 }
 
 // AppIcon 画应用图标（边长 size，圆角 radius）：关于页的身份区。图标资源坏了就退成一块主色方块，不让这一格留白。
-func (l *Look) AppIcon(c ui.C, size, radius float32) ui.Box {
+func (l *Look) AppIcon(size, radius float32) ui.Box {
 	if bmp, ok := loadAppIcon(); ok {
-		return ui.Image(c, bmp).Size(size, size).Shrink(0).Radius(radius).Clip()
+		return ui.Image(bmp).Size(size, size).Shrink(0).Radius(radius).Clip()
 	}
-	return ui.Slot(c).Size(size, size).Shrink(0).Radius(radius).Background(l.Col(l.T.Primary))
+	return ui.Slot().Size(size, size).Shrink(0).Radius(radius).Background(l.Col(l.T.Primary))
 }

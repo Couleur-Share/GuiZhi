@@ -128,15 +128,15 @@ type proseBuilder struct {
 
 // Prose 把 Markdown 块排成一列，返回外层盒。lead 是它上方已有的外边距（卡片里内容区的 mt-1.5）：它与第一块的上外边距折叠，
 // 取较大者作为返回盒的上外边距；最后一块的下外边距作为返回盒的下外边距。调用方不要再给返回盒加垂直外边距。
-func (l *Look) Prose(c ui.C, blocks []MdBlock, lead float32) ui.Box {
-	return l.ProseFollowed(c, blocks, lead, 0)
+func (l *Look) Prose(blocks []MdBlock, lead float32) ui.Box {
+	return l.ProseFollowed(blocks, lead, 0)
 }
 
 // ProseFollowed 是 Prose，且让最后一块的下外边距与「下一个兄弟的上外边距 follow」折叠（CSS 的外边距折叠：父盒没有内边距与边框时，
 // 末块的下外边距穿出父盒，与下一个兄弟的上外边距取较大者，而不是相加）。ui 的列不折叠外边距，所以这里把返回盒的下外边距减去 follow，
 // 调用方给下一个兄弟照常保留它自己的上外边距 follow：两者之和恰好是 max(末块下外边距, follow)。
-func (l *Look) ProseFollowed(c ui.C, blocks []MdBlock, lead, follow float32) ui.Box {
-	return l.ProseWith(c, blocks, lead, follow, ProseOpts{})
+func (l *Look) ProseFollowed(blocks []MdBlock, lead, follow float32) ui.Box {
+	return l.ProseWith(blocks, lead, follow, ProseOpts{})
 }
 
 // ProseOpts 是 Prose 的可选行为：零值就是只读的排版（链接只画样式）。
@@ -152,7 +152,7 @@ type ProseOpts struct {
 }
 
 // ProseWith 是 ProseFollowed，另带可选行为（链接可点、标题锚点）。
-func (l *Look) ProseWith(c ui.C, blocks []MdBlock, lead, follow float32, opts ProseOpts) ui.Box {
+func (l *Look) ProseWith(blocks []MdBlock, lead, follow float32, opts ProseOpts) ui.Box {
 	p := &proseBuilder{l: l, base: l.Rem(1), opts: opts}
 	nodes := p.build(blocks, proseInherit{color: l.T.Foreground}, 0)
 	if opts.Anchor != nil {
@@ -166,7 +166,7 @@ func (l *Look) ProseWith(c ui.C, blocks []MdBlock, lead, follow float32, opts Pr
 		top, bottom = max(lead, nodes[0].top), nodes[len(nodes)-1].bottom
 	}
 	bottom = max(bottom, follow) - follow
-	return ui.Column(c).FillWidth().MarginTop(top).MarginBottom(bottom).Children(func() { p.renderKids(c, nodes) })
+	return ui.Column().FillWidth().MarginTop(top).MarginBottom(bottom).Children(func() { p.renderKids(nodes) })
 }
 
 func (p *proseBuilder) build(blocks []MdBlock, inh proseInherit, depth int) []*proseNode {
@@ -259,52 +259,55 @@ func bulletGeom(size, line, scale float32) (dx, dy, side float32) {
 	return dx, dy, side
 }
 
-func (p *proseBuilder) renderKids(c ui.C, kids []*proseNode) {
+func (p *proseBuilder) renderKids(kids []*proseNode) {
 	for i, k := range kids {
 		gap := float32(0)
 		if i > 0 {
 			gap = max(kids[i-1].bottom, k.top)
 		}
-		p.render(c.Key("n"+strconv.Itoa(i)), k).MarginTop(gap)
+		ui.Key("n" + strconv.Itoa(i))
+		p.render(k).MarginTop(gap)
 	}
 }
 
-func (p *proseBuilder) render(c ui.C, n *proseNode) ui.Box {
+func (p *proseBuilder) render(n *proseNode) ui.Box {
 	l := p.l
 	t := l.T
 	switch {
 	case n.item:
-		return p.renderItem(c, n)
+		return p.renderItem(n)
 	case n.block.Kind == MdParagraph, n.block.Kind == MdHeading:
-		return p.renderText(c, n)
+		return p.renderText(n)
 	case n.block.Kind == MdList:
-		return ui.Column(c).FillWidth().PadSides(0, 0, 0, proseListPad*p.base).Children(func() { p.renderKids(c, n.kids) })
+		return ui.Column().FillWidth().PadSides(0, 0, 0, proseListPad*p.base).Children(func() { p.renderKids(n.kids) })
 	case n.block.Kind == MdQuote:
-		return ui.Column(c).FillWidth().PadSides(0, 0, 0, p.base+proseQuoteBar).
+		return ui.Column().FillWidth().PadSides(0, 0, 0, p.base+proseQuoteBar).
 			Draw(func(d *ui.DrawContext) { l.PaintEdge(d, EdgeLeft, proseQuoteBar, t.Primary) }).
-			Children(func() { p.renderKids(c, n.kids) })
+			Children(func() { p.renderKids(n.kids) })
 	case n.block.Kind == MdCode:
-		return p.renderCode(c, n)
+		return p.renderCode(n)
 	}
 	// 分隔线：border-top 1px
-	return ui.Column(c).FillWidth().Height(1).Draw(func(d *ui.DrawContext) { l.PaintEdge(d, EdgeTop, 1, t.Border) })
+	return ui.Column().FillWidth().Height(1).Draw(func(d *ui.DrawContext) { l.PaintEdge(d, EdgeTop, 1, t.Border) })
 }
 
 // renderItem 声明列表项：内容在列表的左内边距右侧，记号是一个绝对定位的盒，右缘贴着内容的左缘（list-style-position: outside，
 // 记号文字带一个尾随空格）。
-func (p *proseBuilder) renderItem(c ui.C, n *proseNode) ui.Box {
+func (p *proseBuilder) renderItem(n *proseNode) ui.Box {
 	l := p.l
 	line := layoutUnit(proseLineHeight * n.size)
 	if n.bullet != bulletNone {
-		return ui.Column(c).FillWidth().Draw(func(d *ui.DrawContext) { p.paintBullet(d, n, line) }).
-			Children(func() { p.renderKids(c, n.kids) })
+		return ui.Column().FillWidth().Draw(func(d *ui.DrawContext) { p.paintBullet(d, n, line) }).
+			Children(func() { p.renderKids(n.kids) })
 	}
-	markerW := c.Canvas().TextWidthWeight(n.marker+" ", n.size, WeightNormal)
-	return ui.Column(c).FillWidth().Children(func() {
-		ui.Row(c.Key("marker")).Absolute().Left(-markerW).Top(0).Width(markerW).Children(func() {
-			l.TextPx(c.Key("text"), n.marker, n.size, line, WeightNormal, n.inh.color)
+	markerW := ui.Canvas().TextWidthWeight(n.marker+" ", n.size, WeightNormal)
+	return ui.Column().FillWidth().Children(func() {
+		ui.Key("marker")
+		ui.Row().Absolute().Left(-markerW).Top(0).Width(markerW).Children(func() {
+			ui.Key("text")
+			l.TextPx(n.marker, n.size, line, WeightNormal, n.inh.color)
 		})
-		p.renderKids(c, n.kids)
+		p.renderKids(n.kids)
 	})
 }
 
@@ -331,17 +334,21 @@ func (p *proseBuilder) paintBullet(d *ui.DrawContext, n *proseNode, line float32
 	}
 }
 
-func (p *proseBuilder) renderText(c ui.C, n *proseNode) ui.Box {
+func (p *proseBuilder) renderText(n *proseNode) ui.Box {
 	l := p.l
 	b := n.block
 	weight := WeightNormal
 	if b.Kind == MdHeading {
 		weight = WeightSemibold
 	}
-	layout := newProseText(l, c.Canvas(), p.runs(b.Spans, n, weight), n.size, n.line, weight)
-	layout.key, layout.onLink, layout.seq = c, p.opts.OnLink, p.texts
+	layout := newProseText(l, ui.Canvas(), p.runs(b.Spans, n, weight), n.size, n.line, weight)
+	layout.onLink, layout.seq = p.opts.OnLink, p.texts
 	p.texts++
-	box := ui.CustomLayout(c, layout).FillWidth()
+	box := ui.CustomLayout(layout).FillWidth()
+	if p.opts.OnLink != nil {
+		ui.Key("lk" + strconv.Itoa(layout.seq))
+		layout.linkBase = ui.ID()
+	}
 	if b.Kind == MdHeading {
 		plain, level := MdPlain(b.Spans), uint8(b.Level)
 		anchor := p.opts.Anchor
@@ -390,17 +397,18 @@ func (p *proseBuilder) runs(spans []MdSpan, n *proseNode, base float32) []proseR
 }
 
 // renderCode 声明代码块：外层 my-3 由外边距给出，里面是 muted 底的圆角块（padding .75em 1em），文字等宽、折行显示。
-func (p *proseBuilder) renderCode(c ui.C, n *proseNode) ui.Box {
+func (p *proseBuilder) renderCode(n *proseNode) ui.Box {
 	l := p.l
 	t := l.T
 	padY, padX := proseBlockPadY*p.base, proseBlockPadX*p.base
-	layout := &proseCode{look: l, canvas: c.Canvas(), text: strings.TrimRight(n.block.Text, "\n"), size: n.size, line: n.line}
-	return ui.Column(c).FillWidth().PadSides(padY, padX, padY, padX).
+	layout := &proseCode{look: l, canvas: ui.Canvas(), text: strings.TrimRight(n.block.Text, "\n"), size: n.size, line: n.line}
+	return ui.Column().FillWidth().PadSides(padY, padX, padY, padX).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, Surface{Bg: t.Muted, Radius: proseBlockRadius * p.base})
 		}).
 		Children(func() {
-			ui.CustomLayout(c.Key("code"), layout).FillWidth().Draw(layout.draw)
+			ui.Key("code")
+			ui.CustomLayout(layout).FillWidth().Draw(layout.draw)
 		})
 }
 
@@ -450,9 +458,9 @@ type proseText struct {
 	width  float32
 	filled bool
 
-	key    ui.C // 本段的键：链接命中区的标识由它派生
-	seq    int  // 本段在一次 Prose 里的序号：同一容器里多段带链接的文字，命中区的键不能重名
-	onLink func(href string)
+	linkBase gfx.ID // 本段链接命中区的基准标识（声明期取得，绘制期在 Tree 下派生各折行片段的标识）
+	seq      int    // 本段在一次 Prose 里的序号：同一容器里多段带链接的文字，命中区的键不能重名
+	onLink   func(href string)
 }
 
 func newProseText(l *Look, canvas *gfx.Canvas, runs []proseRun, size, line, weight float32) *proseText {
@@ -689,6 +697,12 @@ func (b *proseText) draw(d *ui.DrawContext) {
 	if scale <= 0 {
 		scale = 1
 	}
+	var linkScope gfx.Scope
+	if b.onLink != nil && !b.linkBase.IsZero() {
+		if tree := d.Canvas.Tree(); tree != nil {
+			linkScope = tree.Sub(b.linkBase.Scope(), b.linkBase.Name())
+		}
+	}
 	parentRow := float32(ChromeBaselineRow(b.weight, float64(b.size*scale), float64(b.line*scale)))
 	for i, ln := range b.linesAt(d.Rect.Width) {
 		top := d.Rect.Y + float32(i)*b.line
@@ -698,7 +712,9 @@ func (b *proseText) draw(d *ui.DrawContext) {
 			x := d.Rect.X + f.x
 			var linkID gfx.ID
 			if b.onLink != nil && r.href != "" {
-				linkID = ui.ID(b.key.Key("lk" + strconv.Itoa(b.seq) + "." + strconv.Itoa(i) + "." + strconv.Itoa(fi)))
+				if tree := d.Canvas.Tree(); tree != nil && !linkScope.IsZero() {
+					linkID = tree.ID(linkScope, "lk."+strconv.Itoa(i)+"."+strconv.Itoa(fi))
+				}
 				b.linkHit(d, linkID, f, r, x, top, baseline, scale)
 			}
 			if r.linkChip {

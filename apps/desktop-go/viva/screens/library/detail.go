@@ -86,37 +86,40 @@ func (s *Screen) remountDetail() {
 }
 
 // detailColumn 是卡片视图里的详情栏：min-w-0 flex-1 app-wallpaper-section。
-func (s *Screen) detailColumn(c ui.C, v View) {
+func (s *Screen) detailColumn(v View) {
 	l := s.Look
 	t := l.T
-	ui.Column(c.Key("detail")).Grow(1).MinWidth(0).FillHeight().Draw(func(d *ui.DrawContext) {
+	ui.Key("detail")
+	ui.Column().Grow(1).MinWidth(0).FillHeight().Draw(func(d *ui.DrawContext) {
 		l.PaintSurface(d, kit.Surface{Bg: t.UiSectionBg})
 	}).Children(func() {
 		if !s.HideDetail {
-			s.itemDetail(c, v, nil)
+			s.itemDetail(v, nil)
 		}
 	})
 }
 
 // focusWorkspace 是专注阅读模式的工作区：relative flex h-full min-h-0 flex-1 overflow-hidden app-wallpaper-section，
 // 里面一栏详情（min-w-0 flex-1），右下角绝对定位一枚「退出专注」。
-func (s *Screen) focusWorkspace(c ui.C, v View) {
+func (s *Screen) focusWorkspace(v View) {
 	l := s.Look
 	t := l.T
-	ui.Row(c.Key("focus")).FillWidth().Grow(1).MinHeight(0).Clip().Draw(func(d *ui.DrawContext) {
+	ui.Key("focus")
+	ui.Row().FillWidth().Grow(1).MinHeight(0).Clip().Draw(func(d *ui.DrawContext) {
 		l.PaintSurface(d, kit.Surface{Bg: t.UiSectionBg})
 		s.detail.focusRect = d.Rect
 	}).Children(func() {
-		ui.Column(c.Key("focus-detail")).Grow(1).MinWidth(0).FillHeight().Children(func() {
-			s.itemDetail(c, v, nil)
+		ui.Key("focus-detail")
+		ui.Column().Grow(1).MinWidth(0).FillHeight().Children(func() {
+			s.itemDetail(v, nil)
 		})
-		s.exitFocusButton(c)
+		s.exitFocusButton()
 	})
 }
 
 // exitFocusButton 是专注阅读模式右下角的浮钮：absolute bottom-5 right-5 z-20 inline-flex h-10 items-center gap-2 rounded-full
 // border border-border bg-background/95 px-4 text-sm font-medium text-foreground shadow-lg backdrop-blur-sm hover:bg-accent。
-func (s *Screen) exitFocusButton(c ui.C) {
+func (s *Screen) exitFocusButton() {
 	l := s.Look
 	t := l.T
 	style := kit.ButtonStyle{
@@ -129,10 +132,11 @@ func (s *Screen) exitFocusButton(c ui.C) {
 		Name: locales.LibraryExitFocusReading(), Hint: locales.LibraryExitFocusReading(),
 	}
 	// 记下浮钮自然的大小；变了就再出一帧，让抬起来的那一层按新的大小摆。
+	l.WatchLayout()
 	measure := func(d *ui.DrawContext) {
 		if size := (gfx.Size{Width: d.Rect.Width, Height: d.Rect.Height}); size != s.detail.exitSize {
 			s.detail.exitSize = size
-			d.Canvas.RequestFrame()
+			l.RequestLayout(d)
 		}
 	}
 	area, size := s.detail.focusRect, s.detail.exitSize
@@ -143,27 +147,30 @@ func (s *Screen) exitFocusButton(c ui.C) {
 			X: area.X + area.Width - l.Space(5) - size.Width, Y: area.Y + area.Height - l.Space(5) - size.Height,
 			Width: size.Width, Height: size.Height,
 		}
-		ui.Overlay(c.Key("exit-focus-lift"), ui.OverlaySpec{Band: kit.BandOverIsland, Bounds: bounds}).Children(func() {
-			box := l.Button(c.Key("exit-focus"), spec, style).Absolute().Left(0).Top(0).DrawOver(measure)
+		ui.Key("exit-focus-lift")
+		ui.Overlay(ui.OverlaySpec{Band: kit.BandOverIsland, Bounds: bounds}).Children(func() {
+			ui.Key("exit-focus")
+			box := l.Button(spec, style).Absolute().Left(0).Top(0).DrawOver(measure)
 			if box.Clicked() {
 				s.SetFocusReading(false)
 			}
 		})
 		return
 	}
-	box := l.Button(c.Key("exit-focus"), spec, style).Absolute().Bottom(l.Space(5)).Right(l.Space(5)).DrawOver(measure)
+	ui.Key("exit-focus")
+	box := l.Button(spec, style).Absolute().Bottom(l.Space(5)).Right(l.Space(5)).DrawOver(measure)
 	if box.Clicked() {
 		s.SetFocusReading(false)
 	}
 }
 
 // itemDetail 是条目详情（渲染层 ItemDetail）：读取失败、读取中、没有选中、有条目。onClose 非空时（详情浮层）头部多一枚关闭钮。
-func (s *Screen) itemDetail(c ui.C, v View, onClose func()) {
+func (s *Screen) itemDetail(v View, onClose func()) {
 	l := s.Look
 	t := l.T
 	s.detailShown = true
 	// 窗口宽度每帧都记：工具侧栏里版本比较的左右两栏按窗口宽度（lg 断点）判定，不能只靠阅读区请求顺带写（网页条目没有阅读区视图）。
-	s.detail.viewportW = l.ViewportWidth(c)
+	s.detail.viewportW = l.ViewportWidth()
 	det := v.Detail
 	if det.LoadError != "" || det.Loading || det.Item == nil || det.Item.ID != v.List.SelectedID {
 		s.detail.edit.leave() // 内容面板不在树里：编辑态随它结束（草稿保留）
@@ -173,23 +180,28 @@ func (s *Screen) itemDetail(c ui.C, v View, onClose func()) {
 	}
 	switch {
 	case det.LoadError != "":
-		if l.LoadErrorState(c.Key("load-error"), det.LoadError) {
+		ui.Key("load-error")
+		if l.LoadErrorState(det.LoadError) {
 			s.Store.SelectItem(v.List.SelectedID)
 		}
 	case det.Loading:
 		// role="status" p-6 text-sm text-muted-foreground
-		ui.Row(c.Key("loading")).FillWidth().Pad(l.Space(6)).Draw(func(d *ui.DrawContext) {
+		ui.Key("loading")
+		ui.Row().FillWidth().Pad(l.Space(6)).Draw(func(d *ui.DrawContext) {
 			d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleStatus, "", gfx.HitOptions{Live: gfx.LivePolite})
 		}).Children(func() {
-			l.Text(c.Key("loading-text"), locales.LibraryLoadingItem(), kit.TextSM, kit.WeightNormal, t.MutedForeground)
+			ui.Key("loading-text")
+			l.Text(locales.LibraryLoadingItem(), kit.TextSM, kit.WeightNormal, t.MutedForeground)
 		})
 	case det.Item == nil || det.Item.ID != v.List.SelectedID:
 		// flex h-full items-center justify-center px-8 text-center text-sm text-muted-foreground
-		ui.Row(c.Key("no-selection")).FillWidth().FillHeight().Items(ui.Center).Justify(ui.Center).PadSides(0, l.Space(8), 0, l.Space(8)).Children(func() {
-			l.Text(c.Key("no-selection-text"), locales.LibraryNoSelection(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped(), kit.Centered()).Shrink(1).MinWidth(0)
+		ui.Key("no-selection")
+		ui.Row().FillWidth().FillHeight().Items(ui.Center).Justify(ui.Center).PadSides(0, l.Space(8), 0, l.Space(8)).Children(func() {
+			ui.Key("no-selection-text")
+			l.Text(locales.LibraryNoSelection(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped(), kit.Centered()).Shrink(1).MinWidth(0)
 		})
 	default:
-		s.itemDetailBody(c, v, *det.Item, onClose)
+		s.itemDetailBody(v, *det.Item, onClose)
 	}
 }
 
@@ -198,10 +210,11 @@ const detailMaxWidthRem float32 = 56
 
 // itemDetailBody 是有条目时的详情：relative flex h-full min-h-0 flex-col（专注阅读模式再加 mx-auto w-full max-w-4xl）。
 // 子元素依次是草稿冲突通知、来源版本、头部、内容面板（文章工具侧栏与提问栏不在本里程碑）。
-func (s *Screen) itemDetailBody(c ui.C, v View, item services.LibraryItem, onClose func()) {
+func (s *Screen) itemDetailBody(v View, item services.LibraryItem, onClose func()) {
 	l := s.Look
 	trashed := item.DeletedAt != 0
-	col := ui.Column(c.Key("article")).FillHeight().MinHeight(0)
+	ui.Key("article")
+	col := ui.Column().FillHeight().MinHeight(0)
 	if s.detail.focusReading && !s.askOpenFor(item.ID) {
 		// mx-auto w-full max-w-4xl；提问栏开着时不限宽（渲染层 askItemId !== item.id 才加），让栏贴到工作区右缘
 		col = col.FillWidth().MaxWidth(l.Rem(detailMaxWidthRem)).Self(ui.Center)
@@ -213,10 +226,10 @@ func (s *Screen) itemDetailBody(c ui.C, v View, item services.LibraryItem, onClo
 	s.syncTools(v.Detail.Tools, item.ID)
 	col = col.Draw(func(d *ui.DrawContext) { s.detail.tools.area = d.Rect })
 	col.Children(func() {
-		s.conflictNotice(c, v, item)
-		s.revisionsNotice(c, v, item)
-		s.detailHeader(c, v, item, caps, trashed, onClose)
-		s.askReader(c, v, item, caps)
-		s.toolsPanel(c, v, item, caps, s.detail.panel.live)
+		s.conflictNotice(v, item)
+		s.revisionsNotice(v, item)
+		s.detailHeader(v, item, caps, trashed, onClose)
+		s.askReader(v, item, caps)
+		s.toolsPanel(v, item, caps, s.detail.panel.live)
 	})
 }

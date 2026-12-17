@@ -1,8 +1,6 @@
 package app
 
 import (
-	"github.com/vivaui/viva/ui"
-
 	themedscreen "guizhi-mygo-shell/viva/screens/themed"
 )
 
@@ -27,7 +25,7 @@ func (r *Root) mountThemed(invalidate func()) {
 		r.library.Themed = s
 	}
 	if r.inbox != nil {
-		r.inbox.Hooks.ThemedTasks = func(c ui.C, back func()) { s.TasksPage(c, back) }
+		r.inbox.Hooks.ThemedTasks = func(back func()) { s.TasksPage(back) }
 	}
 	r.settings.ReadingSearch = s.SearchPanel
 }

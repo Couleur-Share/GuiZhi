@@ -29,42 +29,44 @@ type hooksPage struct {
 	draws, overs, clicks, closed int
 }
 
-func (p *hooksPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Pad(24).Children(func() {
-		oc := c.Key("open")
-		if ui.Row(oc).Size(120, 40).HitWith(ui.ID(oc), "打开", gfx.HitOptions{Role: gfx.RoleButton}).Clicked() {
+func (p *hooksPage) view(l *Look) {
+	ui.Column().Fill().Pad(24).Children(func() {
+		ui.Key("open")
+		if ui.Row().Size(120, 40).HitWith(ui.ID(), "打开", gfx.HitOptions{Role: gfx.RoleButton}).Clicked() {
 			p.open = true
 		}
 	})
-	spec := ModalSpec{Open: p.open, Title: "窗口", DialogLabel: "对话框", CloseLabel: "关闭", Body: func(ui.C) {}}
-	if l.Modal(c, &p.st, spec) {
+	spec := ModalSpec{Open: p.open, Title: "窗口", DialogLabel: "对话框", CloseLabel: "关闭", Body: func() {}}
+	if l.Modal(&p.st, spec) {
 		p.closed++
 		p.open = false
 	}
-	lc := c.Key("layer")
-	id := ui.ID(lc)
-	box := ui.Overlay(lc, ui.OverlaySpec{Band: BandViewer, Bounds: gfx.Rect{X: 300, Y: 480, Width: 120, Height: 40}})
+	ui.Key("layer")
+	id := ui.ID()
+	box := ui.Overlay(ui.OverlaySpec{Band: BandViewer, Bounds: gfx.Rect{X: 300, Y: 480, Width: 120, Height: 40}})
 	draw := func(d *ui.DrawContext) {
 		p.draws++
 		d.Canvas.HitWithOptions(id, d.Rect, "浮层按钮", gfx.HitOptions{Role: gfx.RoleButton})
 	}
 	over := func(*ui.DrawContext) { p.overs++ }
 	l.WithinModalHooks(&p.st, box, draw, over).Children(func() {})
-	if c.Canvas().Clicked(id) {
+	if ui.Canvas().Clicked(id) {
 		p.clicks++
 	}
 	// 之后声明的、没有进作用域的浮层：Modal 开着时指针到不了它；作用域要在钩子结束时弹出，不能漏给后面的东西。
-	oc := c.Key("outside")
-	ui.Overlay(oc, ui.OverlaySpec{Band: BandViewer + 1, Bounds: gfx.Rect{X: 500, Y: 480, Width: 120, Height: 40}}).
+	ui.Key("outside-id")
+	outsideID := ui.ID()
+	ui.Key("outside")
+	ui.Overlay(ui.OverlaySpec{Band: BandViewer + 1, Bounds: gfx.Rect{X: 500, Y: 480, Width: 120, Height: 40}}).
 		Draw(func(d *ui.DrawContext) {
-			d.Canvas.HitWithOptions(ui.ID(oc), d.Rect, "外部浮层按钮", gfx.HitOptions{Role: gfx.RoleButton})
+			d.Canvas.HitWithOptions(outsideID, d.Rect, "外部浮层按钮", gfx.HitOptions{Role: gfx.RoleButton})
 		}).Children(func() {})
 }
 
 // 没有 Modal 时（作用域为零）两个钩子照样挂上、照样跑，命中区照样点得到。
 func TestWithinModalHooksRunWithoutAModal(t *testing.T) {
 	p := &hooksPage{}
-	h := openPage(t, still(), 800, 600, func(l *Look, c ui.C) { p.view(l, c) })
+	h := openPage(t, still(), 800, 600, func(l *Look) { p.view(l) })
 	h.frames(2)
 	if p.draws == 0 || p.overs == 0 {
 		t.Fatalf("没有 Modal 时钩子也要跑：draw=%d over=%d", p.draws, p.overs)
@@ -82,7 +84,7 @@ func TestWithinModalHooksRunWithoutAModal(t *testing.T) {
 // 点得到，并且这一下不会落到 Modal 的遮罩上把窗口关掉。
 func TestWithinModalHooksPutTheLayerInsideTheModalScope(t *testing.T) {
 	p := &hooksPage{}
-	h := openPage(t, still(), 800, 600, func(l *Look, c ui.C) { p.view(l, c) })
+	h := openPage(t, still(), 800, 600, func(l *Look) { p.view(l) })
 	h.click("打开")
 	if !p.open {
 		t.Fatal("前提：Modal 应已打开")

@@ -106,7 +106,7 @@ func (s *Screen) settleEdit() {
 
 // editDialogView 声明弹窗：标题是「新建合集」或「重命名」；带图标选择器的用默认宽度，只改名字的标签用窄的（sm），
 // 否则一个输入框独占 500px 宽。
-func (s *Screen) editDialogView(c ui.C, _ View) {
+func (s *Screen) editDialogView(_ View) {
 	l := s.Look
 	e := &s.edit
 	title := locales.LibraryRename()
@@ -117,18 +117,21 @@ func (s *Screen) editDialogView(c ui.C, _ View) {
 	if e.kind == editRenameTag {
 		size = kit.ModalSM
 	}
-	closed := l.Modal(c.Key("edit-dialog"), &e.modal, kit.ModalSpec{
+	ui.Key("edit-dialog")
+	closed := l.Modal(&e.modal, kit.ModalSpec{
 		Open: e.open, Size: size, Title: title, CloseLabel: locales.CommonClose(),
-		Body: func(c ui.C) {
-			ui.Column(c.Key("form")).FillWidth().Gap(l.Space(4)).Children(func() {
-				input := l.FieldInput(c.Key("name"), &e.name, kit.FieldSpec{Placeholder: locales.LibraryNamePlaceholder(), AutoFocus: true})
+		Body: func() {
+			ui.Key("form")
+			ui.Column().FillWidth().Gap(l.Space(4)).Children(func() {
+				ui.Key("name")
+				input := l.FieldInput(&e.name, kit.FieldSpec{Placeholder: locales.LibraryNamePlaceholder(), AutoFocus: true})
 				if input.Submitted() {
 					s.submitEdit()
 				}
 				if e.kind != editRenameTag {
-					s.iconPicker(c)
+					s.iconPicker()
 				}
-				cancel, confirm := s.formButtons(c, formButtons{
+				cancel, confirm := s.formButtons(formButtons{
 					Confirm: locales.CommonConfirm(), PadX: l.Space(4), ConfirmDisabled: jsTrim(e.name.Text()) == "",
 				})
 				if cancel {

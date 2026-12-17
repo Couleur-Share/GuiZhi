@@ -16,7 +16,7 @@ import (
 //
 // 第一行是 flex items-center gap-2：说明（忙碌时「处理中，已核对 N 项」，否则是 Store 里的那句话）、
 // 有失败项时的「仅重试失败项」、「收起」。下面是 <details>：逐条结果的清单，展开状态是条自己的（条卸载即折叠）。
-func (s *Screen) batchStrip(c ui.C, v View) {
+func (s *Screen) batchStrip(v View) {
 	l := s.Look
 	t := l.T
 	b := v.Batch
@@ -26,7 +26,8 @@ func (s *Screen) batchStrip(c ui.C, v View) {
 	if !b.Visible() {
 		return
 	}
-	ui.Column(c.Key("batch-strip")).FillWidth().Shrink(0).
+	ui.Key("batch-strip")
+	ui.Column().FillWidth().Shrink(0).
 		PadSides(l.Space(2), l.Space(4), l.Space(2)+1, l.Space(4)).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Muted.WithAlpha(0.3)})
@@ -34,25 +35,29 @@ func (s *Screen) batchStrip(c ui.C, v View) {
 			// role="status"：礼貌的直播区域。
 			d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleStatus, "", gfx.HitOptions{Live: gfx.LivePolite})
 		}).Children(func() {
-		ui.Row(c.Key("row")).FillWidth().Items(ui.Center).Gap(l.Space(2)).Children(func() {
+		ui.Key("row")
+		ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).Children(func() {
 			message := b.Notice
 			if b.Busy {
 				message = locales.LibraryWorkflowProcessing(len(b.Results))
 			}
-			l.Text(c.Key("message"), message, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Wrapped()).Grow(1).Shrink(1).MinWidth(0)
+			ui.Key("message")
+			l.Text(message, kit.TextXS, kit.WeightNormal, t.Foreground, kit.Wrapped()).Grow(1).Shrink(1).MinWidth(0)
 			if len(b.Failed()) > 0 {
-				if l.Button(c.Key("retry"), kit.ButtonSpec{Label: locales.LibraryWorkflowRetryFailed(), Disabled: b.Busy, NoRing: true},
+				ui.Key("retry")
+				if l.Button(kit.ButtonSpec{Label: locales.LibraryWorkflowRetryFailed(), Disabled: b.Busy, NoRing: true},
 					l.UISecondaryButton(kit.UIButtonSM)).Clicked() {
 					s.retryFailed(b)
 				}
 			}
-			if l.Button(c.Key("dismiss"), kit.ButtonSpec{Label: locales.LibraryWorkflowDismiss(), Disabled: b.Busy},
+			ui.Key("dismiss")
+			if l.Button(kit.ButtonSpec{Label: locales.LibraryWorkflowDismiss(), Disabled: b.Busy},
 				l.UIGhostButton(kit.UIButtonSM)).Clicked() {
 				s.Store.DismissBatch()
 			}
 		})
 		if len(b.Results) > 0 {
-			s.batchDetails(c, b)
+			s.batchDetails(b)
 		}
 	})
 }
@@ -70,20 +75,21 @@ func (s *Screen) retryFailed(b BatchState) {
 // batchDetails 是 <details>：<summary class="cursor-pointer">「逐条结果（N）」</summary> 加 <ul class="max-h-36 overflow-auto">，
 // 每条一行「ID：成功 / 失败原因」。summary 是行内标记 disclosure-closed / disclosure-open（kit.ChromeDisclosureMarker）加文字，
 // 整行可点（块级），Enter 与空格切换。
-func (s *Screen) batchDetails(c ui.C, b BatchState) {
+func (s *Screen) batchDetails(b BatchState) {
 	l := s.Look
 	t := l.T
 	open := s.bulk.details
 	label := locales.LibraryWorkflowResults(len(b.Results))
 	marker := kit.ChromeDisclosureMarker(l.Rem(kit.TextXS.Size), l.Rem(kit.TextXS.Line), l.Scale)
 
-	sc := c.Key("summary")
-	row := ui.Row(sc).FillWidth().Items(ui.Center).PadSides(0, 0, 0, marker.Advance).
-		HitWith(ui.ID(sc), label, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand, Expandable: true, Expanded: open}).
+	ui.Key("summary")
+	row := ui.Row().FillWidth().Items(ui.Center).PadSides(0, 0, 0, marker.Advance).
+		HitWith(ui.ID(), label, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand, Expandable: true, Expanded: open}).
 		Draw(func(d *ui.DrawContext) { kit.PaintDisclosure(d, d.Rect, marker, open, t.Foreground) })
 	l.TabStop(row)
 	row.Children(func() {
-		l.Text(sc.Key("label"), label, kit.TextXS, kit.WeightNormal, t.Foreground)
+		ui.Key("label")
+		l.Text(label, kit.TextXS, kit.WeightNormal, t.Foreground)
 	})
 	if row.Clicked() {
 		s.bulk.details = !open
@@ -94,20 +100,21 @@ func (s *Screen) batchDetails(c ui.C, b BatchState) {
 	// 渲染层把全部结果整表渲染；这里只声明视口里的行与上下各几行（kit.RowWindow，台账 B-056）：一次「全部符合筛选」的批量
 	// 可以有上万条结果，整表声明时每帧要几百毫秒。行高大多是一行（成功与短的失败原因），过长的失败原因折成多行，所以用变高模式：
 	// 没量过的行按已量行高的平均估计，全是单行时估计与实测一致。
-	l.ScrollAreaView(c.Key("results"), [4]float32{}, func(view kit.ScrollView) {
+	ui.Key("results")
+	l.ScrollAreaView([4]float32{}, func(view kit.ScrollView) {
 		w := &s.bulk.results
 		w.Seed = l.Rem(kit.TextXS.Line)
-		w.Rows(c, kit.RowsSpec{
+		w.Rows(kit.RowsSpec{
 			Name: "results-rows", N: len(b.Results), View: view,
 			Epoch: kit.RowEpoch{RootPx: l.RootPx, Variant: int(locales.CurrentLang()), Width: s.bulk.resultsW},
 			Key:   func(i int) string { return b.Results[i].ID },
-			Row:   func(i int) ui.Box { return s.resultRow(c, b.Results[i]) },
+			Row:   func(i int) ui.Box { return s.resultRow(b.Results[i]) },
 		})
 	}).FillWidth().MaxHeight(l.Rem(9))
 }
 
 // resultRow 是逐条结果的一行：返回它的最外层盒子（窗口化的行列在绘制时读它布局后的高度）。
-func (s *Screen) resultRow(c ui.C, r services.LibraryBatchResult) ui.Box {
+func (s *Screen) resultRow(r services.LibraryBatchResult) ui.Box {
 	l := s.Look
 	t := l.T
 	outcome := locales.CommonSuccess()
@@ -118,12 +125,12 @@ func (s *Screen) resultRow(c ui.C, r services.LibraryBatchResult) ui.Box {
 	// 它们在行内排成一段会折行的话：过长的失败原因折行之后第二行回到清单项的左缘（不是缩在结果列的左缘），
 	// 所以用 kit.TextFlow 在拼起来的整段上折行、再按三段拆回（B-055）；一行放得下时与三段并排的画法逐像素相同。
 	// 折行宽度取这一行上一帧的宽度（首帧按一行排，量到宽度之后再出一帧，窗口里量过的行高随 RowEpoch.Width 作废）。
-	key := c.Key("result-" + r.ID)
-	return l.TextFlow(key, kit.TextXS, kit.WeightNormal, t.Foreground, s.bulk.resultsW,
+	ui.Key("result-" + r.ID)
+	return l.TextFlow(kit.TextXS, kit.WeightNormal, t.Foreground, s.bulk.resultsW,
 		r.ID, locales.NativeLibraryResultSeparator(), outcome).FillWidth().Draw(func(d *ui.DrawContext) {
 		if w := float32(math.Round(float64(d.Rect.Width)*64)) / 64; w > 0 && w != s.bulk.resultsW {
 			s.bulk.resultsW = w
-			d.Canvas.RequestFrame()
+			l.RequestLayout(d)
 		}
 	})
 }

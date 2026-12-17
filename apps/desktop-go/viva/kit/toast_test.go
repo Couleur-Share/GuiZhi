@@ -18,7 +18,7 @@ import (
 
 func openToasts(t *testing.T, spec Spec, n *Notifier) *harness {
 	t.Helper()
-	return openPage(t, spec, 1280, 800, func(l *Look, c ui.C) { l.Toasts(c, n) })
+	return openPage(t, spec, 1280, 800, func(l *Look) { l.Toasts(n) })
 }
 
 // toastMessages 是窗口线程上现有提示的文字（出现顺序，含正在退场的）。
@@ -433,7 +433,7 @@ func TestGuardGoAndBackground(t *testing.T) {
 	bare.Background("无通道", errors.New("x"))
 }
 
-var _ ui.C // 保持 ui 导入：openToasts 的视图签名
+var _ ui.Box // 保持 ui 导入
 
 // Queued 给没有窗口的测试读排队中的提示：按入队顺序给出类型、标题与折叠的详情；关闭操作不算；窗口领走之后就不在队里了。
 func TestNotifierQueuedReportsPendingToasts(t *testing.T) {

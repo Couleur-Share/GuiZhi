@@ -189,10 +189,10 @@ func (r *recorder) finish(accel string) {
 }
 
 // declare 声明录制框，shortcut 是当前已保存的快捷键；录到完整和弦的那一帧调用 onDone。
-func (r *recorder) declare(l *kit.Look, c ui.C, name, shortcut string, onDone func(accel string)) {
+func (r *recorder) declare(l *kit.Look, name, shortcut string, onDone func(accel string)) {
 	t := l.T
 	r.init()
-	box := ui.Control(c, name, &r.h).Width(l.Rem(10)).Height(l.Rem(2.25)).Shrink(0).Center()
+	box := ui.Control(name, &r.h).Width(l.Rem(10)).Height(l.Rem(2.25)).Shrink(0).Center()
 	st := box.State()
 	if st.Focused && !r.focused {
 		r.rec = true // onFocus
@@ -240,6 +240,7 @@ func (r *recorder) declare(l *kit.Look, c ui.C, name, shortcut string, onDone fu
 		}
 		l.PaintSurface(d, surface)
 	}).Children(func() {
-		l.Text(c.Key("text"), text, kit.TextXS, kit.WeightMedium, ink, kit.Centered())
+		ui.Key("text")
+		l.Text(text, kit.TextXS, kit.WeightMedium, ink, kit.Centered())
 	})
 }

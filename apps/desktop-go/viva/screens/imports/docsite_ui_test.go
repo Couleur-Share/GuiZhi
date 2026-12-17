@@ -706,28 +706,30 @@ func TestDocPageManyPagesScrollInsideTheList(t *testing.T) {
 	})
 	d.click(gfx.RoleButton, jobTitle("j1", locales.WebCaptureCapturing()))
 	const first, last = "https://a.com/p0", "https://a.com/p299"
-	if !d.hasRuns(locales.WebCaptureAdded(), " \u00b7 ", first) || !d.hasRuns(locales.WebCaptureAdded(), " \u00b7 ", last) {
-		t.Fatalf("300 页都应在列表里；画面上有 %d 段文字", len(d.session.Texts()))
+	if !d.hasRuns(locales.WebCaptureAdded(), " \u00b7 ", first) {
+		t.Fatalf("列表顶部应能看见第一页；画面上有 %d 段文字", len(d.session.Texts()))
 	}
-	// 被裁掉的文字仍在画面文字里（只是画不出来），所以用位置判断：列表是固定高度（max-h-80 = 20rem），
-	// 在列表里滚动时只有列表内容移动，批次标题（列表之外）纹丝不动，整页没有被撑长。
+	if d.hasRuns(locales.WebCaptureAdded(), " \u00b7 ", last) {
+		t.Fatalf("300 页的列表是固定高度（max-h-80），滚到底之前末页应被裁剪剔除；画面上有 %d 段文字", len(d.session.Texts()))
+	}
+	// 先把外层整页往下滚一点，让固定高度（max-h-80 = 20rem）的页面明细框整块落在 800px 窗口内，
+	// 随后在列表内部滚到底时只有列表内容移动，批次标题（列表之外）纹丝不动，整页没有被撑长。
+	d.scrollBy(640, 200, 400)
 	titleName := jobTitle("j1", locales.WebCaptureCapturing())
 	title0, _ := d.node(gfx.RoleButton, titleName)
 	x, y, _ := d.textCenter(first, 0)
-	_, lastY0, _ := d.textCenter(last, 0)
-	if lastY0 < y+1000 {
-		t.Fatalf("300 页的列表内容应远长于列表的视口：第一页 y=%.0f，最后一页 y=%.0f", y, lastY0)
-	}
 	d.scrollBy(x, y, 30000)
 	title1, _ := d.node(gfx.RoleButton, titleName)
 	if title1.Bounds.Y != title0.Bounds.Y {
 		t.Errorf("在列表里滚动不应带动整页：批次标题 y %.1f → %.1f", title0.Bounds.Y, title1.Bounds.Y)
 	}
-	_, firstY1, _ := d.textCenter(first, 0)
-	_, lastY1, _ := d.textCenter(last, 0)
-	if firstY1 >= y-1000 {
-		t.Errorf("滚到底之后第一页应移出列表的视口：y %.0f → %.0f", y, firstY1)
+	if d.hasRuns(locales.WebCaptureAdded(), " \u00b7 ", first) {
+		t.Errorf("滚到底之后第一页应已移出列表的视口并被裁剪剔除")
 	}
+	if !d.hasRuns(locales.WebCaptureAdded(), " \u00b7 ", last) {
+		t.Fatalf("滚到底之后应能看见最后一页；画面上有 %d 段文字", len(d.session.Texts()))
+	}
+	_, lastY1, _ := d.textCenter(last, 0)
 	// 末尾的页落在列表的视口里：离批次标题不超过列表高度（20rem）加一点余量。
 	if lastY1 > title1.Bounds.Y+d.screen.Look.Rem(docPagesMaxHeight)+200 || lastY1 < title1.Bounds.Y {
 		t.Errorf("滚到底之后最后一页应落在列表的视口里：标题 y=%.0f，最后一页 y=%.0f", title1.Bounds.Y, lastY1)

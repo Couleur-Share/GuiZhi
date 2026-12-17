@@ -176,27 +176,27 @@ func providerIconBitmap(name string, px int) (gfx.Bitmap, bool) {
 //  4. 其余（含 ERNIE，渲染层映射为空）：首字母圆（灰色 135° 渐变，字号 0.55×、字重 600）。
 //
 // 图标资源坏了（嵌入文件缺失或损坏）时退到第 4 种，不让这一格留白。
-func (l *Look) ProviderBrandIcon(c ui.C, category string, size float32) ui.Box {
+func (l *Look) ProviderBrandIcon(category string, size float32) ui.Box {
 	if category == "nanobananai 🍌" {
-		return l.providerBanana(c, size)
+		return l.providerBanana(size)
 	}
 	if name, ok := providerIconFiles[category]; ok {
-		scale := c.Canvas().PixelScale()
+		scale := ui.Canvas().PixelScale()
 		if scale <= 0 {
 			scale = 1
 		}
 		if bmp, ok := providerIconBitmap(name, int(size*scale+0.5)); ok {
-			return ui.Image(c, bmp).Size(size, size).Shrink(0).Radius(6).Clip()
+			return ui.Image(bmp).Size(size, size).Shrink(0).Radius(6).Clip()
 		}
 	} else if sp, ok := providerSpecials[category]; ok {
-		return l.providerSpecialBox(c, sp, size)
+		return l.providerSpecialBox(sp, size)
 	}
-	return l.providerLetter(c, category, size)
+	return l.providerLetter(category, size)
 }
 
 // providerGradientBox 是带 135° 渐变底、可选边框与阴影的 6px / 圆形盒（盒内内容由 children 放，居中）。
-func (l *Look) providerGradientBox(c ui.C, size, radius float32, from, to, border tokens.Color, shadow []tokens.Shadow, children func()) ui.Box {
-	box := ui.Column(c).Size(size, size).Shrink(0).Center().Draw(func(d *ui.DrawContext) {
+func (l *Look) providerGradientBox(size, radius float32, from, to, border tokens.Color, shadow []tokens.Shadow, children func()) ui.Box {
+	box := ui.Column().Size(size, size).Shrink(0).Center().Draw(func(d *ui.DrawContext) {
 		if len(shadow) > 0 {
 			sub := *d
 			l.PaintSurface(&sub, Surface{Shadows: shadow, Radius: radius})
@@ -213,31 +213,31 @@ func (l *Look) providerGradientBox(c ui.C, size, radius float32, from, to, borde
 	return box.Children(children)
 }
 
-func (l *Look) providerSpecialBox(c ui.C, sp providerSpecial, size float32) ui.Box {
+func (l *Look) providerSpecialBox(sp providerSpecial, size float32) ui.Box {
 	shadow := []tokens.Shadow{{X: 0, Y: 1, Blur: 2, Color: tokens.RGBA(15, 23, 42, 0.06)}}
-	return l.providerGradientBox(c, size, 6, sp.from, sp.to, sp.border, shadow, func() {
-		l.Icon(c, sp.icon, size*0.68, sp.foreground)
+	return l.providerGradientBox(size, 6, sp.from, sp.to, sp.border, shadow, func() {
+		l.Icon(sp.icon, size*0.68, sp.foreground)
 	})
 }
 
-func (l *Look) providerBanana(c ui.C, size float32) ui.Box {
+func (l *Look) providerBanana(size float32) ui.Box {
 	shadow := []tokens.Shadow{{X: 0, Y: 1, Blur: 2, Color: tokens.RGBA(0, 0, 0, 0.05)}}
-	return l.providerGradientBox(c, size, 6, tokens.RGBA(0xfe, 0xfc, 0xe8, 1), tokens.RGBA(0xfe, 0xf0, 0x8a, 1),
+	return l.providerGradientBox(size, 6, tokens.RGBA(0xfe, 0xfc, 0xe8, 1), tokens.RGBA(0xfe, 0xf0, 0x8a, 1),
 		tokens.RGBA(0xfd, 0xe0, 0x47, 1), shadow, func() {
 			// line-height: 1：行高等于字号。
-			l.TextPx(c, "🍌", size*0.75, size*0.75, WeightNormal, tokens.RGBA(0x0f, 0x17, 0x2a, 1), Centered())
+			l.TextPx("🍌", size*0.75, size*0.75, WeightNormal, tokens.RGBA(0x0f, 0x17, 0x2a, 1), Centered())
 		})
 }
 
 // providerLetter 是首字母圆：取分类名的第一个字符（空串时是 "?"）。
-func (l *Look) providerLetter(c ui.C, category string, size float32) ui.Box {
+func (l *Look) providerLetter(category string, size float32) ui.Box {
 	letter := "?"
 	if r, n := utf8.DecodeRuneInString(category); n > 0 && r != utf8.RuneError {
 		letter = string(r)
 	}
 	slate := func(a float32) tokens.Color { return tokens.RGBA(148, 163, 184, a) }
-	return l.providerGradientBox(c, size, size/2, slate(0.9), slate(0.4), tokens.Color{}, nil, func() {
+	return l.providerGradientBox(size, size/2, slate(0.9), slate(0.4), tokens.Color{}, nil, func() {
 		fs := size * 0.55
-		l.TextPx(c, letter, fs, fs*1.5, WeightSemibold, tokens.RGBA(0x0f, 0x17, 0x2a, 1), Centered())
+		l.TextPx(letter, fs, fs*1.5, WeightSemibold, tokens.RGBA(0x0f, 0x17, 0x2a, 1), Centered())
 	})
 }

@@ -24,29 +24,35 @@ const scrollRetryFrames = 4
 // iconPicker 是合集图标选择器（渲染层 CollectionIconPicker）：默认图标与「当前图标」（目录外的）各一格钉在上面，
 // 其余按 collection-icons 的分组滚动列出。分组标题不做成筛选页签：「该算学习还是生活」只有作者自己清楚，逼用户先猜对分类
 // 才看得见图标，比一片平铺还慢；一条滚动带小标题只是扫视辅助。默认图标不跟着滚：它同时是「清掉图标」的唯一入口。
-func (s *Screen) iconPicker(c ui.C) {
+func (s *Screen) iconPicker() {
 	l := s.Look
 	t := l.T
 	e := &s.edit
-	glyph := func(emoji string) func(c ui.C, fg tokens.Color) {
-		return func(c ui.C, fg tokens.Color) { s.emojiGlyph(c, emoji, l.Rem(1), 0, fg) } // 格子宽 2.25rem，比字形宽：居中不溢出
+	glyph := func(emoji string) func(fg tokens.Color) {
+		return func(fg tokens.Color) { s.emojiGlyph(emoji, l.Rem(1), 0, fg) } // 格子宽 2.25rem，比字形宽：居中不溢出
 	}
-	ui.Column(c.Key("picker")).FillWidth().Gap(l.Space(1.5)).Children(func() {
-		s.strutLine(c.Key("title-line"), kit.TextXS, kit.WeightNormal, func() {
-			l.Text(c.Key("title"), locales.LibraryCollectionIcon(), kit.TextXS, kit.WeightNormal, t.MutedForeground)
+	ui.Key("picker")
+	ui.Column().FillWidth().Gap(l.Space(1.5)).Children(func() {
+		ui.Key("title-line")
+		s.strutLine(kit.TextXS, kit.WeightNormal, func() {
+			ui.Key("title")
+			l.Text(locales.LibraryCollectionIcon(), kit.TextXS, kit.WeightNormal, t.MutedForeground)
 		})
 		// 这两个不是「另外两个图标」，写上文字才说得清各自是什么：flex items-center gap-1.5 px-2
-		ui.Row(c.Key("pills")).FillWidth().Items(ui.Center).Gap(l.Space(1.5)).PadSides(0, l.Space(2), 0, l.Space(2)).Children(func() {
-			s.iconChip(c.Key("default"), chipSpec{Name: locales.LibraryCollectionIconDefault(), Selected: e.icon == "", Pill: true,
-				Content: func(c ui.C, fg tokens.Color) { l.Icon(c, icons.Folder, l.Rem(1), fg) }, Label: locales.LibraryCollectionIconDefault()},
+		ui.Key("pills")
+		ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(1.5)).PadSides(0, l.Space(2), 0, l.Space(2)).Children(func() {
+			ui.Key("default")
+			s.iconChip(chipSpec{Name: locales.LibraryCollectionIconDefault(), Selected: e.icon == "", Pill: true,
+				Content: func(fg tokens.Color) { l.Icon(icons.Folder, l.Rem(1), fg) }, Label: locales.LibraryCollectionIconDefault()},
 				func() { e.icon = "" })
 			if e.custom != "" {
-				s.iconChip(c.Key("custom"), chipSpec{Name: e.custom + " " + locales.LibraryCollectionIconCurrent(), Selected: e.icon == e.custom, Pill: true,
+				ui.Key("custom")
+				s.iconChip(chipSpec{Name: e.custom + " " + locales.LibraryCollectionIconCurrent(), Selected: e.icon == e.custom, Pill: true,
 					Content: glyph(e.custom), Label: locales.LibraryCollectionIconCurrent()},
 					func() { e.icon = e.custom })
 			}
 		})
-		s.iconGrid(c, glyph)
+		s.iconGrid(glyph)
 	})
 }
 
@@ -54,15 +60,15 @@ func (s *Screen) iconPicker(c ui.C) {
 // span 落在匿名行盒里，行盒的高度由容器继承来的正文行高撑起——行高 1.5、根字号 16px 时 24px（1.5rem），
 // 不是 span 自己的 16px；文字与行盒的基线对齐，文字上方空出的高度由 kit.StrutTextTop 按渲染层的取整算
 // （根字号 16px 时 6px；14px 是 4px、18px 是 6px，不能按 rem 缩放）。style、weight 是那个 span 的字号档与字重。
-func (s *Screen) strutLine(c ui.C, style kit.TextStyle, weight float32, children func()) {
+func (s *Screen) strutLine(style kit.TextStyle, weight float32, children func()) {
 	l := s.Look
 	top := kit.StrutTextTop(float64(l.Rem(1)), float64(l.Rem(style.Size)), float64(l.Rem(style.Line)), weight)
-	ui.Row(c).FillWidth().Height(l.Rem(1.5)).PadSides(float32(top), 0, 0, 0).Children(children)
+	ui.Row().FillWidth().Height(l.Rem(1.5)).PadSides(float32(top), 0, 0, 0).Children(children)
 }
 
 // iconGrid 是滚动的图标目录：relative max-h-64 overflow-y-auto rounded-xl border border-border/60 bg-muted/20 p-2，
 // 八个分组，每组一条小标题加一排 h-9 w-9 的格子（flex flex-wrap gap-1）。
-func (s *Screen) iconGrid(c ui.C, glyph func(string) func(c ui.C, fg tokens.Color)) {
+func (s *Screen) iconGrid(glyph func(string) func(fg tokens.Color)) {
 	l := s.Look
 	t := l.T
 	e := &s.edit
@@ -73,25 +79,32 @@ func (s *Screen) iconGrid(c ui.C, glyph func(string) func(c ui.C, fg tokens.Colo
 	var state *ui.ScrollState
 	// 边框画在外层，滚动区放在边框之内：滚动的内容按内边距盒裁剪、不会盖到那 1px 边框上（渲染层 overflow 就是这样裁的）；
 	// max-h-64 是边框盒的高，滚动区的上限相应少 2px。
-	ui.Column(c.Key("grid-frame")).FillWidth().MaxHeight(l.Rem(16)).PadSides(1, 1, 1, 1).Draw(func(d *ui.DrawContext) {
+	ui.Key("grid-frame")
+	ui.Column().FillWidth().MaxHeight(l.Rem(16)).PadSides(1, 1, 1, 1).Draw(func(d *ui.DrawContext) {
 		cont = d.Rect
 		l.PaintSurface(d, kit.Surface{Bg: t.Muted.WithAlpha(0.2), Border: t.Border.WithAlpha(0.6), BorderW: 1, Radius: radius})
 	}).Children(func() {
-		l.ScrollAreaView(c.Key("grid"), [4]float32{pad, pad, pad, pad}, func(view kit.ScrollView) {
+		ui.Key("grid")
+		l.ScrollAreaView([4]float32{pad, pad, pad, pad}, func(view kit.ScrollView) {
 			state = view.State
 			for gi, g := range groups {
-				group := ui.Column(c.Key("group-" + g.ID)).FillWidth()
+				ui.Key("group-" + g.ID)
+				group := ui.Column().FillWidth()
 				if gi < len(groups)-1 {
 					group = group.MarginBottom(l.Space(2)) // mb-2 last:mb-0
 				}
 				group.Children(func() {
-					s.strutLine(c.Key("label-line"), kit.TextXS, kit.WeightSemibold, func() {
-						l.TextTracked(c.Key("label"), strings.ToUpper(g.Label()), kit.TextXS, kit.WeightSemibold, t.MutedForeground, 0.05)
+					ui.Key("label-line")
+					s.strutLine(kit.TextXS, kit.WeightSemibold, func() {
+						ui.Key("label")
+						l.TextTracked(strings.ToUpper(g.Label()), kit.TextXS, kit.WeightSemibold, t.MutedForeground, 0.05)
 					})
-					ui.Flow(c.Key("icons")).FillWidth().Gap(l.Space(1)).LineGap(l.Space(1)).MarginTop(l.Space(1)).Children(func() {
+					ui.Key("icons")
+					ui.Flow().FillWidth().Gap(l.Space(1)).LineGap(l.Space(1)).MarginTop(l.Space(1)).Children(func() {
 						for _, icon := range g.Icons {
 							selected := e.icon == icon
-							swatch := s.iconChip(c.Key("swatch-"+icon), chipSpec{Name: icon, Selected: selected, Content: glyph(icon)}, func() { e.icon = icon })
+							ui.Key("swatch-" + icon)
+							swatch := s.iconChip(chipSpec{Name: icon, Selected: selected, Content: glyph(icon)}, func() { e.icon = icon })
 							if selected {
 								swatch.DrawOver(func(d *ui.DrawContext) { s.scrollToSelected(d, cont, state) })
 							}
@@ -123,7 +136,7 @@ func (s *Screen) scrollToSelected(d *ui.DrawContext, cont gfx.Rect, state *ui.Sc
 	}
 	if target, move := scrollCorrection(d.Rect.Y, d.Rect.Height, state.Offset, cont.Y, cont.Height); move {
 		state.ScrollTo(target)
-		d.Canvas.RequestFrame()
+		s.Look.RequestLayout(d)
 	}
 }
 
@@ -155,18 +168,18 @@ type chipSpec struct {
 	Selected bool
 	// Pill 为真时是胶囊（inline-flex h-9 gap-1.5 rounded-lg border px-2.5 text-xs），否则是 h-9 w-9 的格子。
 	Pill    bool
-	Content func(c ui.C, fg tokens.Color)
+	Content func(fg tokens.Color)
 	Label   string // 胶囊里图标之后的文字
 }
 
 // iconChip 声明一格并在被点击时调用 pick：border + rounded-lg + transition-colors；
 // 选中 border-primary/50 bg-primary/10 text-primary，否则 border-border text-muted-foreground，悬停 bg-muted/60。
-func (s *Screen) iconChip(c ui.C, spec chipSpec, pick func()) ui.Box {
+func (s *Screen) iconChip(spec chipSpec, pick func()) ui.Box {
 	l := s.Look
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	size := l.Rem(2.25) // h-9
-	box := ui.Row(c).Height(size).Shrink(0).Items(ui.Center).Justify(ui.Center).
+	box := ui.Row().Height(size).Shrink(0).Items(ui.Center).Justify(ui.Center).
 		HitWith(id, spec.Name, gfx.HitOptions{Role: gfx.RoleButton, Selected: spec.Selected, Cursor: gfx.PointerCursorHand})
 	if spec.Pill {
 		box = box.Gap(l.Space(1.5)).PadSides(0, l.Space(2.5)+1, 0, l.Space(2.5)+1)
@@ -175,8 +188,8 @@ func (s *Screen) iconChip(c ui.C, spec chipSpec, pick func()) ui.Box {
 	}
 	l.TabStop(box)
 
-	ph := l.HoverProgress(c, id, 0, box.State().Hovered, kit.DurationDefault)
-	pa := l.HoverProgress(c, id, 1, spec.Selected, kit.DurationDefault)
+	ph := l.HoverProgress(id, 0, box.State().Hovered, kit.DurationDefault)
+	pa := l.HoverProgress(id, 1, spec.Selected, kit.DurationDefault)
 	bg := kit.MixToken(kit.MixToken(tokens.Transparent, t.Muted.WithAlpha(0.6), ph), t.Primary.WithAlpha(0.1), pa)
 	border := kit.MixToken(t.Border, t.Primary.WithAlpha(0.5), pa)
 	fg := kit.MixToken(t.MutedForeground, t.Primary, pa)
@@ -188,9 +201,11 @@ func (s *Screen) iconChip(c ui.C, spec chipSpec, pick func()) ui.Box {
 		}
 		l.PaintSurface(d, kit.Surface{Bg: bg, Border: border, BorderW: 1, Radius: radius})
 	}).Children(func() {
-		spec.Content(c.Key("glyph"), fg)
+		ui.Key("glyph")
+		spec.Content(fg)
 		if spec.Label != "" {
-			l.Text(c.Key("label"), spec.Label, kit.TextXS, kit.WeightNormal, fg)
+			ui.Key("label")
+			l.Text(spec.Label, kit.TextXS, kit.WeightNormal, fg)
 		}
 	})
 	if box.Clicked() {

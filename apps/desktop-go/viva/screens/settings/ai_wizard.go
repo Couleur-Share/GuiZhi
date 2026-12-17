@@ -203,47 +203,54 @@ func (a *AI) wizardSave(w *wizardState) {
 }
 
 // wizardModal 声明向导弹窗；每帧都要经过。
-func (a *AI) wizardModal(c ui.C) {
+func (a *AI) wizardModal() {
 	l := a.Look
 	w := a.wizard
 	spec := kit.ModalSpec{Open: w != nil, Size: kit.ModalLG, CloseLabel: locales.CommonClose()}
 	if w != nil {
 		spec.Title = locales.SettingsQuickSetupTitle()
-		spec.Body = func(c ui.C) { a.wizardBody(c, w) }
+		spec.Body = func() { a.wizardBody(w) }
 	}
-	if l.Modal(c, &a.wzModal, spec) && (w == nil || !w.saving) {
+	if l.Modal(&a.wzModal, spec) && (w == nil || !w.saving) {
 		a.wizard = nil
 	}
 }
 
-func (a *AI) wizardBody(c ui.C, w *wizardState) {
+func (a *AI) wizardBody(w *wizardState) {
 	l := a.Look
 	t := l.T
-	ui.Column(c).FillWidth().Gap(l.Space(5)).Children(func() {
-		a.wizardProgress(c.Key("progress"), w)
+	ui.Column().FillWidth().Gap(l.Space(5)).Children(func() {
+		ui.Key("progress")
+		a.wizardProgress(w)
 		switch w.step {
 		case 0:
-			a.wizardGoals(c.Key("goals"), w)
+			ui.Key("goals")
+			a.wizardGoals(w)
 		case 1:
-			a.wizardService(c.Key("service"), w)
+			ui.Key("service")
+			a.wizardService(w)
 		case 2:
-			a.wizardModels(c.Key("models"), w)
+			ui.Key("models")
+			a.wizardModels(w)
 		default:
-			a.wizardVerify(c.Key("verify"), w)
+			ui.Key("verify")
+			a.wizardVerify(w)
 		}
 		if w.err != "" {
-			l.Text(c.Key("error"), w.err, kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped())
+			ui.Key("error")
+			l.Text(w.err, kit.TextXS, kit.WeightNormal, t.Destructive, kit.Wrapped())
 		}
-		a.wizardFooter(c.Key("footer"), w)
+		ui.Key("footer")
+		a.wizardFooter(w)
 	})
 }
 
 // wizardProgress 是四格进度条：当前格主色实心，已过的格 primary/10，其余 muted。
-func (a *AI) wizardProgress(c ui.C, w *wizardState) {
+func (a *AI) wizardProgress(w *wizardState) {
 	l := a.Look
 	t := l.T
 	labels := []string{locales.SettingsQuickSetupStepGoals(), locales.SettingsQuickSetupStepService(), locales.SettingsModel(), locales.SettingsFunasrStepVerify()}
-	ui.Row(c).FillWidth().Gap(l.Space(2)).Children(func() {
+	ui.Row().FillWidth().Gap(l.Space(2)).Children(func() {
 		for i, label := range labels {
 			bg, fg := t.Muted, t.MutedForeground
 			switch {
@@ -252,13 +259,18 @@ func (a *AI) wizardProgress(c ui.C, w *wizardState) {
 			case i < w.step:
 				bg, fg = t.Primary.WithAlpha(0.1), t.Primary
 			}
-			ui.Row(c.Key(itoa(i))).Grow(1).Basis(0).MinWidth(0).Justify(ui.Center).PadSides(l.Space(1), l.Space(2), l.Space(1), l.Space(2)).
+			ui.Key(itoa(i))
+			ui.Row().Grow(1).Basis(0).MinWidth(0).Justify(ui.Center).PadSides(l.Space(1), l.Space(2), l.Space(1), l.Space(2)).
 				Draw(func(d *ui.DrawContext) { l.PaintSurface(d, kit.Surface{Bg: bg, Radius: mdRadius(l)}) }).Children(func() {
 				// JSX 里 {index + 1}. {label} 是三个相邻的文本节点（序号、「. 」、标签），各画各的，文字序列才与渲染层一致。
-				ui.Row(c.Key("t")).Shrink(1).MinWidth(0).Children(func() {
-					l.Text(c.Key("n"), itoa(i+1), kit.TextXS, kit.WeightNormal, fg).Shrink(0)
-					l.Text(c.Key("dot"), ". ", kit.TextXS, kit.WeightNormal, fg).Shrink(0)
-					l.Text(c.Key("label"), label, kit.TextXS, kit.WeightNormal, fg, kit.Ellipsis()).MinWidth(0)
+				ui.Key("t")
+				ui.Row().Shrink(1).MinWidth(0).Children(func() {
+					ui.Key("n")
+					l.Text(itoa(i+1), kit.TextXS, kit.WeightNormal, fg).Shrink(0)
+					ui.Key("dot")
+					l.Text(". ", kit.TextXS, kit.WeightNormal, fg).Shrink(0)
+					ui.Key("label")
+					l.Text(label, kit.TextXS, kit.WeightNormal, fg, kit.Ellipsis()).MinWidth(0)
 				})
 			})
 		}
@@ -266,16 +278,22 @@ func (a *AI) wizardProgress(c ui.C, w *wizardState) {
 }
 
 // cellGrid 把 n 个单元按 cols 列排成等宽网格。
-func cellGrid(l *kit.Look, c ui.C, cols, n int, gap float32, cell func(c ui.C, i int)) {
-	ui.Column(c).FillWidth().Gap(gap).Children(func() {
+func cellGrid(l *kit.Look, cols, n int, gap float32, cell func(i int)) {
+	ui.Column().FillWidth().Gap(gap).Children(func() {
 		for start := 0; start < n; start += cols {
-			ui.Row(c.Key("row" + itoa(start))).FillWidth().Gap(gap).Children(func() {
+			ui.Key("row" + itoa(start))
+			ui.Row().FillWidth().Gap(gap).Children(func() {
 				for i := start; i < start+cols; i++ {
 					if i >= n {
-						ui.Row(c.Key("pad" + itoa(i))).Grow(1).Basis(0)
+						ui.Key("pad" + itoa(i))
+						ui.Row().Grow(1).Basis(0)
 						continue
 					}
-					ui.Column(c.Key("cell" + itoa(i))).Grow(1).Basis(0).MinWidth(0).Children(func() { cell(c.Key("c"+itoa(i)), i) })
+					ui.Key("cell" + itoa(i))
+					ui.Column().Grow(1).Basis(0).MinWidth(0).Children(func() {
+						ui.Key("c" + itoa(i))
+						cell(i)
+					})
 				}
 			})
 		}
@@ -283,7 +301,7 @@ func cellGrid(l *kit.Look, c ui.C, cols, n int, gap float32, cell func(c ui.C, i
 }
 
 // wizardGoals 是第一步：目标卡（可多选）加「完整能力」。
-func (a *AI) wizardGoals(c ui.C, w *wizardState) {
+func (a *AI) wizardGoals(w *wizardState) {
 	l := a.Look
 	t := l.T
 	type goalDef struct {
@@ -298,21 +316,22 @@ func (a *AI) wizardGoals(c ui.C, w *wizardState) {
 		{services.GoalImageGen, locales.SettingsAiScenarioIllustration(), locales.SettingsQuickSetupImageGenDesc()},
 	}
 	cols := 1
-	if l.ViewportWidth(c) >= 640 {
+	if l.ViewportWidth() >= 640 {
 		cols = 2
 	}
-	cellGrid(l, c, cols, len(goals)+1, l.Space(2), func(c ui.C, i int) {
+	cellGrid(l, cols, len(goals)+1, l.Space(2), func(i int) {
 		if i == len(goals) {
 			// 「完整能力」是 `rounded-xl border border-dashed border-border p-3 text-left text-sm` 的普通按钮：撑满网格行高，文字左对齐、纵向居中，
 			// 没有悬停样式。
 			name := locales.SettingsQuickSetupSelectAll()
-			box := ui.Column(c).FillWidth().Grow(1).Justify(ui.Center).Pad(l.Space(3)+1).
-				HitWith(ui.ID(c), name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
+			box := ui.Column().FillWidth().Grow(1).Justify(ui.Center).Pad(l.Space(3)+1).
+				HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton, Cursor: gfx.PointerCursorHand})
 			l.TabStop(box)
 			box.Draw(func(d *ui.DrawContext) {
 				l.PaintDashedBorder(d, t.Border, 1, l.Rem(1))
 			}).Children(func() {
-				l.Text(c.Key("label"), name, kit.TextSM, kit.WeightNormal, t.Foreground)
+				ui.Key("label")
+				l.Text(name, kit.TextSM, kit.WeightNormal, t.Foreground)
 			})
 			if box.Clicked() {
 				for _, g := range services.QuickSetupGoals {
@@ -323,23 +342,27 @@ func (a *AI) wizardGoals(c ui.C, w *wizardState) {
 		}
 		g := goals[i]
 		on := w.goals[g.goal]
-		box := ui.Column(c).FillWidth().Grow(1).Pad(l.Space(3)+1).
-			HitWith(ui.ID(c), g.label+" "+g.desc, gfx.HitOptions{Role: gfx.RoleButton, Selected: on, Cursor: gfx.PointerCursorHand})
+		box := ui.Column().FillWidth().Grow(1).Pad(l.Space(3)+1).
+			HitWith(ui.ID(), g.label+" "+g.desc, gfx.HitOptions{Role: gfx.RoleButton, Selected: on, Cursor: gfx.PointerCursorHand})
 		l.TabStop(box)
 		surface := kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(1)}
 		if on {
 			surface.Border, surface.Bg = t.Primary, t.Primary.WithAlpha(0.05)
 		}
 		box.Draw(func(d *ui.DrawContext) { l.PaintSurface(d, surface) }).Children(func() {
-			ui.Row(c.Key("title")).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+			ui.Key("title")
+			ui.Row().Items(ui.Center).Gap(l.Space(2)).Children(func() {
 				ic, ink := icons.Circle, t.MutedForeground
 				if on {
 					ic, ink = icons.CircleCheck, t.Primary
 				}
-				l.Icon(c.Key("icon"), ic, l.Rem(1), ink)
-				l.Text(c.Key("label"), g.label, kit.TextSM, kit.WeightMedium, t.Foreground)
+				ui.Key("icon")
+				l.Icon(ic, l.Rem(1), ink)
+				ui.Key("label")
+				l.Text(g.label, kit.TextSM, kit.WeightMedium, t.Foreground)
 			})
-			l.Text(c.Key("desc"), g.desc, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1))
+			ui.Key("desc")
+			l.Text(g.desc, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1))
 		})
 		if box.Clicked() {
 			if on {
@@ -352,58 +375,66 @@ func (a *AI) wizardGoals(c ui.C, w *wizardState) {
 }
 
 // wizardField 是向导里的文本框（`h-9 rounded-lg border border-border bg-background px-3 text-sm`）。
-func (a *AI) wizardField(c ui.C, f *ui.Field, name, placeholder string) ui.Box {
+func (a *AI) wizardField(f *ui.Field, name, placeholder string) ui.Box {
 	l := a.Look
-	return aiField(l, c, f, aiFieldSpec{
+	return aiField(l, f, aiFieldSpec{
 		Name: name, Placeholder: placeholder, Height: l.Rem(2.25), Radius: l.Rem(0.75), Bg: l.T.Background, Border: l.T.Border, BorderW: 1,
 		Left: l.Space(3), Right: l.Space(3), PlaceholderInk: l.T.MutedForeground,
 	})
 }
 
 // labeled 是「标签在上、控件在下」的一项（`<label class="block text-xs">`，控件 mt-1）。
-func (a *AI) labeled(c ui.C, label string, body func(c ui.C)) {
+func (a *AI) labeled(label string, body func()) {
 	l := a.Look
-	ui.Column(c).FillWidth().Children(func() {
-		l.Text(c.Key("label"), label, kit.TextXS, kit.WeightNormal, l.T.Foreground).MarginBottom(l.Space(1))
-		body(c.Key("body"))
+	ui.Column().FillWidth().Children(func() {
+		ui.Key("label")
+		l.Text(label, kit.TextXS, kit.WeightNormal, l.T.Foreground).MarginBottom(l.Space(1))
+		ui.Key("body")
+		body()
 	})
 }
 
 // wizardService 是第二步：服务预设、名称、协议、地址与密钥。
-func (a *AI) wizardService(c ui.C, w *wizardState) {
+func (a *AI) wizardService(w *wizardState) {
 	l := a.Look
 	t := l.T
-	ui.Column(c).FillWidth().Gap(l.Space(3)).Children(func() {
+	ui.Column().FillWidth().Gap(l.Space(3)).Children(func() {
 		cols := 2
-		if l.ViewportWidth(c) >= 640 {
+		if l.ViewportWidth() >= 640 {
 			cols = 5
 		}
-		cellGrid(l, c.Key("presets"), cols, len(wizardPresets), l.Space(2), func(c ui.C, i int) {
+		ui.Key("presets")
+		cellGrid(l, cols, len(wizardPresets), l.Space(2), func(i int) {
 			p := wizardPresets[i]
 			st := kit.ButtonStyle{
 				PadX: l.Space(2), PadY: l.Space(2), Radius: l.Rem(0.75), Text: kit.TextXS, Weight: kit.WeightNormal, Fg: t.Foreground,
 				Border: t.Border, BorderOn: t.Primary, BgOn: t.Primary.WithAlpha(0.05), BorderW: 1, Transition: kit.DurationDefault,
 				BgHover: t.Muted.WithAlpha(0.3),
 			}
-			if l.Button(c, kit.ButtonSpec{Label: p.label(), Toggle: true, On: w.preset == p.id, Full: true}, st).Clicked() {
+			if l.Button(kit.ButtonSpec{Label: p.label(), Toggle: true, On: w.preset == p.id, Full: true}, st).Clicked() {
 				w.selectPreset(p.id)
 			}
 		})
-		a.labeled(c.Key("name"), locales.SettingsQuickSetupServiceName(), func(c ui.C) {
-			a.wizardField(c, &w.name, locales.SettingsQuickSetupServiceName(), "")
+		ui.Key("name")
+		a.labeled(locales.SettingsQuickSetupServiceName(), func() {
+			a.wizardField(&w.name, locales.SettingsQuickSetupServiceName(), "")
 		})
 		cols2 := 1
-		if l.ViewportWidth(c) >= 640 {
+		if l.ViewportWidth() >= 640 {
 			cols2 = 2
 		}
-		row := ui.Row(c.Key("endpoint"))
+		ui.Key("endpoint")
+		row := ui.Row()
 		if cols2 == 1 {
-			row = ui.Column(c.Key("endpoint"))
+			ui.Key("endpoint")
+			row = ui.Column()
 		}
 		row.FillWidth().Gap(l.Space(3)).Items(ui.Start).Children(func() {
-			ui.Column(c.Key("protocol")).Width(l.Rem(9)).Shrink(0).Children(func() {
-				a.labeled(c.Key("l"), locales.SettingsProtocol(), func(c ui.C) {
-					if picked, changed := l.Select(c, &w.protoSel, kit.SelectSpec{
+			ui.Key("protocol")
+			ui.Column().Width(l.Rem(9)).Shrink(0).Children(func() {
+				ui.Key("l")
+				a.labeled(locales.SettingsProtocol(), func() {
+					if picked, changed := l.Select(&w.protoSel, kit.SelectSpec{
 						Label: locales.SettingsProtocol(), Value: w.protocol, Width: -1,
 						Options: []kit.SelectOption{
 							{Value: services.AIProtocolOpenAI, Label: "OpenAI"},
@@ -415,33 +446,41 @@ func (a *AI) wizardService(c ui.C, w *wizardState) {
 					}
 				})
 			})
-			ui.Column(c.Key("url")).Grow(1).Basis(0).MinWidth(0).Children(func() {
-				a.labeled(c.Key("l"), locales.SettingsApiUrl(), func(c ui.C) { a.wizardField(c, &w.url, locales.SettingsApiUrl(), "") })
+			ui.Key("url")
+			ui.Column().Grow(1).Basis(0).MinWidth(0).Children(func() {
+				ui.Key("l")
+				a.labeled(locales.SettingsApiUrl(), func() { a.wizardField(&w.url, locales.SettingsApiUrl(), "") })
 			})
 		})
-		a.labeled(c.Key("key"), "API Key", func(c ui.C) {
-			l.SettingsPasswordInput(c, &w.key, &w.showKey, kit.SettingsInputSpec{Name: "API Key", Placeholder: locales.SettingsApiKeyPlaceholder()},
+		ui.Key("key")
+		a.labeled("API Key", func() {
+			l.SettingsPasswordInput(&w.key, &w.showKey, kit.SettingsInputSpec{Name: "API Key", Placeholder: locales.SettingsApiKeyPlaceholder()},
 				locales.CommonShowPassword(), locales.CommonHidePassword())
 		})
 	})
 }
 
 // wizardModels 是第三步：每个角色一个模型名输入框，拉到列表时给出推荐。
-func (a *AI) wizardModels(c ui.C, w *wizardState) {
+func (a *AI) wizardModels(w *wizardState) {
 	l := a.Look
 	t := l.T
-	ui.Column(c).FillWidth().Gap(l.Space(3)).Children(func() {
+	ui.Column().FillWidth().Gap(l.Space(3)).Children(func() {
 		for _, r := range w.roles() {
 			placeholder := locales.SettingsQuickSetupModelPlaceholder()
 			if len(w.modelIDs) > 0 {
 				placeholder = locales.SettingsQuickSetupRecommended(services.RecommendModel(w.modelIDs, r))
 			}
-			ui.Column(c.Key(string(r))).FillWidth().Children(func() {
-				ui.Row(c.Key("head")).Items(ui.Center).Gap(l.Space(2)).MarginBottom(l.Space(1)).Children(func() {
-					l.Text(c.Key("role"), roleLabel(r), kit.TextSM, kit.WeightMedium, t.Foreground)
-					l.Text(c.Key("routes"), strings.Join(r.Routes(), " / "), kit.TextXS, kit.WeightNormal, t.MutedForeground)
+			ui.Key(string(r))
+			ui.Column().FillWidth().Children(func() {
+				ui.Key("head")
+				ui.Row().Items(ui.Center).Gap(l.Space(2)).MarginBottom(l.Space(1)).Children(func() {
+					ui.Key("role")
+					l.Text(roleLabel(r), kit.TextSM, kit.WeightMedium, t.Foreground)
+					ui.Key("routes")
+					l.Text(strings.Join(r.Routes(), " / "), kit.TextXS, kit.WeightNormal, t.MutedForeground)
 				})
-				a.wizardField(c.Key("field"), w.models[r], roleLabel(r), placeholder)
+				ui.Key("field")
+				a.wizardField(w.models[r], roleLabel(r), placeholder)
 			})
 		}
 		if len(w.modelIDs) == 0 {
@@ -449,28 +488,34 @@ func (a *AI) wizardModels(c ui.C, w *wizardState) {
 			if l.Dark {
 				amber = tokens.Tailwind("amber-300")
 			}
-			l.Text(c.Key("manual"), locales.SettingsQuickSetupManualModels(), kit.TextXS, kit.WeightNormal, amber, kit.Wrapped())
+			ui.Key("manual")
+			l.Text(locales.SettingsQuickSetupManualModels(), kit.TextXS, kit.WeightNormal, amber, kit.Wrapped())
 		}
 	})
 }
 
 // wizardVerify 是第四步：每个角色一行状态，可逐项测试或跳过。
-func (a *AI) wizardVerify(c ui.C, w *wizardState) {
+func (a *AI) wizardVerify(w *wizardState) {
 	l := a.Look
 	t := l.T
-	ui.Column(c).FillWidth().Gap(l.Space(2)).Children(func() {
+	ui.Column().FillWidth().Gap(l.Space(2)).Children(func() {
 		for _, r := range w.roles() {
 			state := w.tests[r]
-			ui.Row(c.Key(string(r))).FillWidth().Items(ui.Center).Gap(l.Space(3)).PadSides(l.Space(2)+1, l.Space(3)+1, l.Space(2)+1, l.Space(3)+1).
+			ui.Key(string(r))
+			ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(3)).PadSides(l.Space(2)+1, l.Space(3)+1, l.Space(2)+1, l.Space(3)+1).
 				Draw(func(d *ui.DrawContext) {
 					l.PaintSurface(d, kit.Surface{Border: t.Border, BorderW: 1, Radius: l.Rem(0.75)})
 				}).Children(func() {
-				ui.Row(c.Key("text")).Grow(1).MinWidth(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-					l.Text(c.Key("role"), roleLabel(r), kit.TextSM, kit.WeightSemibold, t.Foreground).Shrink(0)
-					l.Text(c.Key("model"), trimmed(w.models[r].Text()), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).MinWidth(0)
+				ui.Key("text")
+				ui.Row().Grow(1).MinWidth(0).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+					ui.Key("role")
+					l.Text(roleLabel(r), kit.TextSM, kit.WeightSemibold, t.Foreground).Shrink(0)
+					ui.Key("model")
+					l.Text(trimmed(w.models[r].Text()), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis()).MinWidth(0)
 				})
 				if state == testRunning {
-					l.Spinner(c.Key("spin"), l.Rem(1), t.Foreground)
+					ui.Key("spin")
+					l.Spinner(l.Rem(1), t.Foreground)
 					return
 				}
 				label, ink := locales.SettingsQuickSetupUntested(), t.MutedForeground
@@ -482,18 +527,23 @@ func (a *AI) wizardVerify(c ui.C, w *wizardState) {
 				case testSkipped:
 					label = locales.SettingsAiWorkbenchUnverified()
 				}
-				l.Text(c.Key("state"), label, kit.TextXS, kit.WeightNormal, ink).Shrink(0)
+				ui.Key("state")
+				l.Text(label, kit.TextXS, kit.WeightNormal, ink).Shrink(0)
 			})
 		}
-		l.Text(c.Key("hint"), locales.SettingsQuickSetupTestHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
-		ui.Row(c.Key("actions")).Gap(l.Space(2)).Children(func() {
+		ui.Key("hint")
+		l.Text(locales.SettingsQuickSetupTestHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+		ui.Key("actions")
+		ui.Row().Gap(l.Space(2)).Children(func() {
 			st := outlineBtn(l, shape(l, 0, 3, 0, kit.TextXS, kit.WeightNormal), t.Muted)
 			st.Height, st.PadY = 0, l.Space(2)
-			if btn(l, c.Key("each"), kit.ButtonSpec{Label: locales.SettingsQuickSetupTestEach()}, st, false) {
+			ui.Key("each")
+			if btn(l, kit.ButtonSpec{Label: locales.SettingsQuickSetupTestEach()}, st, false) {
 				w.err = ""
 				a.wizardTestRoles(w, w.roles())
 			}
-			if btn(l, c.Key("skip"), kit.ButtonSpec{Label: locales.SettingsQuickSetupSkipTests()}, st, false) {
+			ui.Key("skip")
+			if btn(l, kit.ButtonSpec{Label: locales.SettingsQuickSetupSkipTests()}, st, false) {
 				for _, r := range w.roles() {
 					w.tests[r] = testSkipped
 				}
@@ -503,16 +553,17 @@ func (a *AI) wizardVerify(c ui.C, w *wizardState) {
 }
 
 // wizardFooter 是页脚：上一步，以及下一步 / 获取模型并继续 / 一次性保存。
-func (a *AI) wizardFooter(c ui.C, w *wizardState) {
+func (a *AI) wizardFooter(w *wizardState) {
 	l := a.Look
 	t := l.T
-	ui.Row(c).FillWidth().Items(ui.Center).Justify(ui.Between).PadSides(l.Space(4)+1, 0, 0, 0).
+	ui.Row().FillWidth().Items(ui.Center).Justify(ui.Between).PadSides(l.Space(4)+1, 0, 0, 0).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border) }).Children(func() {
 		// py-2 + text-sm 的 1.25rem 行高：描边的「上一步」多 2px 边框（38），主色的「下一步」「保存」没有边框（36）。
 		back := outlineBtn(l, shape(l, 2.25, 4, 2, kit.TextSM, kit.WeightNormal), t.Muted)
 		back.Height += 2 // 2px 边框不随字号档缩放
 		back.DisabledOpacity = 0.4
-		if btn(l, c.Key("back"), kit.ButtonSpec{Label: locales.SettingsQuickSetupBack(), Disabled: w.step == 0 || w.saving}, back, false) {
+		ui.Key("back")
+		if btn(l, kit.ButtonSpec{Label: locales.SettingsQuickSetupBack(), Disabled: w.step == 0 || w.saving}, back, false) {
 			w.step = max(0, w.step-1)
 		}
 		primary := primaryBtn(l, shape(l, 2.25, 4, 2, kit.TextSM, kit.WeightNormal))
@@ -522,7 +573,8 @@ func (a *AI) wizardFooter(c ui.C, w *wizardState) {
 				label = locales.SettingsQuickSetupFetchModels()
 			}
 			spec := kit.ButtonSpec{Label: label, Icon: icons.WandSparkles, IconSize: l.Rem(1), BusySize: l.Rem(1), Disabled: len(w.goals) == 0 || w.fetching}
-			if btn(l, c.Key("next"), spec, primary, w.fetching) {
+			ui.Key("next")
+			if btn(l, spec, primary, w.fetching) {
 				if w.step == 1 {
 					a.wizardFetch(w)
 				} else {
@@ -535,7 +587,8 @@ func (a *AI) wizardFooter(c ui.C, w *wizardState) {
 		if w.saving {
 			label = locales.LibrarySaving()
 		}
-		if btn(l, c.Key("save"), kit.ButtonSpec{Label: label, Disabled: w.saving}, primary, false) {
+		ui.Key("save")
+		if btn(l, kit.ButtonSpec{Label: label, Disabled: w.saving}, primary, false) {
 			a.wizardSave(w)
 		}
 	})

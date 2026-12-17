@@ -13,10 +13,11 @@ import (
 func flowPage(t *testing.T, width float32, runs ...string) (*harness, *gfx.Canvas) {
 	t.Helper()
 	var canvas *gfx.Canvas
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		canvas = c.Canvas()
-		ui.Column(c).Pad(10).Children(func() {
-			l.TextFlow(c.Key("flow"), TextXS, WeightMedium, l.T.Foreground, width, runs...)
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		canvas = ui.Canvas()
+		ui.Column().Pad(10).Children(func() {
+			ui.Key("flow")
+			l.TextFlow(TextXS, WeightMedium, l.T.Foreground, width, runs...)
 		})
 	})
 	return h, canvas
@@ -74,15 +75,18 @@ func TestTextFlowIsOneLineWhileTheWidthIsUnknown(t *testing.T) {
 func flowBox(t *testing.T, width float32, center bool, runs ...string) (*harness, *gfx.Canvas) {
 	t.Helper()
 	var canvas *gfx.Canvas
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		canvas = c.Canvas()
-		ui.Column(c).Pad(10).Items(ui.Start).Children(func() {
-			ui.Column(c.Key("box")).Width(width).Children(func() {
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		canvas = ui.Canvas()
+		ui.Column().Pad(10).Items(ui.Start).Children(func() {
+			ui.Key("box")
+			ui.Column().Width(width).Children(func() {
 				if center {
-					l.TextFlowCentered(c.Key("flow"), TextXS, WeightNormal, l.T.Foreground, width, runs...)
+					ui.Key("flow")
+					l.TextFlowCentered(TextXS, WeightNormal, l.T.Foreground, width, runs...)
 					return
 				}
-				l.TextFlow(c.Key("flow"), TextXS, WeightNormal, l.T.Foreground, width, runs...)
+				ui.Key("flow")
+				l.TextFlow(TextXS, WeightNormal, l.T.Foreground, width, runs...)
 			})
 		})
 	})
@@ -200,9 +204,10 @@ func TestWrapBreakAllTiledKeepsHardNewlines(t *testing.T) {
 // TextFlowBreakAll：网址放不下时在最后放得下的字符处断开（不在 / 之类的分隔符之后），每一截仍是一个 Label。
 func TestTextFlowBreakAllCutsTheLastRunAtTheLastFittingCharacter(t *testing.T) {
 	runs := []string{"新增", " · ", "https://docs.example.com/guide/page-1"}
-	h := openPage(t, still(), 400, 200, func(l *Look, c ui.C) {
-		ui.Column(c).Pad(10).Children(func() {
-			l.TextFlowBreakAll(c.Key("flow"), TextXS, WeightNormal, l.T.Foreground, 150, runs...)
+	h := openPage(t, still(), 400, 200, func(l *Look) {
+		ui.Column().Pad(10).Children(func() {
+			ui.Key("flow")
+			l.TextFlowBreakAll(TextXS, WeightNormal, l.T.Foreground, 150, runs...)
 		})
 	})
 	texts := h.session.Snapshot().Texts

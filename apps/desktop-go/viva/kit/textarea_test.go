@@ -13,9 +13,11 @@ func TestTextAreaPlaceholderLeading(t *testing.T) {
 	const placeholder = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
 	pitch := func(leading float32) float32 {
 		var f ui.Field
-		h := openPage(t, still(), 220, 200, func(l *Look, c ui.C) {
-			ui.Column(c.Key("page")).Width(200).Children(func() {
-				l.TextArea(c.Key("ta"), &f, "label", placeholder, TextAreaSpec{
+		h := openPage(t, still(), 220, 200, func(l *Look) {
+			ui.Key("page")
+			ui.Column().Width(200).Children(func() {
+				ui.Key("ta")
+				l.TextArea(&f, "label", placeholder, TextAreaSpec{
 					Height: 160, PadX: 8, PadY: 8, Color: l.T.Foreground, Placeholder: l.T.MutedForeground, PlaceholderLeading: leading,
 				}).FillWidth()
 			})

@@ -11,7 +11,6 @@ import (
 	"sync/atomic"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/viva/kit"
@@ -114,11 +113,11 @@ func (r *Root) mountOverlays(invalidate func()) {
 
 	// 浮层声明在快速采集对话框之后：命令面板盖在它上面。
 	prev := r.win.Dialogs
-	r.win.Dialogs = func(c ui.C) {
+	r.win.Dialogs = func() {
 		if prev != nil {
-			prev(c)
+			prev()
 		}
-		o.screen.View(c)
+		o.screen.View()
 	}
 }
 

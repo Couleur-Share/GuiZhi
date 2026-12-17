@@ -90,25 +90,27 @@ func (s *Screen) moveMenuItems(v View) []kit.MenuItem {
 // entryMenuView 声明条目菜单。每一帧都要经过 ContextMenu：关着的那一帧它负责复位。
 // 条目取右键那一刻的快照（菜单开着时条目被改了，菜单文字不跟着变），菜单项只在开着的帧里生成，
 // 「是否落在多选组上」按当前选择判断——渲染层的 buildEntryMenu 在每次渲染时求值，与这里一致。
-func (s *Screen) entryMenuView(c ui.C, v View) {
+func (s *Screen) entryMenuView(v View) {
 	m := &s.bulk.entry
 	var items []kit.MenuItem
 	if m.open {
 		items = s.entryMenuItems(v, m.entry, m.tags)
 	}
-	if s.Look.ContextMenu(c.Key("entry-menu"), &m.st, kit.MenuSpec{Open: m.open, X: m.at.X, Y: m.at.Y, Items: items}) {
+	ui.Key("entry-menu")
+	if s.Look.ContextMenu(&m.st, kit.MenuSpec{Open: m.open, X: m.at.X, Y: m.at.Y, Items: items}) {
 		m.close()
 	}
 }
 
 // moveMenuView 声明批量条的「移动到合集」菜单。
-func (s *Screen) moveMenuView(c ui.C, v View) {
+func (s *Screen) moveMenuView(v View) {
 	m := &s.bulk.move
 	var items []kit.MenuItem
 	if m.open {
 		items = s.moveMenuItems(v)
 	}
-	if s.Look.ContextMenu(c.Key("move-menu"), &m.st, kit.MenuSpec{Open: m.open, X: m.at.X, Y: m.at.Y, Items: items}) {
+	ui.Key("move-menu")
+	if s.Look.ContextMenu(&m.st, kit.MenuSpec{Open: m.open, X: m.at.X, Y: m.at.Y, Items: items}) {
 		m.close()
 	}
 }

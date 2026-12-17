@@ -28,12 +28,12 @@ type Network struct {
 }
 
 // Page 声明整页：代理、应用更新两个分区。
-func (n *Network) Page(c ui.C) {
+func (n *Network) Page() {
 	l := n.Look
-	l.SettingsContent(c, locales.SettingsNetwork(), func() {
-		l.SettingSections(c, func() {
-			n.proxy(c)
-			n.mirror(c)
+	l.SettingsContent(locales.SettingsNetwork(), func() {
+		l.SettingSections(func() {
+			n.proxy()
+			n.mirror()
 		})
 	})
 }
@@ -65,12 +65,12 @@ func proxyProtocolOptions() []kit.SelectOption {
 	}
 }
 
-func (n *Network) proxy(c ui.C) {
+func (n *Network) proxy() {
 	l := n.Look
 	rows := []kit.SettingRow{{
 		Label: locales.SettingsNetworkProxyMode(), Description: locales.SettingsNetworkProxyModeDesc(),
 		Control: func() {
-			picked, ok := l.Select(c, &n.modeSel, kit.SelectSpec{
+			picked, ok := l.Select(&n.modeSel, kit.SelectSpec{
 				Label: locales.SettingsNetworkProxyMode(), Value: n.proxyNow().Mode,
 				Options: proxyModeOptions(), Width: l.Rem(10), // w-40
 			})
@@ -84,7 +84,7 @@ func (n *Network) proxy(c ui.C) {
 			kit.SettingRow{
 				Label: locales.SettingsNetworkProxyProtocol(), Description: locales.SettingsNetworkProxyProtocolDesc(),
 				Control: func() {
-					picked, ok := l.Select(c, &n.protocolSel, kit.SelectSpec{
+					picked, ok := l.Select(&n.protocolSel, kit.SelectSpec{
 						Label: locales.SettingsNetworkProxyProtocol(), Value: n.proxyNow().Protocol,
 						Options: proxyProtocolOptions(), Width: l.Rem(8), // w-32
 					})
@@ -93,42 +93,48 @@ func (n *Network) proxy(c ui.C) {
 					}
 				},
 			},
-			kit.SettingRow{Label: locales.SettingsNetworkProxyHost(), Description: locales.SettingsNetworkProxyHostDesc(), Control: func() { n.hostPort(c) }},
-			kit.SettingRow{Label: locales.SettingsNetworkProxyAuth(), Description: locales.SettingsNetworkProxyAuthDesc(), Control: func() { n.auth(c) }},
+			kit.SettingRow{Label: locales.SettingsNetworkProxyHost(), Description: locales.SettingsNetworkProxyHostDesc(), Control: func() { n.hostPort() }},
+			kit.SettingRow{Label: locales.SettingsNetworkProxyAuth(), Description: locales.SettingsNetworkProxyAuthDesc(), Control: func() { n.auth() }},
 			kit.SettingRow{
 				Label: locales.SettingsNetworkProxyBypass(), Description: locales.SettingsNetworkProxyBypassDesc(),
 				Control: func() {
-					n.field(c.Key("bypass"), &n.bypass, kit.SettingsInputSpec{Name: locales.SettingsNetworkProxyBypass(), MaxWidth: n.maxControlWidth()}, // w-full max-w-md
+					ui.Key("bypass")
+					n.field(&n.bypass, kit.SettingsInputSpec{Name: locales.SettingsNetworkProxyBypass(), MaxWidth: n.maxControlWidth()}, // w-full max-w-md
 						func() string { return n.proxyNow().Bypass },
 						func(text string) { n.setProxy(func(p *settings.NetworkProxy) { p.Bypass = text }) })
 				},
 			},
 		)
 	}
-	l.SettingSection(c, locales.SettingsNetworkProxy(), rows)
+	l.SettingSection(locales.SettingsNetworkProxy(), rows)
 }
 
 // maxControlWidth 是 max-w-md（28rem）：代理地址、认证、绕过列表的控件区上限。
 func (n *Network) maxControlWidth() float32 { return n.Look.Rem(28) }
 
 // hostPort 是「代理地址」行的控件：主机输入（flex-1）加端口输入（w-24），中间 gap-2。
-func (n *Network) hostPort(c ui.C) {
+func (n *Network) hostPort() {
 	l := n.Look
-	ui.Row(c.Key("host-port")).WidthPercent(100).MaxWidth(n.maxControlWidth()).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-		n.field(c.Key("host"), &n.host, kit.SettingsInputSpec{Name: locales.SettingsNetworkProxyHost(), Placeholder: "127.0.0.1", Grow: true},
+	ui.Key("host-port")
+	ui.Row().WidthPercent(100).MaxWidth(n.maxControlWidth()).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+		ui.Key("host")
+		n.field(&n.host, kit.SettingsInputSpec{Name: locales.SettingsNetworkProxyHost(), Placeholder: "127.0.0.1", Grow: true},
 			func() string { return n.proxyNow().Host },
 			func(text string) { n.setProxy(func(p *settings.NetworkProxy) { p.Host = text }) })
-		n.field(c.Key("port"), &n.port, kit.SettingsInputSpec{Name: locales.SettingsNetworkProxyPort(), Width: l.Rem(6)}, // w-24
+		ui.Key("port")
+		n.field(&n.port, kit.SettingsInputSpec{Name: locales.SettingsNetworkProxyPort(), Width: l.Rem(6)}, // w-24
 			func() string { return strconv.Itoa(n.proxyNow().Port) },
 			func(text string) { n.setProxy(func(p *settings.NetworkProxy) { p.Port = parseNumber(text) }) })
 	})
 }
 
 // auth 是「代理认证」行的控件：用户名与口令两列等宽（grid-cols-2 gap-2）。口令框带显示/隐藏按钮，默认是圆点。
-func (n *Network) auth(c ui.C) {
+func (n *Network) auth() {
 	l := n.Look
-	ui.Row(c.Key("auth")).WidthPercent(100).MaxWidth(n.maxControlWidth()).Items(ui.Center).Gap(l.Space(2)).Children(func() {
-		n.field(c.Key("username"), &n.username, kit.SettingsInputSpec{
+	ui.Key("auth")
+	ui.Row().WidthPercent(100).MaxWidth(n.maxControlWidth()).Items(ui.Center).Gap(l.Space(2)).Children(func() {
+		ui.Key("username")
+		n.field(&n.username, kit.SettingsInputSpec{
 			Name: locales.SettingsNetworkProxyUsername(), Placeholder: locales.SettingsNetworkProxyUsername(), Grow: true,
 		}, func() string { return n.proxyNow().Username },
 			func(text string) { n.setProxy(func(p *settings.NetworkProxy) { p.Username = text }) })
@@ -137,15 +143,16 @@ func (n *Network) auth(c ui.C) {
 			Name: locales.SettingsNetworkProxyPassword(), Placeholder: locales.SettingsNetworkProxyPassword(), Grow: true,
 			PlaceholderInk: l.T.MutedForeground.WithAlpha(0.6), // placeholder:text-muted-foreground/60
 		}
-		box := l.SettingsPasswordInput(c.Key("password"), &n.password, &n.showPassword, spec, locales.CommonShowPassword(), locales.CommonHidePassword())
+		ui.Key("password")
+		box := l.SettingsPasswordInput(&n.password, &n.showPassword, spec, locales.CommonShowPassword(), locales.CommonHidePassword())
 		n.control(box, &n.password, func() string { return n.proxyNow().Password },
 			func(text string) { n.setProxy(func(p *settings.NetworkProxy) { p.Password = text }) })
 	})
 }
 
 // field 声明一个受控的设置文本框并接上编辑。
-func (n *Network) field(c ui.C, f *ui.Field, spec kit.SettingsInputSpec, stored func() string, apply func(text string)) {
-	n.control(n.Look.SettingsInput(c, f, spec), f, stored, apply)
+func (n *Network) field(f *ui.Field, spec kit.SettingsInputSpec, stored func() string, apply func(text string)) {
+	n.control(n.Look.SettingsInput(f, spec), f, stored, apply)
 }
 
 // control 让文本框受控：编辑交给 apply（写入设置），之后文字回到设置里的值——写入被归一化改写、被拒绝、失败时都如此。
@@ -173,13 +180,13 @@ func parseNumber(text string) int {
 	return v
 }
 
-func (n *Network) mirror(c ui.C) {
+func (n *Network) mirror() {
 	l := n.Look
-	l.SettingSection(c, locales.SettingsNetworkMirrorSource(), []kit.SettingRow{{
+	l.SettingSection(locales.SettingsNetworkMirrorSource(), []kit.SettingRow{{
 		Label: locales.SettingsTryMirrorSource(), Description: locales.SettingsMirrorSourceRisk(),
 		Control: func() {
 			on := n.Store.Values().UI.UseUpdateMirror
-			if l.Switch(c, &on, locales.SettingsTryMirrorSource()).Clicked() {
+			if l.Switch(&on, locales.SettingsTryMirrorSource()).Clicked() {
 				next := on
 				n.save(func(v *settings.Values) { v.UI.UseUpdateMirror = next })
 			}

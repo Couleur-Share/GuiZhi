@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	nsettings "guizhi-mygo-shell/native/settings"
 	"guizhi-mygo-shell/viva/kit"
@@ -18,7 +17,7 @@ import (
 // openNetwork 打开「网络」页。
 func openNetwork(t *testing.T, store sscreen.Store, env *sysEnv) *rig {
 	t.Helper()
-	return openPage(t, func(look *kit.Look) func(c ui.C) {
+	return openPage(t, func(look *kit.Look) func() {
 		n := &sscreen.Network{Look: look, Store: store, Guard: env.guard()}
 		return n.Page
 	})

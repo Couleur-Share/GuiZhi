@@ -77,8 +77,10 @@ func TestItemListWindowDeclaresOnlyRowsNearViewport(t *testing.T) {
 		t.Fatalf("画面上的「标记已复核」钮（%d）不可能比声明的行数（%d）多", got, last-first)
 	}
 
-	// 一路滚到底：每一步的窗口都很小，画面里没有空洞；最后声明到末行，末行的标题在画面上。
+	// 一路滚到底：每一步的窗口都很小，画面里没有空洞；最后声明到末行且末行的标题滚进视口（声明区间含 Overscan，
+	// l == n 时末行仍在视口下方的余量区里被 Viva v0.7.0 剔除绘制，继续滚到末行真正进画面为止）。
 	const wx, wy = float32(760), float32(500)
+	wantLast := lastCardText(v.Visible[n-1])
 	maxDeclared, atEnd := 0, false
 	for step := 0; step < 600 && !atEnd; step++ {
 		if err := r.session.Scroll(gfx.ScrollEvent{X: wx, Y: wy, DeltaY: 240, Precise: true}); err != nil {
@@ -90,11 +92,11 @@ func TestItemListWindowDeclaresOnlyRowsNearViewport(t *testing.T) {
 		if gap, texts := r.listTextGap(); texts < 3 || gap > 120 {
 			t.Fatalf("第 %d 步（声明 [%d, %d)）列表区出现空洞：相邻文字最大间隔 %.0f px，文字 %d 条", step, f, l, gap, texts)
 		}
-		atEnd = l == n
+		atEnd = l == n && r.hasText(wantLast)
 	}
 	if !atEnd {
 		first, last = r.screen.window.Declared()
-		t.Fatalf("滚了 600 步仍没声明到末行：声明 [%d, %d) / %d", first, last, n)
+		t.Fatalf("滚了 600 步仍没在视口里看见末行 %q：声明 [%d, %d) / %d", wantLast, first, last, n)
 	}
 	r.frames(4) // 末端的偏移收敛
 	if maxDeclared > 30 {
@@ -103,8 +105,8 @@ func TestItemListWindowDeclaresOnlyRowsNearViewport(t *testing.T) {
 	if f, _ := r.screen.window.Declared(); f == 0 {
 		t.Fatal("滚到底之后窗口不该还包含第 0 行")
 	}
-	if want := lastCardText(v.Visible[n-1]); !r.hasText(want) {
-		t.Fatalf("滚到底应能看见末行（%q）；画面上有 %q", want, r.session.Texts())
+	if !r.hasText(wantLast) {
+		t.Fatalf("滚到底应能看见末行（%q）；画面上有 %q", wantLast, r.session.Texts())
 	}
 	if r.hasText(lastCardText(v.Visible[0])) {
 		t.Fatal("滚到底之后第一行不该还在画面上")

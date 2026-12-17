@@ -30,14 +30,15 @@ type confirmPage struct {
 	behind      int // 背后那枚按钮被点中的次数
 }
 
-func (p *confirmPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Pad(24).Gap(24).Children(func() {
-		openC, behindC := c.Key("open"), c.Key("behind")
-		opener := ui.Row(openC).Size(120, 40).HitWith(ui.ID(openC), "打开", gfx.HitOptions{Role: gfx.RoleButton})
+func (p *confirmPage) view(l *Look) {
+	ui.Column().Fill().Pad(24).Gap(24).Children(func() {
+		ui.Key("open")
+		opener := ui.Row().Size(120, 40).HitWith(ui.ID(), "打开", gfx.HitOptions{Role: gfx.RoleButton})
 		if opener.Clicked() {
 			p.open = true
 		}
-		behind := ui.Row(behindC).Size(120, 40).HitWith(ui.ID(behindC), "背后的按钮", gfx.HitOptions{Role: gfx.RoleButton})
+		ui.Key("behind")
+		behind := ui.Row().Size(120, 40).HitWith(ui.ID(), "背后的按钮", gfx.HitOptions{Role: gfx.RoleButton})
 		if behind.Clicked() {
 			p.behind++
 		}
@@ -46,7 +47,7 @@ func (p *confirmPage) view(l *Look, c ui.C) {
 	if p.untitled {
 		title = ""
 	}
-	switch l.ConfirmDialog(c, &p.st, ConfirmSpec{
+	switch l.ConfirmDialog(&p.st, ConfirmSpec{
 		Open: p.open, Title: title, Message: confirmMessage,
 		ConfirmText: confirmOK, CancelText: confirmCancel,
 		Destructive: p.destructive, Loading: p.loading,
@@ -365,18 +366,21 @@ func TestConfirmBodyReplacesTheMessage(t *testing.T) {
 	const first, second, option = "第一段说明", "第二段说明", "同时清除相关证据"
 	var open, cleared bool
 	var st ConfirmState
-	h := openPage(t, still(), 800, 600, func(l *Look, c ui.C) {
-		openC := c.Key("open")
-		if ui.Row(openC).Size(120, 40).HitWith(ui.ID(openC), "打开", gfx.HitOptions{Role: gfx.RoleButton}).Clicked() {
+	h := openPage(t, still(), 800, 600, func(l *Look) {
+		ui.Key("open")
+		if ui.Row().Size(120, 40).HitWith(ui.ID(), "打开", gfx.HitOptions{Role: gfx.RoleButton}).Clicked() {
 			open = true
 		}
-		l.ConfirmDialog(c, &st, ConfirmSpec{
+		l.ConfirmDialog(&st, ConfirmSpec{
 			Open: open, Title: confirmTitle, Message: confirmMessage,
 			Description: first + " " + second + " " + option,
-			Body: func(c ui.C) {
-				l.Text(c.Key("p1"), first, TextSM, WeightNormal, l.T.MutedForeground, Wrapped())
-				l.Text(c.Key("p2"), second, TextSM, WeightNormal, l.T.MutedForeground, Wrapped())
-				l.Checkbox(c.Key("cb"), &cleared, CheckboxSpec{Label: option})
+			Body: func() {
+				ui.Key("p1")
+				l.Text(first, TextSM, WeightNormal, l.T.MutedForeground, Wrapped())
+				ui.Key("p2")
+				l.Text(second, TextSM, WeightNormal, l.T.MutedForeground, Wrapped())
+				ui.Key("cb")
+				l.Checkbox(&cleared, CheckboxSpec{Label: option})
 			},
 			ConfirmText: confirmOK, CancelText: confirmCancel, Destructive: true,
 		})

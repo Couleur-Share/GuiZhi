@@ -81,13 +81,13 @@ func Underline(on bool) TextOpt { return TextOpt{underline: on} }
 //
 // 返回的是外层盒子，占的版面恰好是一个行盒（行高）；文字节点在里面按渲染层（Chromium）的基线位置整体平移，
 // 平移用内边距与反向边距，不改变外层盒子的占位。依据与模型见 baseline.go。
-func (l *Look) Text(c ui.C, s string, st TextStyle, weight float32, color tokens.Color, opts ...TextOpt) ui.Box {
-	return l.TextPx(c, s, l.Rem(st.Size), l.Rem(st.Line), weight, color, opts...)
+func (l *Look) Text(s string, st TextStyle, weight float32, color tokens.Color, opts ...TextOpt) ui.Box {
+	return l.TextPx(s, l.Rem(st.Size), l.Rem(st.Line), weight, color, opts...)
 }
 
 // TextPx 与 Text 相同，字号与行高直接给逻辑像素：渲染层里 text-[13px] 这类 px 字面量不随字号档缩放。
 // line 在 Tailwind 里没有显式行高时是继承来的 1.5 倍字号（例如 13px 的行高是 19.5px）。
-func (l *Look) TextPx(c ui.C, s string, size, line, weight float32, color tokens.Color, opts ...TextOpt) ui.Box {
+func (l *Look) TextPx(s string, size, line, weight float32, color tokens.Color, opts ...TextOpt) ui.Box {
 	dy := BaselineShift(weight, size, line, l.Scale)
 	var underline bool
 	align := alignStart
@@ -97,8 +97,8 @@ func (l *Look) TextPx(c ui.C, s string, size, line, weight float32, color tokens
 			align = opt.align
 		}
 	}
-	outer := ui.Column(c).Children(func() {
-		box := ui.Text(c, s).
+	outer := ui.Column().Children(func() {
+		box := ui.Text(s).
 			FontSize(size).
 			LineHeight(line).
 			Weight(weight).
@@ -119,6 +119,7 @@ func (l *Look) TextPx(c ui.C, s string, size, line, weight float32, color tokens
 	if underline {
 		outer = outer.Draw(func(d *ui.DrawContext) { l.paintUnderline(d, s, size, line, weight, color, align) })
 	}
+	l.noteText(s, outer)
 	return outer
 }
 
@@ -152,16 +153,16 @@ func (l *Look) fillUnderline(d *ui.DrawContext, lineTop, x, width, size, line, w
 //
 // Viva 的文字引擎没有字距：这里按自然字宽排字，把整行的宽度加上「每个字符之后一份字距」（CSS 的字距也加在最后一个字符之后），
 // 后面的元素因此落在渲染层的位置上；字形本身依次比渲染层靠左，最多差 (字符数-1)×字距（登记见台账 A-013）。
-func (l *Look) TextTracked(c ui.C, s string, st TextStyle, weight float32, color tokens.Color, em float32) ui.Box {
+func (l *Look) TextTracked(s string, st TextStyle, weight float32, color tokens.Color, em float32) ui.Box {
 	size := l.Rem(st.Size)
-	natural := c.Canvas().TextWidthWeight(s, size, weight)
+	natural := ui.Canvas().TextWidthWeight(s, size, weight)
 	width := natural + float32(utf8.RuneCountInString(s))*em*size
-	return l.Text(c, s, st, weight, color).Width(width).Shrink(0)
+	return l.Text(s, st, weight, color).Width(width).Shrink(0)
 }
 
 // Heading 与 Text 相同，但在可访问树里是 level 级标题（渲染层的 h1、h3）。外框就是外层盒子（行盒）。
-func (l *Look) Heading(c ui.C, level uint8, s string, st TextStyle, weight float32, color tokens.Color, opts ...TextOpt) ui.Box {
-	return l.Text(c, s, st, weight, color, opts...).Draw(func(d *ui.DrawContext) {
+func (l *Look) Heading(level uint8, s string, st TextStyle, weight float32, color tokens.Color, opts ...TextOpt) ui.Box {
+	return l.Text(s, st, weight, color, opts...).Draw(func(d *ui.DrawContext) {
 		d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleHeading, s, gfx.HitOptions{Level: level})
 	})
 }

@@ -23,7 +23,7 @@ type handoffUI struct {
 
 // handoffButton 声明交接稿按钮：flex items-center，主钮 32×32（图标 h-4 w-4），箭头钮 16×32（图标 h-3 w-3），
 // 都是 rounded-lg text-muted-foreground hover:bg-accent/60 hover:text-foreground disabled:opacity-40。
-func (s *Screen) handoffButton(c ui.C, v View, item services.LibraryItem) {
+func (s *Screen) handoffButton(v View, item services.LibraryItem) {
 	l := s.Look
 	t := l.T
 	h := &s.detail.tools.handoff
@@ -31,8 +31,9 @@ func (s *Screen) handoffButton(c ui.C, v View, item services.LibraryItem) {
 	disabled := jsTrim(item.Content) == "" && jsTrim(item.Transcript) == "" || v.Detail.Tools.HandoffBusy
 	copyFull := locales.LibraryAiHandoffCopyFull()
 	run := func(task func()) { s.Store.RunHandoff(task) }
-	ui.Row(c).Items(ui.Center).Children(func() {
-		main := l.Button(c.Key("copy"), kit.ButtonSpec{Icon: icons.Bot, IconSize: l.Rem(1), Center: true, Name: copyFull, Hint: copyFull, Disabled: disabled}, kit.ButtonStyle{
+	ui.Row().Items(ui.Center).Children(func() {
+		ui.Key("copy")
+		main := l.Button(kit.ButtonSpec{Icon: icons.Bot, IconSize: l.Rem(1), Center: true, Name: copyFull, Hint: copyFull, Disabled: disabled}, kit.ButtonStyle{
 			Height: l.Rem(2), Width: l.Rem(2), Radius: l.Rem(0.75),
 			Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent.WithAlpha(0.6),
 			Transition: kit.DurationDefault, DisabledOpacity: 0.4,
@@ -40,12 +41,14 @@ func (s *Screen) handoffButton(c ui.C, v View, item services.LibraryItem) {
 		if main.Clicked() {
 			run(func() { s.Store.CopyAiHandoff(s.Ctx, id, true) })
 		}
-		arrow := s.inlineButton(c.Key("more"), inlineSpec{
+		ui.Key("more")
+		arrow := s.inlineButton(inlineSpec{
 			Name: locales.LibraryAiHandoffMore(), Popup: true, Open: h.menu.open, Disabled: disabled,
 			Fg: t.MutedForeground, FgHover: t.Foreground, BgHover: t.Accent.WithAlpha(0.6),
 			Radius: l.Rem(0.75), Height: l.Rem(2), Width: l.Rem(1), DisabledOpacity: 0.4, Rect: &h.arrow,
 		}, func(fg tokens.Color) {
-			l.Icon(c.Key("icon"), icons.ChevronDown, l.Rem(0.75), fg)
+			ui.Key("icon")
+			l.Icon(icons.ChevronDown, l.Rem(0.75), fg)
 		})
 		if arrow.Clicked() {
 			if h.menu.open {
@@ -56,11 +59,11 @@ func (s *Screen) handoffButton(c ui.C, v View, item services.LibraryItem) {
 			}
 		}
 	})
-	s.handoffMenuView(c, id)
+	s.handoffMenuView(id)
 }
 
 // handoffMenuView 声明箭头的菜单：三项，位置在箭头钮的左下方 4px。每一帧都要经过 ContextMenu（关着的那一帧它负责复位）。
-func (s *Screen) handoffMenuView(c ui.C, id string) {
+func (s *Screen) handoffMenuView(id string) {
 	h := &s.detail.tools.handoff
 	var items []kit.MenuItem
 	if h.menu.open {
@@ -74,7 +77,8 @@ func (s *Screen) handoffMenuView(c ui.C, id string) {
 		}
 	}
 	keep := h.arrow
-	if s.Look.ContextMenu(c.Key("handoff-menu"), &h.menu.st, kit.MenuSpec{
+	ui.Key("handoff-menu")
+	if s.Look.ContextMenu(&h.menu.st, kit.MenuSpec{
 		Open: h.menu.open, X: h.menu.at.X, Y: h.menu.at.Y, Items: items, Keep: &keep,
 	}) {
 		h.menu.close()

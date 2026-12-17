@@ -91,7 +91,7 @@ func (p *tagPicker) suggest() *tagSuggestUI {
 
 // aiTagSuggest 是「AI 建议标签」一段：mt-3 border-t border-border/60 pt-2.5，标题与操作一行（flex items-center
 // justify-between gap-2），有候选时下面一排虚线小块。names 是条目此刻的标签名，已经带着的候选不再显示。
-func (s *Screen) aiTagSuggest(c ui.C, names []string, d tagPickerData) {
+func (s *Screen) aiTagSuggest(names []string, d tagPickerData) {
 	l := s.Look
 	t := l.T
 	generating, suggestions := d.ai.snapshot()
@@ -101,16 +101,21 @@ func (s *Screen) aiTagSuggest(c ui.C, names []string, d tagPickerData) {
 			pending = append(pending, name)
 		}
 	}
-	ui.Column(c.Key("ai")).FillWidth().MarginTop(l.Space(3)).PadSides(l.Space(2.5)+1, 0, 0, 0).
+	ui.Key("ai")
+	ui.Column().FillWidth().MarginTop(l.Space(3)).PadSides(l.Space(2.5)+1, 0, 0, 0).
 		Draw(func(dc *ui.DrawContext) { l.PaintEdge(dc, kit.EdgeTop, 1, t.Border.WithAlpha(0.6)) }).
 		Children(func() {
-			ui.Row(c.Key("head")).FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(2)).Children(func() {
-				l.TextTracked(c.Key("title"), strings.ToUpper(locales.LibraryAiTagsSuggest()), kit.TextXS, kit.WeightMedium, t.MutedForeground, 0.025)
-				ui.Row(c.Key("actions")).Items(ui.Center).Gap(l.Space(0.5)).Children(func() {
+			ui.Key("head")
+			ui.Row().FillWidth().Items(ui.Center).Justify(ui.Between).Gap(l.Space(2)).Children(func() {
+				ui.Key("title")
+				l.TextTracked(strings.ToUpper(locales.LibraryAiTagsSuggest()), kit.TextXS, kit.WeightMedium, t.MutedForeground, 0.025)
+				ui.Key("actions")
+				ui.Row().Items(ui.Center).Gap(l.Space(0.5)).Children(func() {
 					if len(pending) > 0 {
 						// inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:text-foreground
 						dismiss := locales.LibraryAiTagsDismiss()
-						x := l.Button(c.Key("dismiss"), kit.ButtonSpec{Icon: icons.X, IconSize: l.Rem(0.875), Center: true, Name: dismiss, Hint: dismiss}, kit.ButtonStyle{
+						ui.Key("dismiss")
+						x := l.Button(kit.ButtonSpec{Icon: icons.X, IconSize: l.Rem(0.875), Center: true, Name: dismiss, Hint: dismiss}, kit.ButtonStyle{
 							Height: l.Rem(1.5), Width: l.Rem(1.5), Radius: l.Rem(0.75) - 2,
 							Fg: t.MutedForeground.WithAlpha(0.6), FgHover: t.Foreground, Transition: kit.DurationDefault,
 						})
@@ -123,7 +128,8 @@ func (s *Screen) aiTagSuggest(c ui.C, names []string, d tagPickerData) {
 					if !generating {
 						spec.Icon, spec.IconSize = icons.Sparkles, l.Rem(0.875)
 					}
-					gen := l.Button(c.Key("generate"), spec, kit.ButtonStyle{
+					ui.Key("generate")
+					gen := l.Button(spec, kit.ButtonStyle{
 						Height: l.Rem(1.5), PadX: l.Space(1.5), Radius: l.Rem(0.75) - 2, Gap: l.Space(1), Text: kit.TextXS, Weight: kit.WeightNormal,
 						Fg: t.Primary, BgHover: t.Primary.WithAlpha(0.1), Transition: kit.DurationDefault, DisabledOpacity: 0.6,
 					})
@@ -136,11 +142,13 @@ func (s *Screen) aiTagSuggest(c ui.C, names []string, d tagPickerData) {
 				return
 			}
 			// mt-1.5 flex flex-wrap gap-1
-			ui.Flow(c.Key("candidates")).FillWidth().MarginTop(l.Space(1.5)).Gap(l.Space(1)).LineGap(l.Space(1)).Children(func() {
+			ui.Key("candidates")
+			ui.Flow().FillWidth().MarginTop(l.Space(1.5)).Gap(l.Space(1)).LineGap(l.Space(1)).Children(func() {
 				for _, name := range pending {
 					// inline-flex items-center gap-0.5 rounded-full border border-dashed border-primary/40 px-2 py-0.5 text-xs text-primary
 					// transition-colors hover:bg-primary/10
-					chip := l.Button(c.Key("cand-"+name), kit.ButtonSpec{Label: name, Icon: icons.Plus, IconSize: l.Rem(0.75)}, kit.ButtonStyle{
+					ui.Key("cand-" + name)
+					chip := l.Button(kit.ButtonSpec{Label: name, Icon: icons.Plus, IconSize: l.Rem(0.75)}, kit.ButtonStyle{
 						PadX: l.Space(2), PadY: l.Space(0.5), Radius: 9999, Gap: l.Space(0.5), Text: kit.TextXS, Weight: kit.WeightNormal,
 						Fg: t.Primary, BgHover: t.Primary.WithAlpha(0.1), Border: t.Primary.WithAlpha(0.4), BorderW: 1, Dashed: true,
 						Transition: kit.DurationDefault,

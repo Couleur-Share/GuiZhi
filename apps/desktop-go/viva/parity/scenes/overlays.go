@@ -6,7 +6,6 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -47,14 +46,14 @@ func overlaysEnv() overlays.Env {
 // overlaysRig 是一次渲染自己的浮层界面与整窗：状态不跨渲染共享。
 type overlaysRig struct {
 	screen *overlays.Screen
-	window func() (view func(c ui.C))
+	window func() (view func())
 }
 
 // overlaysScene 装配一个全局浮层场景：setup 往界面里装配要演示的浮层并返回打开它的步骤（页面函数在 setup 之后取，浮层已挂在 Window.Dialogs 上）；
 // pill 为真时遮罩背后的顶栏带「有新版本」按钮；模糊背景的「打开之前」渲染（Build）只画遮罩背后的整窗，不带浮层。
 func overlaysScene(id string, backdrop *parity.BackdropSpec, pill bool,
 	setup func(look *kit.Look, rig *overlaysRig) func(s *headless.Session) error, waivers ...parity.Waiver) parity.Scene {
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		rig := &overlaysRig{screen: &overlays.Screen{
 			Look: look, Guard: kit.Guard{Notify: kit.NewNotifier(nil)},
 			OpenExternal: func(string) error { return nil }, // 有外部打开钩子，更新说明里的链接才画成链接
@@ -86,8 +85,8 @@ func overlaysWindow(look *kit.Look, pill bool) *shellscreen.Window {
 }
 
 // overlaysBase 是不带浮层的整窗：遮罩背后的页面。
-func overlaysBase(pill bool) func(look *kit.Look) func(c ui.C) {
-	return func(look *kit.Look) func(c ui.C) { return overlaysWindow(look, pill).View }
+func overlaysBase(pill bool) func(look *kit.Look) func() {
+	return func(look *kit.Look) func() { return overlaysWindow(look, pill).View }
 }
 
 // paletteBackdrop 是命令面板的遮罩（bg-background/55 加 backdrop-blur-sm，4px）：遮罩之上是名为「全局命令面板」的对话框面板（台账 A-007）。

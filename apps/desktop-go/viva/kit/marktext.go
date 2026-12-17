@@ -533,8 +533,8 @@ func (b *markLayout) PlaceHeight(*ui.LayoutContext, ui.Rect) {}
 
 // TextMarked 是带命中词高亮的文字：s 里 query 的每一处命中画琥珀底。size、line 是逻辑像素；返回的盒子占满可用宽度，
 // 自然宽度是整段排成一行的宽度（含命中词的内边距），高度是行数乘行高。没有命中时返回 false 的第二个结果，调用方改用普通文字。
-func (l *Look) TextMarked(c ui.C, s, query string, size, line, weight float32, color tokens.Color, opt MarkOptions) (ui.Box, bool) {
-	canvas := c.Canvas()
+func (l *Look) TextMarked(s, query string, size, line, weight float32, color tokens.Color, opt MarkOptions) (ui.Box, bool) {
+	canvas := ui.Canvas()
 	query = strings.TrimSpace(query)
 	model := l.markModelOf(canvas, s, query)
 	if model == nil {
@@ -546,7 +546,7 @@ func (l *Look) TextMarked(c ui.C, s, query string, size, line, weight float32, c
 	}
 	dy := BaselineShift(weight, size, line, l.Scale)
 	radius := l.Rem(0.75) - 4 // rounded-sm：calc(var(--radius) - 4px)
-	box := ui.CustomLayout(c, layout).FillWidth().Draw(func(d *ui.DrawContext) {
+	box := ui.CustomLayout(layout).FillWidth().Draw(func(d *ui.DrawContext) {
 		res := layout.resultAt(d.Rect.Width)
 		hostFill := d.Fade(l.Col(color))
 		markFill := d.Fade(l.Col(markFg))

@@ -88,12 +88,12 @@ const (
 	tipDesc = "辛的描述" // 宿主「辛」平时的可访问描述，同时也是它的提示文字
 )
 
-func (p *tipPage) view(l *Look, c ui.C) {
-	ui.Column(c).Fill().Children(func() {
+func (p *tipPage) view(l *Look) {
+	ui.Column().Fill().Children(func() {
 		host := func(key string, x, y, w, h float32, name, hint string) {
-			hc := c.Key(key)
-			id := ui.ID(hc)
-			box := ui.Row(hc).Absolute().Left(x).Top(y).Size(w, h).HitWith(id, name, gfx.HitOptions{Role: gfx.RoleButton, Hint: hint})
+			ui.Key(key)
+			id := ui.ID()
+			box := ui.Row().Absolute().Left(x).Top(y).Size(w, h).HitWith(id, name, gfx.HitOptions{Role: gfx.RoleButton, Hint: hint})
 			if box.Clicked() {
 				switch key {
 				case "a":
@@ -110,24 +110,26 @@ func (p *tipPage) view(l *Look, c ui.C) {
 		host("d", 0, 100, 20, 20, "丁", tipD)
 		host("e", 300, 100, 80, 32, "戊", tipE)
 		// 带可访问描述的宿主：描述平时在，被提示期间（悬停或聚焦）渲染层的 title 被摘走，描述也跟着没了。
-		dc := c.Key("described")
-		did := ui.ID(dc)
-		ui.Row(dc).Absolute().Left(300).Top(300).Size(80, 32).
+		ui.Key("described")
+		did := ui.ID()
+		ui.Row().Absolute().Left(300).Top(300).Size(80, 32).
 			HitWith(did, "辛", gfx.HitOptions{Role: gfx.RoleButton, Description: l.HintDescription(did, tipDesc), Hint: tipDesc})
 		// 提示挂在容器上（渲染层的 title 在 div 上）：里面的按钮自己没有提示，指针落在它们身上也显示容器的提示。
-		gc := c.Key("group")
-		ui.Row(gc).Absolute().Left(400).Top(200).Size(200, 48).Gap(8).Pad(8).
-			Draw(func(d *ui.DrawContext) { l.HintGroup(d.Canvas, ui.ID(gc), d.Rect, "分组", tipG) }).
+		ui.Key("group-id")
+		gid := ui.ID()
+		ui.Key("group")
+		ui.Row().Absolute().Left(400).Top(200).Size(200, 48).Gap(8).Pad(8).
+			Draw(func(d *ui.DrawContext) { l.HintGroup(d.Canvas, gid, d.Rect, "分组", tipG) }).
 			Children(func() {
 				host2 := func(key, name string) {
-					hc := c.Key(key)
-					ui.Row(hc).Size(80, 32).HitWith(ui.ID(hc), name, gfx.HitOptions{Role: gfx.RoleButton})
+					ui.Key(key)
+					ui.Row().Size(80, 32).HitWith(ui.ID(), name, gfx.HitOptions{Role: gfx.RoleButton})
 				}
 				host2("g1", "子一")
 				host2("g2", "子二")
 			})
 	})
-	l.Tooltips(c, &p.st)
+	l.Tooltips(&p.st)
 }
 
 func openTipPage(t *testing.T) (*harness, *tipPage) {

@@ -207,19 +207,21 @@ func (r *windowRig) index(i int) int {
 	return i
 }
 
-func (r *windowRig) row(c ui.C, i int) ui.Box {
+func (r *windowRig) row(i int) ui.Box {
 	j := r.index(i)
 	height := testRowHeight(j)
 	if r.flat > 0 {
 		height = r.flat
 	}
-	return ui.Column(c.Key(testKey(j))).FillWidth().Height(height).Children(func() {
-		ui.Text(c, fmt.Sprintf("row-%d", j))
+	ui.Key(testKey(j))
+	return ui.Column().FillWidth().Height(height).Children(func() {
+		ui.Text(fmt.Sprintf("row-%d", j))
 	})
 }
 
-func (r *windowRig) tail(c ui.C) {
-	ui.Column(c.Key("tail")).FillWidth().Height(36).Children(func() { ui.Text(c, "TAIL") })
+func (r *windowRig) tail() {
+	ui.Key("tail")
+	ui.Column().FillWidth().Height(36).Children(func() { ui.Text("TAIL") })
 }
 
 func openWindowed(t *testing.T, n int) *windowRig {
@@ -237,25 +239,27 @@ func openWindowedWith(t *testing.T, n int, setup func(*windowRig)) *windowRig {
 	if r.overscan > 0 {
 		r.w.Overscan = r.overscan
 	}
-	r.harness = openPage(t, still(), testViewW, testViewH, func(l *Look, c ui.C) {
+	r.harness = openPage(t, still(), testViewW, testViewH, func(l *Look) {
 		if r.calls > 0 {
 			r.callLog = append(r.callLog, r.calls)
 		}
 		r.calls = 0
-		ui.Column(c.Key("page")).Fill().Children(func() {
-			l.ScrollAreaView(c.Key("list"), r.pad, func(view ScrollView) {
+		ui.Key("page")
+		ui.Column().Fill().Children(func() {
+			ui.Key("list")
+			l.ScrollAreaView(r.pad, func(view ScrollView) {
 				r.view = view
 				spec := RowsSpec{
 					Name: "rows", N: r.n, Gap: testGap, View: view, Epoch: r.epoch, Fixed: r.fixed, MeasureAll: r.measureAll,
-					Row: func(i int) ui.Box { r.calls++; return r.row(c, i) },
+					Row: func(i int) ui.Box { r.calls++; return r.row(i) },
 					After: func() {
-						r.tail(c)
+						r.tail()
 					},
 				}
 				if r.fixed == 0 { // 定高模式不需要键
 					spec.Key = func(i int) string { return testKey(r.index(i)) }
 				}
-				r.w.Rows(c, spec)
+				r.w.Rows(spec)
 				if r.measureAll && r.calls < r.n && r.w.unmeasured > 0 {
 					r.partial++ // 违例：MeasureAll 的行列在行高还没量完时就裁了窗口
 				}
@@ -268,15 +272,18 @@ func openWindowedWith(t *testing.T, n int, setup func(*windowRig)) *windowRig {
 func openPlain(t *testing.T, n int) *windowRig {
 	t.Helper()
 	r := &windowRig{n: n, pad: testPad}
-	r.harness = openPage(t, still(), testViewW, testViewH, func(l *Look, c ui.C) {
-		ui.Column(c.Key("page")).Fill().Children(func() {
-			l.ScrollAreaView(c.Key("list"), r.pad, func(view ScrollView) {
+	r.harness = openPage(t, still(), testViewW, testViewH, func(l *Look) {
+		ui.Key("page")
+		ui.Column().Fill().Children(func() {
+			ui.Key("list")
+			l.ScrollAreaView(r.pad, func(view ScrollView) {
 				r.view = view
-				ui.Column(c.Key("rows")).FillWidth().Gap(testGap).Children(func() {
+				ui.Key("rows")
+				ui.Column().FillWidth().Gap(testGap).Children(func() {
 					for i := 0; i < r.n; i++ {
-						r.row(c, i)
+						r.row(i)
 					}
-					r.tail(c)
+					r.tail()
 				})
 			}).FillWidth().Grow(1).MinHeight(0)
 		})

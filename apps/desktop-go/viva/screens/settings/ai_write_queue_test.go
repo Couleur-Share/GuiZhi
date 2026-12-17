@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -85,7 +84,7 @@ func queueEnv(t *testing.T, svc func(inner *servicestest.AISettingsFake) *seqAI)
 		APIURL: "https://api.openai.com", Model: "gpt-4.1-mini", Enabled: true, Capabilities: services.AICapabilities{Chat: true}})
 	e.ai.PutConfig(cfg)
 	s := svc(e.ai)
-	r := openPage(t, func(look *kit.Look) func(c ui.C) {
+	r := openPage(t, func(look *kit.Look) func() {
 		a := &sscreen.AI{Look: look, Guard: e.guard(), Service: s, Wake: func() {}}
 		t.Cleanup(a.Close)
 		return a.Page

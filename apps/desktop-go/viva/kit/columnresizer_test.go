@@ -21,9 +21,10 @@ type resizerPage struct {
 	commits []float32
 }
 
-func (p *resizerPage) view(l *Look, c ui.C) {
-	ui.Row(c).Fill().Pad(24).Children(func() {
-		l.ColumnResizer(c.Key("resizer"), &p.st, ColumnResizerSpec{
+func (p *resizerPage) view(l *Look) {
+	ui.Row().Fill().Pad(24).Children(func() {
+		ui.Key("resizer")
+		l.ColumnResizer(&p.st, ColumnResizerSpec{
 			Name: resizerName, Min: 100, Max: 400, Default: 200,
 			OnCommit: func(w float32) { p.commits = append(p.commits, w) },
 		})

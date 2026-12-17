@@ -141,20 +141,25 @@ func groupXInks(t *testing.T) (plain, moved image.Rectangle) {
 	t.Helper()
 	const width = 400
 	groups := make([]gfx.Rect, 2)
-	h := openPage(t, still(), 2*width, cellH, func(l *Look, c ui.C) {
-		ui.Row(c).Children(func() {
+	h := openPage(t, still(), 2*width, cellH, func(l *Look) {
+		ui.Row().Children(func() {
 			for i := 0; i < 2; i++ {
-				cc := c.Key(fmt.Sprintf("cell%d", i))
-				ui.Column(cc).Width(width).PadLeft(311.766).PadTop(10.25).Children(func() {
-					ui.Row(cc.Key("group")).Items(ui.Center).Gap(3.5).Draw(func(d *ui.DrawContext) { groups[i] = d.Rect }).Children(func() {
-						ui.Row(cc.Key("btn")).Pad(3.5).Children(func() {
+				ui.Key(fmt.Sprintf("cell%d", i))
+				ui.Column().Width(width).PadLeft(311.766).PadTop(10.25).Children(func() {
+					ui.Key("group")
+					ui.Row().Items(ui.Center).Gap(3.5).Draw(func(d *ui.DrawContext) { groups[i] = d.Rect }).Children(func() {
+						ui.Key("btn")
+						ui.Row().Pad(3.5).Children(func() {
 							if i == 1 {
-								l.IconInTranslated(cc.Key("icon"), icons.X, 12.25, l.T.Foreground, &groups[i])
+								ui.Key("icon")
+								l.IconInTranslated(icons.X, 12.25, l.T.Foreground, &groups[i])
 							} else {
-								l.Icon(cc.Key("icon"), icons.X, 12.25, l.T.Foreground)
+								ui.Key("icon")
+								l.Icon(icons.X, 12.25, l.T.Foreground)
 							}
 						})
-						ui.Row(cc.Key("chip")).Size(70, 20.5)
+						ui.Key("chip")
+						ui.Row().Size(70, 20.5)
 					})
 				})
 			}

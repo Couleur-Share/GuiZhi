@@ -64,8 +64,9 @@ type FlexColumn struct {
 	spans    []flexSpan // 每个孩子在 nodes 里的范围（占位孩子对应一串节点）
 	mismatch bool       // 最近一次版面发现登记的子项数与实际声明的不符
 
-	runs  []runState // 窗口化的行段（Run）：几何跨帧保留，窗口按上一帧的几何算
-	dirty bool       // 布局之后发现某段声明的窗口盖不住看得见的行：绘制时再要一帧
+	runs      []runState     // 窗口化的行段（Run）：几何跨帧保留，窗口按上一帧的几何算
+	dirty     bool           // 布局之后发现某段声明的窗口盖不住看得见的行：绘制时再要一帧
+	redeclare ui.Var[uint64] // 窗口滞后时递增，通知 Viva v0.7.0 下一帧重跑声明而非复用旧声明
 }
 
 // flexSpan 是一个孩子占用的解算节点 [first, first+count)：普通孩子一个，占位孩子 hidden 个。
@@ -85,8 +86,9 @@ func (f *FlexColumn) Item(item FlexItem) { f.items = append(f.items, item) }
 
 // Box 声明容器：占满可用宽度，至少与视口一样高（mt-auto 的子项靠它贴底）。调用方继续链式设置后自己调用 Children。
 // 容器的 Draw 被占用（窗口化的行段在布局之后发现窗口没盖住看得见的行时，靠它再要一帧），调用方不要再设。
-func (f *FlexColumn) Box(c ui.C) ui.Box {
-	return ui.CustomLayout(c, f).FillWidth().MinHeight(f.room).Draw(f.requestWhenStale)
+func (f *FlexColumn) Box() ui.Box {
+	_ = f.redeclare.Get()
+	return ui.CustomLayout(f).FillWidth().MinHeight(f.room).Draw(f.requestWhenStale)
 }
 
 // Mismatch 报告最近一次版面里，登记的子项数是否与实际声明的孩子数不符。不符时版面退回「全部不收缩、没有外边距」，

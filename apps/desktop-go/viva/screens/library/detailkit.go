@@ -42,9 +42,9 @@ type inlineSpec struct {
 }
 
 // inlineButton 声明一枚自画内容的按钮，返回外层盒（调用方用 Clicked 取点击）。
-func (s *Screen) inlineButton(c ui.C, spec inlineSpec, body func(fg tokens.Color)) ui.Box {
+func (s *Screen) inlineButton(spec inlineSpec, body func(fg tokens.Color)) ui.Box {
 	l := s.Look
-	id := ui.ID(c)
+	id := ui.ID()
 	role := spec.Role
 	switch {
 	case spec.Popup:
@@ -59,7 +59,7 @@ func (s *Screen) inlineButton(c ui.C, spec inlineSpec, body func(fg tokens.Color
 	if !spec.Disabled {
 		opts.Cursor = gfx.PointerCursorHand
 	}
-	row := ui.Row(c).Shrink(0).Items(ui.Center).Gap(spec.Gap).PadSides(spec.PadY, spec.PadX, spec.PadY, spec.PadX)
+	row := ui.Row().Shrink(0).Items(ui.Center).Gap(spec.Gap).PadSides(spec.PadY, spec.PadX, spec.PadY, spec.PadX)
 	if spec.Height > 0 {
 		row = row.Height(spec.Height)
 	}
@@ -73,7 +73,7 @@ func (s *Screen) inlineButton(c ui.C, spec inlineSpec, body func(fg tokens.Color
 	if !spec.Disabled {
 		l.TabStop(box)
 	}
-	ph := l.HoverProgress(c, id, 0, box.State().Hovered && !spec.Disabled, kit.DurationDefault)
+	ph := l.HoverProgress(id, 0, box.State().Hovered && !spec.Disabled, kit.DurationDefault)
 	pick := func(base, hover tokens.Color) tokens.Color {
 		if hover == (tokens.Color{}) {
 			return base

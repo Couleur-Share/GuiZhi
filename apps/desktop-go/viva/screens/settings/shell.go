@@ -84,7 +84,7 @@ type Shell struct {
 	// AI 是「AI 模型服务」页要用的服务（配置读写、连通性测试、模型拉取、用量）；nil 表示外壳没接，页面如实显示读取失败。
 	AI services.AISettings
 	// ReadingSearch 画 AI 分区里的「联网搜索」块（主题阅读的搜索服务，台账 B-074）；nil 表示外壳没接，该块不出现。
-	ReadingSearch func(c ui.C)
+	ReadingSearch func()
 	Collections   CollectionSource
 	Platform      string
 	// AppVersion 是当前应用版本号（关于页显示）。
@@ -206,18 +206,18 @@ func (s *Shell) section() SectionID {
 }
 
 // Page 声明整个设置页：侧栏与内容并排，占满父容器。
-func (s *Shell) Page(c ui.C) {
-	ui.Row(c).Fill().Children(func() {
-		s.nav(c)
-		s.content(c)
+func (s *Shell) Page() {
+	ui.Row().Fill().Children(func() {
+		s.nav()
+		s.content()
 	})
 }
 
 // content 是右侧内容区：按分区分派；还没迁移的分区如实说明，而不是一个看起来能用的空页。
-func (s *Shell) content(c ui.C) {
+func (s *Shell) content() {
 	l := s.Look
 	s.remount()
-	if s.loadFailed(c) {
+	if s.loadFailed() {
 		return
 	}
 	switch s.section() {
@@ -226,14 +226,14 @@ func (s *Shell) content(c ui.C) {
 			s.general = &General{}
 		}
 		s.general.Look, s.general.Store, s.general.Guard = l, s.Store, s.Guard
-		s.general.Page(c)
+		s.general.Page()
 	case SectionAppearance:
 		if s.appearance == nil {
 			s.appearance = &Appearance{}
 		}
 		a := s.appearance
 		a.Look, a.Store, a.Guard, a.PickBackground, a.LoadBackground, a.Wake = l, s.Store, s.Guard, s.PickBackground, s.LoadBackground, s.Wake
-		a.Page(c)
+		a.Page()
 	case SectionData:
 		if s.data == nil {
 			s.data = &Data{}
@@ -241,14 +241,14 @@ func (s *Shell) content(c ui.C) {
 		d := s.data
 		d.Look, d.Store, d.Guard, d.Wake = l, s.Store, s.Guard, s.Wake
 		d.Runtime, d.Backup, d.Transfer, d.Locale = s.Data, s.Backup, s.ConfigTransfer, s.Locale
-		d.Page(c)
+		d.Page()
 	case SectionNetwork:
 		if s.network == nil {
 			s.network = &Network{}
 		}
 		n := s.network
 		n.Look, n.Store, n.Guard = l, s.Store, s.Guard
-		n.Page(c)
+		n.Page()
 	case SectionCapture:
 		if s.capture == nil {
 			s.capture = &Capture{}
@@ -256,7 +256,7 @@ func (s *Shell) content(c ui.C) {
 		p := s.capture
 		p.Look, p.Store, p.Guard, p.Service, p.Solver = l, s.Store, s.Guard, s.CaptureTools, s.Solver
 		p.Platform, p.Cache, p.Now, p.Wake = s.Platform, &s.engines, s.Now, s.Wake
-		p.Page(c)
+		p.Page()
 	case SectionAI:
 		if s.ai == nil {
 			s.ai = &AI{}
@@ -269,21 +269,21 @@ func (s *Shell) content(c ui.C) {
 		a.Look, a.Guard, a.Service, a.Wake, a.Locale, a.Now = l, s.Guard, s.AI, s.Wake, s.Locale, s.Now
 		a.OnManageEngine = func() { s.Active = SectionCapture }
 		a.Search = s.ReadingSearch
-		a.Page(c)
+		a.Page()
 	case SectionMCP:
 		if s.mcp == nil {
 			s.mcp = &MCP{}
 		}
 		m := s.mcp
 		m.Look, m.Guard, m.Service, m.Collections, m.Wake = l, s.Guard, s.MCP, s.Collections, s.Wake
-		m.Page(c)
+		m.Page()
 	case SectionShortcuts:
 		if s.shortcuts == nil {
 			s.shortcuts = &Shortcuts{}
 		}
 		k := s.shortcuts
 		k.Look, k.Guard, k.Service, k.Wake, k.OnChanged = l, s.Guard, s.Shortcuts, s.Wake, s.OnShortcutsChanged
-		k.Page(c)
+		k.Page()
 	case SectionAbout:
 		if s.about == nil {
 			s.about = &About{}
@@ -291,12 +291,12 @@ func (s *Shell) content(c ui.C) {
 		ab := s.about
 		ab.Look, ab.Store, ab.Guard, ab.Updater, ab.Version = l, s.Store, s.Guard, s.Updater, s.AppVersion
 		ab.OpenExternal, ab.OpenSetupGuide, ab.Record, ab.Now, ab.Wake = s.OpenExternal, s.OpenSetupGuide, &s.lastCheck, s.Now, s.Wake
-		ab.Page(c)
+		ab.Page()
 	default:
 		title := s.sectionTitle()
-		l.SettingsContent(c, title, func() {
-			l.Text(c, locales.NativeShellNotMigrated(title), kit.TextSM, kit.WeightMedium, l.T.Foreground)
-			l.Text(c, locales.NativeShellNotMigratedHint(), kit.TextXS, kit.WeightNormal, l.T.MutedForeground, kit.Wrapped()).MarginTop(l.Space(2))
+		l.SettingsContent(title, func() {
+			l.Text(locales.NativeShellNotMigrated(title), kit.TextSM, kit.WeightMedium, l.T.Foreground)
+			l.Text(locales.NativeShellNotMigratedHint(), kit.TextXS, kit.WeightNormal, l.T.MutedForeground, kit.Wrapped()).MarginTop(l.Space(2))
 		})
 	}
 }
@@ -315,7 +315,7 @@ func (s *Shell) sectionTitle() string {
 // 失败时 Store 里只有默认值：不能把它们当成真实设置渲染，否则用户会对着一页看似正常的默认开关做修改。
 // 渲染层的设置页没有这个状态（设置存在渲染进程本地），这是 AGENTS.md「加载失败用 LoadErrorState」要求下的有意增强，
 // 登记在台账「有意的增强」。重试在后台读取，失败走 Guard（日志与带原因的错误提示）。
-func (s *Shell) loadFailed(c ui.C) bool {
+func (s *Shell) loadFailed() bool {
 	lr, ok := s.Store.(LoadReporter)
 	if !ok {
 		return false
@@ -324,8 +324,8 @@ func (s *Shell) loadFailed(c ui.C) bool {
 	if err == nil {
 		return false
 	}
-	s.Look.SettingsContent(c, s.sectionTitle(), func() {
-		if s.Look.LoadErrorState(c, err.Error()) {
+	s.Look.SettingsContent(s.sectionTitle(), func() {
+		if s.Look.LoadErrorState(err.Error()) {
 			s.Guard.Go(locales.NativeSettingsLoadAction(), lr.Reload, nil)
 		}
 	})
@@ -333,24 +333,25 @@ func (s *Shell) loadFailed(c ui.C) bool {
 }
 
 // nav 是左侧栏：w-56（窄窗口 w-14）、面板底色、右侧 1px 面板边框；上面是「返回」，下面是分区菜单。
-func (s *Shell) nav(c ui.C) {
+func (s *Shell) nav() {
 	l := s.Look
 	t := l.T
-	wide := l.ViewportWidth(c) >= compactBreakpoint
+	wide := l.ViewportWidth() >= compactBreakpoint
 	width := l.Rem(14)
 	if !wide {
 		width = l.Rem(3.5)
 	}
-	ui.Column(c).Width(width).Shrink(0).FillHeight().PadRight(1).
+	ui.Column().Width(width).Shrink(0).FillHeight().PadRight(1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.UiPanelBg, Shadow: t.UiPanelShadow})
 			l.PaintEdge(d, kit.EdgeRight, 1, t.UiPanelBorder)
 		}).
 		Children(func() {
-			s.back(c, wide)
-			ui.Column(c).FillWidth().Grow(1).Pad(l.Space(2)).Gap(l.Space(1)).Children(func() {
+			s.back(wide)
+			ui.Column().FillWidth().Grow(1).Pad(l.Space(2)).Gap(l.Space(1)).Children(func() {
 				for _, m := range sectionMenu {
-					if s.navItem(c.Key(string(m.id)), wide, m) {
+					ui.Key(string(m.id))
+					if s.navItem(wide, m) {
 						s.Active = m.id
 					}
 				}
@@ -359,26 +360,26 @@ func (s *Shell) nav(c ui.C) {
 }
 
 // back 是侧栏顶部的「返回」按钮：p-3 border-b；按钮 gap-2 text-sm muted，悬停变前景色。窄窗口只有箭头。
-func (s *Shell) back(c ui.C, wide bool) {
+func (s *Shell) back(wide bool) {
 	l := s.Look
 	t := l.T
 	label := locales.CommonBack()
 	pad := l.Space(3)
-	ui.Column(c).FillWidth().PadSides(pad, pad, pad+1, pad).
+	ui.Column().FillWidth().PadSides(pad, pad, pad+1, pad).
 		DrawOver(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border) }).
 		Children(func() {
-			c := c.Key("back")
-			id := ui.ID(c)
-			box := ui.Row(c).Self(ui.Start).Items(ui.Center).Gap(l.Space(2)).
+			ui.Key("back")
+			id := ui.ID()
+			box := ui.Row().Self(ui.Start).Items(ui.Center).Gap(l.Space(2)).
 				HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton})
 			color := t.MutedForeground
 			if box.State().Hovered {
 				color = t.Foreground
 			}
 			box.Children(func() {
-				l.Icon(c, icons.ArrowLeft, l.Rem(1), color)
+				l.Icon(icons.ArrowLeft, l.Rem(1), color)
 				if wide {
-					l.Text(c, label, kit.TextSM, kit.WeightNormal, color)
+					l.Text(label, kit.TextSM, kit.WeightNormal, color)
 				}
 			})
 			if box.Clicked() && s.OnBack != nil {
@@ -389,18 +390,18 @@ func (s *Shell) back(c ui.C, wide bool) {
 
 // navItem 画一项分区按钮，返回是否被点击：w-full，gap-3，py-2，px-3（窄窗口 px-2 且居中），rounded-lg，text-[13px]。
 // 选中：bg-primary text-primary-foreground shadow-sm；其余 text-foreground/80，悬停 bg-muted/70。
-func (s *Shell) navItem(c ui.C, wide bool, m menuEntry) bool {
+func (s *Shell) navItem(wide bool, m menuEntry) bool {
 	l := s.Look
 	t := l.T
 	label := m.label()
 	active := s.section() == m.id
-	id := ui.ID(c)
+	id := ui.ID()
 	px := l.Space(3)
 	justify := ui.Start
 	if !wide {
 		px, justify = l.Space(2), ui.Center
 	}
-	box := ui.Row(c).FillWidth().Items(ui.Center).Justify(justify).Gap(l.Space(3)).
+	box := ui.Row().FillWidth().Items(ui.Center).Justify(justify).Gap(l.Space(3)).
 		PadSides(l.Space(2), px, l.Space(2), px).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, Selected: active})
 	hovered := box.State().Hovered
@@ -414,10 +415,10 @@ func (s *Shell) navItem(c ui.C, wide bool, m menuEntry) bool {
 		surface.Bg = t.Muted.WithAlpha(0.7)
 	}
 	box.Draw(func(d *ui.DrawContext) { l.PaintSurface(d, surface) }).Children(func() {
-		l.Icon(c, m.icon, l.Rem(1), color).Shrink(0)
+		l.Icon(m.icon, l.Rem(1), color).Shrink(0)
 		if wide {
 			// text-[13px]：px 字面量，不随字号档缩放；没写行高，继承 1.5 倍。
-			l.TextPx(c, label, 13, 13*1.5, kit.WeightNormal, color)
+			l.TextPx(label, 13, 13*1.5, kit.WeightNormal, color)
 		}
 	})
 	return box.Clicked()

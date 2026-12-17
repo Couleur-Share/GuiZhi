@@ -7,8 +7,6 @@ package overlays
 import (
 	"fmt"
 
-	"github.com/vivaui/viva/ui"
-
 	"guizhi-mygo-shell/viva/kit"
 	"guizhi-mygo-shell/viva/tokens"
 )
@@ -33,18 +31,18 @@ type Screen struct {
 
 // View 声明全部浮层。Window.Dialogs 每帧调用它：层级高低由各浮层自己的层号决定（对话框在第 3 层，命令面板在最高层），
 // 同层里后声明的先收到点击与 Esc，所以更新对话框（用户主动点开）排在引导与迁移之后。
-func (s *Screen) View(c ui.C) {
+func (s *Screen) View() {
 	if s.Setup != nil {
-		s.setupDialog(c)
+		s.setupDialog()
 	}
 	if s.Migration != nil {
-		s.migrationDialog(c)
+		s.migrationDialog()
 	}
 	if s.Update != nil {
-		s.updateDialog(c)
+		s.updateDialog()
 	}
 	if s.Palette != nil {
-		s.paletteView(c)
+		s.paletteView()
 	}
 }
 
@@ -85,8 +83,8 @@ func (s *Screen) dlgStyle(k dlgKind) kit.ButtonStyle {
 }
 
 // dlgButton 画一枚对话框按钮并返回是否被点击。
-func (s *Screen) dlgButton(c ui.C, k dlgKind, spec kit.ButtonSpec) bool {
-	return s.Look.Button(c, spec, s.dlgStyle(k)).Clicked()
+func (s *Screen) dlgButton(k dlgKind, spec kit.ButtonSpec) bool {
+	return s.Look.Button(spec, s.dlgStyle(k)).Clicked()
 }
 
 // uiPrimary 是通用按钮（components/ui/Button.tsx）的 primary 变体：与 kit 的 ghost 同尺寸，换主色底（kit 只做了 ghost 与 secondary，

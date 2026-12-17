@@ -108,7 +108,7 @@ func limitRunes(in *chatInput) {
 }
 
 // chatComposer 是输入区：flex items-end gap-2，输入框（flex-1）与右边的发送 / 停止钮。
-func (s *Screen) chatComposer(c ui.C, in *chatInput, spec composerSpec) {
+func (s *Screen) chatComposer(in *chatInput, spec composerSpec) {
 	l := s.Look
 	send := func() {
 		s.flushDraft(in)
@@ -119,18 +119,19 @@ func (s *Screen) chatComposer(c ui.C, in *chatInput, spec composerSpec) {
 	limitRunes(in)
 	s.flushDraft(in)
 
-	ui.Row(c.Key("composer")).FillWidth().Items(ui.End).Gap(l.Space(2)).Children(func() {
-		s.chatInputBox(c, in)
-		s.chatSendButton(c, in, spec, send)
+	ui.Key("composer")
+	ui.Row().FillWidth().Items(ui.End).Gap(l.Space(2)).Children(func() {
+		s.chatInputBox(in)
+		s.chatSendButton(in, spec, send)
 	})
 }
 
 // chatInputBox 是输入框：min-h-12 min-w-0 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm，
 // 聚焦时边框 primary 并带全局的 ring。rows=2 且随内容增长到 136px：Viva 多行框每行高是字号加 7（渲染层 20px，台账 B-062 同一成因）。
-func (s *Screen) chatInputBox(c ui.C, in *chatInput) {
+func (s *Screen) chatInputBox(in *chatInput) {
 	l := s.Look
 	t := l.T
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	padX, padY := l.Space(3), l.Space(2)
 	in.rows = countWrappedRows(canvas, in.field.Text(), in.width, l.Theme.Metrics.FontSizeM)
 	// 外框高按渲染层口径：scrollHeight（行高 20 × 行数 + 上下内边距）在 border-box 下就是外框高，所以没有再加边框的 2。
@@ -139,8 +140,8 @@ func (s *Screen) chatInputBox(c ui.C, in *chatInput) {
 	radius := l.Rem(0.5)
 	focused := in.focus
 
-	c = c.Key("input-box")
-	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Height(h).Pad(1).
+	ui.Key("input-box")
+	ui.Column().Grow(1).Shrink(1).MinWidth(0).Height(h).Pad(1).
 		Draw(func(d *ui.DrawContext) {
 			in.width = d.Rect.Width - 2 - 2*padX
 			border := t.Border
@@ -151,7 +152,8 @@ func (s *Screen) chatInputBox(c ui.C, in *chatInput) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Background, Border: border, BorderW: 1, Radius: radius})
 		}).
 		Children(func() {
-			box := l.TextArea(c.Key("input"), &in.field, locales.ArticleAskQuestion(), locales.ArticleAskPlaceholder(), kit.TextAreaSpec{
+			ui.Key("input")
+			box := l.TextArea(&in.field, locales.ArticleAskQuestion(), locales.ArticleAskPlaceholder(), kit.TextAreaSpec{
 				Height: h - 2, PadX: padX, PadY: padY, Color: t.Foreground,
 				Placeholder: t.MutedForeground.WithAlpha(0.7), PlaceholderLeading: l.Rem(1.25),
 			}).FillWidth()
@@ -165,7 +167,7 @@ func (s *Screen) chatInputBox(c ui.C, in *chatInput) {
 
 // chatSendButton 是 shrink-0 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50：
 // 回答中是「停止」（始终可点），否则是「发送」（禁用或输入为空时不可点）。
-func (s *Screen) chatSendButton(c ui.C, in *chatInput, spec composerSpec, send func()) {
+func (s *Screen) chatSendButton(in *chatInput, spec composerSpec, send func()) {
 	l := s.Look
 	t := l.T
 	label := locales.AskSend()
@@ -173,7 +175,8 @@ func (s *Screen) chatSendButton(c ui.C, in *chatInput, spec composerSpec, send f
 		label = locales.AskStop()
 	}
 	disabled := !spec.Running && (spec.Disabled || jsTrim(in.field.Text()) == "")
-	b := l.Button(c.Key("send"), kit.ButtonSpec{Label: label, Disabled: disabled, Center: true}, kit.ButtonStyle{
+	ui.Key("send")
+	b := l.Button(kit.ButtonSpec{Label: label, Disabled: disabled, Center: true}, kit.ButtonStyle{
 		PadX: l.Space(3), PadY: l.Space(2), Radius: l.Rem(0.5), Text: kit.TextSM, Weight: kit.WeightNormal,
 		Fg: t.PrimaryForeground, Bg: t.Primary, DisabledOpacity: 0.5, Surface: t.Background,
 	}).Shrink(0)

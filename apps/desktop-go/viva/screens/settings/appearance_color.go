@@ -13,36 +13,36 @@ import (
 const customColorID = "custom"
 
 // themeColor 是「主题颜色」分区：右上角当前颜色名，一行色带（六个预设加自定义入口），选了自定义才展开的自定义面板。
-func (a *Appearance) themeColor(c ui.C) {
+func (a *Appearance) themeColor() {
 	l := a.Look
 	t := l.T
 	cur := a.Store.Values().UI
 	custom := cur.ThemeColor == customColorID
-	l.SettingSectionBody(c, locales.SettingsThemeColor(), func() {
-		ui.Column(c).FillWidth().Pad(l.Space(4)).Children(func() {
+	l.SettingSectionBody(locales.SettingsThemeColor(), func() {
+		ui.Column().FillWidth().Pad(l.Space(4)).Children(func() {
 			// 选中颜色的名称（不挤占色带空间）：text-xs muted，靠右，下方 mb-3。名称为空时那个 div 没有内容、高度为 0。
-			ui.Row(c).FillWidth().Items(ui.Center).Justify(ui.End).MarginBottom(l.Space(3)).Children(func() {
+			ui.Row().FillWidth().Items(ui.Center).Justify(ui.End).MarginBottom(l.Space(3)).Children(func() {
 				if name := a.colorName(cur); name != "" {
-					l.Text(c, name, kit.TextXS, kit.WeightNormal, t.MutedForeground)
+					l.Text(name, kit.TextXS, kit.WeightNormal, t.MutedForeground)
 				}
 			})
 			// 单行色带：均匀分布，px-2 py-2 给选中环留出安全边距。格子按 Chromium 的 LayoutUnit 规则分宽并居中（kit.EqualCells，台账 B-025），
 			// 否则恰好落在半个像素上的色板（大字号档的第四枚）会比渲染层差 1 像素。
 			a.swatchRow.Center = true
-			kit.EqualCellsBox(c, &a.swatchRow).Pad(l.Space(2)).Children(func() {
+			kit.EqualCellsBox(&a.swatchRow).Pad(l.Space(2)).Children(func() {
 				for _, p := range tokens.HuePresets {
-					a.swatch(c, p.ID, kit.SwatchSpec{
+					a.swatch(p.ID, kit.SwatchSpec{
 						Name: presetName(p.ID), Fill: tokens.HSL(p.Hue, p.Saturation, 55),
 						On: cur.ThemeColor == p.ID, HoverOpacity: 0.9,
 					}, func() { a.selectPreset(p) })
 				}
 				fill, _ := hexColor(cur.CustomThemeHex) // 无效写法 CSS 当作没有底色
-				a.swatch(c, customColorID, kit.SwatchSpec{
+				a.swatch(customColorID, kit.SwatchSpec{
 					Name: locales.SettingsCustomColor(), Fill: fill, On: custom, HoverOpacity: 0.95,
 				}, a.selectCustom)
 			})
 			if custom {
-				a.customPanel(c)
+				a.customPanel()
 			}
 		})
 	})
@@ -58,8 +58,9 @@ func (a *Appearance) colorName(cur settings.UI) string {
 
 // swatch 是色带里的一格（渲染层 flex-1 flex justify-center min-w-0，里面一枚 flex-shrink-0 的色板）：
 // 格子由 swatchRow 这个 EqualCells 版面摆放，所以色板直接作它的孩子，居中由版面做。
-func (a *Appearance) swatch(c ui.C, key string, spec kit.SwatchSpec, onClick func()) {
-	if a.Look.Swatch(c.Key(key), spec).Clicked() {
+func (a *Appearance) swatch(key string, spec kit.SwatchSpec, onClick func()) {
+	ui.Key(key)
+	if a.Look.Swatch(spec).Clicked() {
 		onClick()
 	}
 }

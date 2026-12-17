@@ -18,16 +18,18 @@ const askInputMaxHeight float32 = 136
 
 // composer 是底部输入区：shrink-0 border-t border-border px-5 py-3，里面 mx-auto max-w-3xl 的一行：
 // 输入框，右边是发送钮（有问题在回答时换成停止钮），底部对齐（items-end）。
-func (s *Screen) composer(c ui.C, v View) {
+func (s *Screen) composer(v View) {
 	l := s.Look
 	t := l.T
 	s.takeEnter(v)
-	ui.Column(c.Key("composer")).FillWidth().Shrink(0).PadSides(l.Space(3)+1, l.Space(5), l.Space(3), l.Space(5)).
+	ui.Key("composer")
+	ui.Column().FillWidth().Shrink(0).PadSides(l.Space(3)+1, l.Space(5), l.Space(3), l.Space(5)).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border) }).
 		Children(func() {
-			ui.Row(c.Key("row")).FillWidth().MaxWidth(l.Rem(48)).Self(ui.Center).Items(ui.End).Gap(l.Space(2)).Children(func() {
-				s.draftBox(c)
-				s.sendOrStop(c, v)
+			ui.Key("row")
+			ui.Row().FillWidth().MaxWidth(l.Rem(48)).Self(ui.Center).Items(ui.End).Gap(l.Space(2)).Children(func() {
+				s.draftBox()
+				s.sendOrStop(v)
 			})
 		})
 }
@@ -37,10 +39,10 @@ func (s *Screen) composer(c ui.C, v View) {
 //
 // 高度随内容增长（折行也算，不只按换行符），最少 36px、最多 136px。Viva 多行框每行高是字号加 7（渲染层 text-sm 是 20px，
 // 台账 B-062 同一成因），所以上下内边距按「单行时恰好 36px」反推，多行时每行比渲染层高 1px。
-func (s *Screen) draftBox(c ui.C) {
+func (s *Screen) draftBox() {
 	l := s.Look
 	t := l.T
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	minH := l.Rem(2.25)
 	lineH := l.Theme.Metrics.FontSizeM + 7
 	padX := l.Space(3.5)
@@ -53,8 +55,8 @@ func (s *Screen) draftBox(c ui.C) {
 	radius := l.Rem(0.75)
 	focused := s.draftFocus
 
-	c = c.Key("draft-box")
-	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Height(h).Pad(1).
+	ui.Key("draft-box")
+	ui.Column().Grow(1).Shrink(1).MinWidth(0).Height(h).Pad(1).
 		Draw(func(d *ui.DrawContext) {
 			s.inputWidth = d.Rect.Width - 2 - 2*padX
 			border := t.Border
@@ -65,7 +67,8 @@ func (s *Screen) draftBox(c ui.C) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Background.WithAlpha(0.6), Border: border, BorderW: 1, Radius: radius})
 		}).
 		Children(func() {
-			box := l.TextArea(c.Key("input"), &s.draft, locales.AskPlaceholder(), locales.AskPlaceholder(), kit.TextAreaSpec{
+			ui.Key("input")
+			box := l.TextArea(&s.draft, locales.AskPlaceholder(), locales.AskPlaceholder(), kit.TextAreaSpec{
 				Height: h - 2, PadX: padX, PadY: padY, Color: t.Foreground,
 				Placeholder: t.MutedForeground.WithAlpha(0.7), PlaceholderLeading: l.Rem(1.25),
 			}).FillWidth()
@@ -107,13 +110,14 @@ func countWrappedRows(canvas *gfx.Canvas, text string, width, size float32) int 
 
 // sendOrStop 是输入框右边的钮：h-9 w-9 shrink-0 rounded-xl。有问题在回答时是描边的「停止」（方块图标），
 // 否则是主色的「发送」（纸飞机），输入为空时禁用（disabled:opacity-50）。
-func (s *Screen) sendOrStop(c ui.C, v View) {
+func (s *Screen) sendOrStop(v View) {
 	l := s.Look
 	t := l.T
 	size := l.Rem(2.25)
 	if v.IsRunning {
 		label := locales.AskStop()
-		b := l.Button(c.Key("stop"), kit.ButtonSpec{Name: label, Hint: label, Icon: icons.Square, Center: true}, kit.ButtonStyle{
+		ui.Key("stop")
+		b := l.Button(kit.ButtonSpec{Name: label, Hint: label, Icon: icons.Square, Center: true}, kit.ButtonStyle{
 			Height: size, Width: size, Radius: l.Rem(0.75), Fg: t.Foreground, Border: t.Border, BorderW: 1,
 			BgHover: t.Muted.WithAlpha(0.6), Transition: kit.DurationDefault,
 		}).Shrink(0)
@@ -124,7 +128,8 @@ func (s *Screen) sendOrStop(c ui.C, v View) {
 	}
 	label := locales.AskSend()
 	empty := jsTrim(s.draft.Text()) == ""
-	b := l.Button(c.Key("send"), kit.ButtonSpec{Name: label, Hint: label, Icon: icons.Send, Center: true, Disabled: empty}, kit.ButtonStyle{
+	ui.Key("send")
+	b := l.Button(kit.ButtonSpec{Name: label, Hint: label, Icon: icons.Send, Center: true, Disabled: empty}, kit.ButtonStyle{
 		Height: size, Width: size, Radius: l.Rem(0.75), Fg: t.PrimaryForeground, Bg: t.Primary, BgHover: t.Primary.WithAlpha(0.9),
 		Transition: kit.DurationDefault, DisabledOpacity: 0.5, Surface: t.UiSectionBg,
 	}).Shrink(0)
@@ -194,4 +199,3 @@ func withoutInsertedNewline(prev, cur string) (string, bool) {
 	}
 	return "", false
 }
-

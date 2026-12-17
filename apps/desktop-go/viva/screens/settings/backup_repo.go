@@ -97,139 +97,173 @@ func (r *RepositoryBackup) reload() {
 }
 
 // Page 声明这一块（SettingSection：标题加卡片）。
-func (r *RepositoryBackup) Page(c ui.C) {
+func (r *RepositoryBackup) Page() {
 	l := r.Look
 	r.w.drain()
 	if !r.started {
 		r.started = true
 		r.reload()
 	}
-	l.SettingSectionBody(c, locales.SettingsFullBackupTitle(), func() {
+	l.SettingSectionBody(locales.SettingsFullBackupTitle(), func() {
 		switch {
 		case r.status == nil && r.loadErr != nil:
-			if l.LoadErrorState(c.Key("load-error"), r.loadErr.Error()) {
+			ui.Key("load-error")
+			if l.LoadErrorState(r.loadErr.Error()) {
 				r.loadErr = nil
 				r.reload()
 			}
 		case r.status == nil:
-			spinnerBox(l, c.Key("loading"))
+			ui.Key("loading")
+			spinnerBox(l)
 		case !r.status.Initialized:
-			r.setup(c.Key("setup"))
+			ui.Key("setup")
+			r.setup()
 		default:
-			r.ready(c.Key("ready"))
+			ui.Key("ready")
+			r.ready()
 		}
 	})
 }
 
 // wide 报告窗口是否不窄于 sm 断点（640）：口令两栏并排（grid sm:grid-cols-2）。
-func (r *RepositoryBackup) wide(c ui.C) bool { return r.Look.ViewportWidth(c) >= 640 }
+func (r *RepositoryBackup) wide() bool { return r.Look.ViewportWidth() >= 640 }
 
 // ── 未启用 ──
 
-func (r *RepositoryBackup) setup(c ui.C) {
+func (r *RepositoryBackup) setup() {
 	l := r.Look
 	t := l.T
 	idle := r.busy == repoIdle
 	mismatch := r.confirm.Text() != "" && r.password.Text() != r.confirm.Text()
-	ui.Column(c).FillWidth().Pad(l.Space(4)).Gap(l.Space(4)).Children(func() {
-		r.intro(c.Key("intro"))
+	ui.Column().FillWidth().Pad(l.Space(4)).Gap(l.Space(4)).Children(func() {
+		ui.Key("intro")
+		r.intro()
 		mismatchText := ""
 		if mismatch {
 			mismatchText = locales.SettingsFullBackupPasswordMismatch()
 		}
-		if r.wide(c) {
-			ui.Row(c.Key("pair")).FillWidth().Gap(l.Space(3)).Children(func() {
-				r.pairField(c.Key("p1"), &r.password, locales.SettingsFullBackupSetPassword(), "")
-				r.pairField(c.Key("p2"), &r.confirm, locales.SettingsFullBackupConfirmPassword(), mismatchText)
+		if r.wide() {
+			ui.Key("pair")
+			ui.Row().FillWidth().Gap(l.Space(3)).Children(func() {
+				ui.Key("p1")
+				r.pairField(&r.password, locales.SettingsFullBackupSetPassword(), "")
+				ui.Key("p2")
+				r.pairField(&r.confirm, locales.SettingsFullBackupConfirmPassword(), mismatchText)
 			})
 		} else {
-			ui.Column(c.Key("pair")).FillWidth().Gap(l.Space(3)).Children(func() {
-				r.pairField(c.Key("p1"), &r.password, locales.SettingsFullBackupSetPassword(), "")
-				r.pairField(c.Key("p2"), &r.confirm, locales.SettingsFullBackupConfirmPassword(), mismatchText)
+			ui.Key("pair")
+			ui.Column().FillWidth().Gap(l.Space(3)).Children(func() {
+				ui.Key("p1")
+				r.pairField(&r.password, locales.SettingsFullBackupSetPassword(), "")
+				ui.Key("p2")
+				r.pairField(&r.confirm, locales.SettingsFullBackupConfirmPassword(), mismatchText)
 			})
 		}
-		l.Text(c.Key("hint"), locales.SettingsFullBackupPasswordHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+		ui.Key("hint")
+		l.Text(locales.SettingsFullBackupPasswordHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 		enable := kit.ButtonSpec{
 			Label: locales.SettingsFullBackupEnable(), Icon: icons.KeyRound,
 			Disabled: !idle || jsLen(r.password.Text()) < minRecoveryPassword || r.password.Text() != r.confirm.Text(),
 		}
-		if btn(l, c.Key("enable"), enable, primaryBtn(l, shape(l, 2.25, 3, 2, kit.TextSM, kit.WeightMedium)), r.busy == repoInit) {
+		ui.Key("enable")
+		if btn(l, enable, primaryBtn(l, shape(l, 2.25, 3, 2, kit.TextSM, kit.WeightMedium)), r.busy == repoInit) {
 			r.initialize()
 		}
-		r.importBlock(c.Key("import"))
+		ui.Key("import")
+		r.importBlock()
 	})
 }
 
 // pairField 是启用表单里的一栏（grid 的一个单元：占满单元宽度）。
-func (r *RepositoryBackup) pairField(c ui.C, f *ui.Field, label, errText string) {
-	col := ui.Column(c).Grow(1).Shrink(1).Basis(0).MinWidth(0)
-	col.Children(func() { labeledField(r.Look, c.Key("field"), f, label, "", errText, 0, true) })
+func (r *RepositoryBackup) pairField(f *ui.Field, label, errText string) {
+	col := ui.Column().Grow(1).Shrink(1).Basis(0).MinWidth(0)
+	col.Children(func() {
+		ui.Key("field")
+		labeledField(r.Look, f, label, "", errText, 0, true)
+	})
 }
 
 // intro 是顶部的说明框：rounded-xl border border-primary/20 bg-primary/5 p-4，盾牌图标加两段文字。
-func (r *RepositoryBackup) intro(c ui.C) {
+func (r *RepositoryBackup) intro() {
 	l := r.Look
 	t := l.T
 	surface := kit.Surface{Bg: t.Primary.WithAlpha(0.05), Border: t.Primary.WithAlpha(0.2), BorderW: 1, Radius: l.Rem(0.75)}
-	ui.Row(c).FillWidth().Gap(l.Space(3)).Pad(l.Space(4) + 1).
+	ui.Row().FillWidth().Gap(l.Space(3)).Pad(l.Space(4) + 1).
 		Draw(func(d *ui.DrawContext) { l.PaintSurface(d, surface) }).
 		Children(func() {
-			l.Icon(c.Key("icon"), icons.ShieldCheck, l.Rem(1.25), t.Primary).Shrink(0).MarginTop(l.Space(0.5))
-			ui.Column(c.Key("text")).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-				l.Text(c.Key("title"), locales.SettingsFullBackupIntroTitle(), kit.TextSM, kit.WeightMedium, t.Foreground, kit.Wrapped())
-				l.Text(c.Key("desc"), locales.SettingsFullBackupIntroDesc(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1))
+			ui.Key("icon")
+			l.Icon(icons.ShieldCheck, l.Rem(1.25), t.Primary).Shrink(0).MarginTop(l.Space(0.5))
+			ui.Key("text")
+			ui.Column().Grow(1).Shrink(1).MinWidth(0).Children(func() {
+				ui.Key("title")
+				l.Text(locales.SettingsFullBackupIntroTitle(), kit.TextSM, kit.WeightMedium, t.Foreground, kit.Wrapped())
+				ui.Key("desc")
+				l.Text(locales.SettingsFullBackupIntroDesc(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1))
 			})
 		})
 }
 
 // importBlock 是未启用时的「已有便携备份（换机恢复）」：border-t border-border/60 pt-4。
-func (r *RepositoryBackup) importBlock(c ui.C) {
+func (r *RepositoryBackup) importBlock() {
 	l := r.Look
 	t := l.T
-	ui.Column(c).FillWidth().PadSides(l.Space(4)+1, 0, 0, 0).
+	ui.Column().FillWidth().PadSides(l.Space(4)+1, 0, 0, 0).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border.WithAlpha(0.6)) }).
 		Children(func() {
-			l.Text(c.Key("title"), locales.SettingsFullBackupImportTitle(), kit.TextSM, kit.WeightMedium, t.Foreground, kit.Wrapped())
-			l.Text(c.Key("desc"), locales.SettingsFullBackupImportDesc(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1))
-			ui.Flow(c.Key("row")).FillWidth().MarginTop(l.Space(3)).Gap(l.Space(2)).LineGap(l.Space(2)).Items(ui.End).Children(func() {
-				namedField(l, c.Key("unlock"), &r.unlock, "", locales.SettingsFullBackupImportPasswordLabel(), locales.SettingsFullBackupImportPasswordPlaceholder(), "", intrinsicInputWidth(l), true)
-				r.importButton(c.Key("import-button"))
+			ui.Key("title")
+			l.Text(locales.SettingsFullBackupImportTitle(), kit.TextSM, kit.WeightMedium, t.Foreground, kit.Wrapped())
+			ui.Key("desc")
+			l.Text(locales.SettingsFullBackupImportDesc(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped()).MarginTop(l.Space(1))
+			ui.Key("row")
+			ui.Flow().FillWidth().MarginTop(l.Space(3)).Gap(l.Space(2)).LineGap(l.Space(2)).Items(ui.End).Children(func() {
+				ui.Key("unlock")
+				namedField(l, &r.unlock, "", locales.SettingsFullBackupImportPasswordLabel(), locales.SettingsFullBackupImportPasswordPlaceholder(), "", intrinsicInputWidth(l), true)
+				ui.Key("import-button")
+				r.importButton()
 			})
 		})
 }
 
-func (r *RepositoryBackup) importButton(c ui.C) {
+func (r *RepositoryBackup) importButton() {
 	l := r.Look
 	spec := kit.ButtonSpec{Label: locales.SettingsFullBackupImportAction(), Icon: icons.FileInput, Disabled: r.busy != repoIdle}
-	if btn(l, c, spec, outlineBtn(l, shape(l, 2.5, 3, 2, kit.TextSM, kit.WeightNormal), l.T.Muted), r.busy == repoImport) {
+	if btn(l, spec, outlineBtn(l, shape(l, 2.5, 3, 2, kit.TextSM, kit.WeightNormal), l.T.Muted), r.busy == repoImport) {
 		r.importPortable()
 	}
 }
 
 // ── 已启用 ──
 
-func (r *RepositoryBackup) ready(c ui.C) {
+func (r *RepositoryBackup) ready() {
 	l := r.Look
 	idle := r.busy == repoIdle
-	ui.Column(c).FillWidth().Children(func() {
-		ui.Column(c.Key("top")).FillWidth().Pad(l.Space(4)).Gap(l.Space(3)).Children(func() {
-			r.keyring(c.Key("keyring"))
-			ui.Flow(c.Key("actions")).FillWidth().Gap(l.Space(2)).LineGap(l.Space(2)).Items(ui.End).Children(func() {
-				namedField(l, c.Key("unlock"), &r.unlock, "", locales.SettingsFullBackupUnlockLabel(), locales.SettingsFullBackupUnlockPlaceholder(), "", intrinsicInputWidth(l), true)
+	ui.Column().FillWidth().Children(func() {
+		ui.Key("top")
+		ui.Column().FillWidth().Pad(l.Space(4)).Gap(l.Space(3)).Children(func() {
+			ui.Key("keyring")
+			r.keyring()
+			ui.Key("actions")
+			ui.Flow().FillWidth().Gap(l.Space(2)).LineGap(l.Space(2)).Items(ui.End).Children(func() {
+				ui.Key("unlock")
+				namedField(l, &r.unlock, "", locales.SettingsFullBackupUnlockLabel(), locales.SettingsFullBackupUnlockPlaceholder(), "", intrinsicInputWidth(l), true)
 				now := kit.ButtonSpec{Label: locales.SettingsFullBackupNow(), Icon: icons.DatabaseBackup, Disabled: !idle}
-				if btn(l, c.Key("now"), now, primaryBtn(l, shape(l, 2.5, 3, 2, kit.TextSM, kit.WeightMedium)), r.busy == repoCreate) {
+				ui.Key("now")
+				if btn(l, now, primaryBtn(l, shape(l, 2.5, 3, 2, kit.TextSM, kit.WeightMedium)), r.busy == repoCreate) {
 					r.createSnapshot()
 				}
-				r.importButton(c.Key("import-button"))
+				ui.Key("import-button")
+				r.importButton()
 			})
 		})
-		r.snapshotList(c.Key("snapshots"))
-		r.changePassword(c.Key("password"))
+		ui.Key("snapshots")
+		r.snapshotList()
+		ui.Key("password")
+		r.changePassword()
 	})
 }
 
 // keyring 是密钥环状态条：可无人值守备份时是绿色，否则是琥珀色并说明原因（rounded-lg border px-3 py-2 text-sm）。
-func (r *RepositoryBackup) keyring(c ui.C) {
+func (r *RepositoryBackup) keyring() {
 	l := r.Look
 	st := r.status
 	pick := func(light, dark string) tokens.Color {
@@ -254,35 +288,42 @@ func (r *RepositoryBackup) keyring(c ui.C) {
 	if text == "" {
 		return
 	}
-	ui.Column(c).FillWidth().PadSides(l.Space(2)+1, l.Space(3)+1, l.Space(2)+1, l.Space(3)+1).
+	ui.Column().FillWidth().PadSides(l.Space(2)+1, l.Space(3)+1, l.Space(2)+1, l.Space(3)+1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: bg, Border: border, BorderW: 1, Radius: l.Rem(0.75)})
 		}).
-		Children(func() { l.Text(c.Key("text"), text, kit.TextSM, kit.WeightNormal, fg, kit.Wrapped()) })
+		Children(func() {
+			ui.Key("text")
+			l.Text(text, kit.TextSM, kit.WeightNormal, fg, kit.Wrapped())
+		})
 }
 
 // snapshotList 是完整快照列表（border-t border-border/60，最高 max-h-80 内滚动）；没有快照时是说明与换机提示。
-func (r *RepositoryBackup) snapshotList(c ui.C) {
+func (r *RepositoryBackup) snapshotList() {
 	l := r.Look
 	t := l.T
 	top := func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border.WithAlpha(0.6)) }
 	if len(r.snapshots) == 0 {
-		ui.Column(c).FillWidth().Items(ui.Center).PadSides(l.Space(6)+1, l.Space(4), l.Space(6), l.Space(4)).Draw(top).Children(func() {
-			l.Text(c.Key("none"), locales.SettingsFullBackupNoSnapshots(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped())
-			l.Text(c.Key("hint"), locales.SettingsFullBackupNoSnapshotsImportHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped()).MarginTop(l.Space(1))
+		ui.Column().FillWidth().Items(ui.Center).PadSides(l.Space(6)+1, l.Space(4), l.Space(6), l.Space(4)).Draw(top).Children(func() {
+			ui.Key("none")
+			l.Text(locales.SettingsFullBackupNoSnapshots(), kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped())
+			ui.Key("hint")
+			l.Text(locales.SettingsFullBackupNoSnapshotsImportHint(), kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Centered(), kit.Wrapped()).MarginTop(l.Space(1))
 		})
 		return
 	}
-	ui.Column(c).FillWidth().PadSides(1, 0, 0, 0).Draw(top).Children(func() {
-		l.ScrollArea(c.Key("list"), [4]float32{}, func() {
+	ui.Column().FillWidth().PadSides(1, 0, 0, 0).Draw(top).Children(func() {
+		ui.Key("list")
+		l.ScrollArea([4]float32{}, func() {
 			for i, s := range r.snapshots {
-				r.snapshotRow(c.Key("row-"+s.FileName), s, i == len(r.snapshots)-1)
+				ui.Key("row-" + s.FileName)
+				r.snapshotRow(s, i == len(r.snapshots)-1)
 			}
 		}).FillWidth().MaxHeight(l.Rem(20)) // max-h-80
 	})
 }
 
-func (r *RepositoryBackup) snapshotRow(c ui.C, s services.BackupInfo, last bool) {
+func (r *RepositoryBackup) snapshotRow(s services.BackupInfo, last bool) {
 	l := r.Look
 	t := l.T
 	pad := [4]float32{l.Space(3), l.Space(4), l.Space(3), l.Space(4)}
@@ -290,7 +331,7 @@ func (r *RepositoryBackup) snapshotRow(c ui.C, s services.BackupInfo, last bool)
 		pad[2]++
 	}
 	idle := r.busy == repoIdle
-	ui.Row(c).FillWidth().Items(ui.Center).Gap(l.Space(3)).PadSides(pad[0], pad[1], pad[2], pad[3]).
+	ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(3)).PadSides(pad[0], pad[1], pad[2], pad[3]).
 		DrawOver(func(d *ui.DrawContext) {
 			if !last {
 				l.PaintEdge(d, kit.EdgeBottom, 1, t.Border.WithAlpha(0.5))
@@ -301,29 +342,36 @@ func (r *RepositoryBackup) snapshotRow(c ui.C, s services.BackupInfo, last bool)
 			if s.Kind == services.BackupKindAuto {
 				kind = locales.SettingsBackupKindAuto()
 			}
-			pill(l, c.Key("kind"), kind, t.Primary.WithAlpha(0.1), t.Primary, 0, false)
-			ui.Column(c.Key("info")).Grow(1).Basis(0).MinWidth(0).Children(func() {
-				l.Text(c.Key("time"), formatDateTime(s.CreatedAt, false, r.Locale), kit.TextSM, kit.WeightNormal, t.Foreground)
+			ui.Key("kind")
+			pill(l, kind, t.Primary.WithAlpha(0.1), t.Primary, 0, false)
+			ui.Key("info")
+			ui.Column().Grow(1).Basis(0).MinWidth(0).Children(func() {
+				ui.Key("time")
+				l.Text(formatDateTime(s.CreatedAt, false, r.Locale), kit.TextSM, kit.WeightNormal, t.Foreground)
 				var items, assets, schema int
 				if s.Summary != nil {
 					items, assets, schema = s.Summary.ItemCount, s.Summary.AssetCount, s.Summary.SchemaVersion
 				}
-				l.Text(c.Key("summary"), locales.SettingsFullBackupSnapshotSummary(items, assets, formatBytes(s.SizeBytes, false), schema),
+				ui.Key("summary")
+				l.Text(locales.SettingsFullBackupSnapshotSummary(items, assets, formatBytes(s.SizeBytes, false), schema),
 					kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Ellipsis())
 			})
 			ic, size := iconOf(l, icons.Download, false)
 			export := kit.ButtonSpec{Name: locales.SettingsFullBackupExportPortable(), Hint: locales.SettingsFullBackupExportPortable(), Icon: ic, IconSize: size, Center: true, Disabled: !idle}
-			if btn(l, c.Key("export"), export, iconBtn(l, l.Rem(2), t.Muted, t.Foreground), false) {
+			ui.Key("export")
+			if btn(l, export, iconBtn(l, l.Rem(2), t.Muted, t.Foreground), false) {
 				r.exportPortable(s)
 			}
 			ic, size = iconOf(l, icons.ArchiveRestore, true)
 			preview := kit.ButtonSpec{Label: locales.SettingsFullBackupRestoreAction(), Icon: ic, IconSize: size, Disabled: !idle}
-			if btn(l, c.Key("preview"), preview, outlineBtn(l, shape(l, 2, 2.5, 1, kit.TextXS, kit.WeightNormal), t.Muted), r.busy == repoPreview && false) {
+			ui.Key("preview")
+			if btn(l, preview, outlineBtn(l, shape(l, 2, 2.5, 1, kit.TextXS, kit.WeightNormal), t.Muted), r.busy == repoPreview && false) {
 				r.openPreview(s)
 			}
 			ic, size = iconOf(l, icons.Trash2, false)
 			del := kit.ButtonSpec{Name: locales.SettingsFullBackupDeleteSnapshot(), Hint: locales.SettingsFullBackupDeleteSnapshot(), Icon: ic, IconSize: size, Center: true, Disabled: !idle}
-			if btn(l, c.Key("delete"), del, iconBtn(l, l.Rem(2), t.Destructive.WithAlpha(0.1), t.Destructive), false) {
+			ui.Key("delete")
+			if btn(l, del, iconBtn(l, l.Rem(2), t.Destructive.WithAlpha(0.1), t.Destructive), false) {
 				target := s
 				r.deleteTarget = &target
 			}
@@ -331,23 +379,28 @@ func (r *RepositoryBackup) snapshotRow(c ui.C, s services.BackupInfo, last bool)
 }
 
 // changePassword 是列表下面的折叠「修改恢复口令」（<details>，默认收起）。
-func (r *RepositoryBackup) changePassword(c ui.C) {
+func (r *RepositoryBackup) changePassword() {
 	l := r.Look
 	t := l.T
-	ui.Column(c).FillWidth().PadSides(l.Space(4)+1, l.Space(4), l.Space(4), l.Space(4)).
+	ui.Column().FillWidth().PadSides(l.Space(4)+1, l.Space(4), l.Space(4), l.Space(4)).
 		Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeTop, 1, t.Border.WithAlpha(0.6)) }).
 		Children(func() {
-			if summaryRow(l, c.Key("details"), locales.SettingsFullBackupChangePassword(), r.changeOpen, t.Foreground) {
+			ui.Key("details")
+			if summaryRow(l, locales.SettingsFullBackupChangePassword(), r.changeOpen, t.Foreground) {
 				r.changeOpen = !r.changeOpen
 			}
 			if !r.changeOpen {
 				return
 			}
-			ui.Flow(c.Key("form")).FillWidth().MarginTop(l.Space(3)).Gap(l.Space(2)).LineGap(l.Space(2)).Items(ui.End).Children(func() {
-				labeledField(l, c.Key("current"), &r.current, locales.SettingsFullBackupCurrentPassword(), "", "", intrinsicInputWidth(l), true)
-				labeledField(l, c.Key("next"), &r.next, locales.SettingsFullBackupNewPassword(), "", "", intrinsicInputWidth(l), true)
+			ui.Key("form")
+			ui.Flow().FillWidth().MarginTop(l.Space(3)).Gap(l.Space(2)).LineGap(l.Space(2)).Items(ui.End).Children(func() {
+				ui.Key("current")
+				labeledField(l, &r.current, locales.SettingsFullBackupCurrentPassword(), "", "", intrinsicInputWidth(l), true)
+				ui.Key("next")
+				labeledField(l, &r.next, locales.SettingsFullBackupNewPassword(), "", "", intrinsicInputWidth(l), true)
 				spec := kit.ButtonSpec{Label: locales.SettingsFullBackupConfirmChange(), Disabled: r.busy != repoIdle}
-				if btn(l, c.Key("confirm"), spec, outlineBtn(l, shape(l, 2.5, 3, 0, kit.TextSM, kit.WeightNormal), t.Muted), r.busy == repoPassword) {
+				ui.Key("confirm")
+				if btn(l, spec, outlineBtn(l, shape(l, 2.5, 3, 0, kit.TextSM, kit.WeightNormal), t.Muted), r.busy == repoPassword) {
 					r.changeRecoveryPassword()
 				}
 			})
@@ -355,7 +408,7 @@ func (r *RepositoryBackup) changePassword(c ui.C) {
 }
 
 // Dialogs 声明恢复预检通过后的确认与删除确认（浮层，不占版面）。
-func (r *RepositoryBackup) Dialogs(c ui.C) {
+func (r *RepositoryBackup) Dialogs() {
 	l := r.Look
 	var spec kit.ConfirmSpec
 	spec = kit.ConfirmSpec{
@@ -371,7 +424,8 @@ func (r *RepositoryBackup) Dialogs(c ui.C) {
 		}
 		spec.Message = locales.SettingsFullBackupRestoreConfirmMessage(items, assets, domains)
 	}
-	switch l.ConfirmDialog(c.Key("restore"), &r.previewConfirm, spec) {
+	ui.Key("restore")
+	switch l.ConfirmDialog(&r.previewConfirm, spec) {
 	case kit.ConfirmAccepted:
 		r.restore()
 	case kit.ConfirmDismissed:
@@ -381,7 +435,8 @@ func (r *RepositoryBackup) Dialogs(c ui.C) {
 		Open: r.deleteTarget != nil, Title: locales.SettingsFullBackupDeleteTitle(), Message: locales.SettingsFullBackupDeleteMessage(),
 		ConfirmText: locales.CommonDelete(), CancelText: locales.CommonCancel(), Destructive: true, Loading: r.deleting,
 	}
-	switch l.ConfirmDialog(c.Key("delete"), &r.deleteConfirm, spec) {
+	ui.Key("delete")
+	switch l.ConfirmDialog(&r.deleteConfirm, spec) {
 	case kit.ConfirmAccepted:
 		r.removeSnapshot()
 	case kit.ConfirmDismissed:

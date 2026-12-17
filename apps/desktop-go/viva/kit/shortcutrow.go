@@ -9,14 +9,14 @@ import (
 // `flex items-center justify-between px-4 py-5 border-b border-border/50 last:border-0 hover:bg-muted/10`）：
 // 与 SettingItem 的差别是内边距 py-5、分隔线 border-border/50、悬停 bg-muted/10，左侧 `flex-1 min-w-0 mr-8`，
 // 右侧 `flex items-center gap-4 flex-shrink-0`。left 与 right 分别声明两侧内容。
-func (l *Look) ShortcutRow(c ui.C, last bool, left, right func()) {
+func (l *Look) ShortcutRow(last bool, left, right func()) {
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	pad := [4]float32{l.Space(5), l.Space(4), l.Space(5), l.Space(4)} // py-5 px-4
 	if !last {
 		pad[2]++ // border-b 占 1px，画在行盒的最底部
 	}
-	ui.Row(c).FillWidth().
+	ui.Row().FillWidth().
 		Items(ui.Center).
 		Justify(ui.Between).
 		PadSides(pad[0], pad[1], pad[2], pad[3]).
@@ -36,7 +36,9 @@ func (l *Look) ShortcutRow(c ui.C, last bool, left, right func()) {
 			d.Canvas.Fill(line, d.Fade(l.Col(t.Border.WithAlpha(0.5))))
 		}).
 		Children(func() {
-			ui.Column(c.Key("left")).Grow(1).Shrink(1).Basis(0).MinWidth(0).MarginRight(l.Rem(2)).Children(left) // flex-1 min-w-0 mr-8
-			ui.Row(c.Key("right")).Shrink(0).Items(ui.Center).Gap(l.Rem(1)).Children(right)                      // gap-4 flex-shrink-0
+			ui.Key("left")
+			ui.Column().Grow(1).Shrink(1).Basis(0).MinWidth(0).MarginRight(l.Rem(2)).Children(left) // flex-1 min-w-0 mr-8
+			ui.Key("right")
+			ui.Row().Shrink(0).Items(ui.Center).Gap(l.Rem(1)).Children(right) // gap-4 flex-shrink-0
 		})
 }

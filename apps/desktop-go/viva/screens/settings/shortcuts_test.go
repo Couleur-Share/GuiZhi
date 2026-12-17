@@ -10,7 +10,6 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/native/services/servicestest"
@@ -22,7 +21,7 @@ import (
 // openShortcuts 打开「快捷键」页；svc 为 nil 表示外壳没接快捷键服务。
 func openShortcuts(t *testing.T, svc *servicestest.Shortcuts, env *sysEnv) *rig {
 	t.Helper()
-	return openPage(t, func(look *kit.Look) func(c ui.C) {
+	return openPage(t, func(look *kit.Look) func() {
 		s := &sscreen.Shortcuts{Look: look, Guard: env.guard(), Wake: func() {}}
 		if svc != nil {
 			s.Service = svc
@@ -363,7 +362,7 @@ func TestShortcutsStaleLoadDoesNotOverwriteLocalEdit(t *testing.T) {
 	t.Cleanup(release) // 失败提前退出时也要放行，免得后台 goroutine 泄漏
 
 	env := newEnv()
-	r := openPage(t, func(look *kit.Look) func(c ui.C) {
+	r := openPage(t, func(look *kit.Look) func() {
 		s := &sscreen.Shortcuts{Look: look, Guard: env.guard(), Wake: func() {}, Service: g}
 		t.Cleanup(s.Close)
 		return s.Page

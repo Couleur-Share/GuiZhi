@@ -287,8 +287,8 @@ func (s *smoke) waitUI(timeout time.Duration, cond func() bool) bool {
 }
 
 // view 是窗口的界面：阅读区铺满内容区，岛按需由宿主打开；float 是更高层的原生色块，tree 是同层色块。
-func (s *smoke) view(c ui.C) {
-	ui.Column(c).Fill().Draw(func(d *ui.DrawContext) {
+func (s *smoke) view() {
+	ui.Column().Fill().Draw(func(d *ui.DrawContext) {
 		d.Canvas.Fill(d.Rect, s.bg)
 		if s.shown {
 			bounds := d.Rect
@@ -303,12 +303,14 @@ func (s *smoke) view(c ui.C) {
 	})
 	if v := s.host.Viewer(); v.Active() {
 		// 与知识库的整窗浮层（screens/library/detailviewer.go）同一层、同一套次序：遮罩先画，岛握手之后原生视图盖住它。
-		ui.Overlay(c.Key("viewer"), ui.OverlaySpec{Band: kit.BandViewer, Bounds: c.Bounds()}).
+		ui.Key("viewer")
+		ui.Overlay(ui.OverlaySpec{Band: kit.BandViewer, Bounds: ui.PageBounds()}).
 			Draw(func(d *ui.DrawContext) { d.Canvas.Fill(d.Rect, gfx.Color{Alpha: 0.88}) }).
 			DrawOver(func(d *ui.DrawContext) { v.Frame(d.Canvas, d.Rect) })
 	}
 	if f := s.float; f != nil {
-		ui.Overlay(c.Key("float"), ui.OverlaySpec{Band: f.band, Bounds: f.rect}).Draw(func(d *ui.DrawContext) {
+		ui.Key("float")
+		ui.Overlay(ui.OverlaySpec{Band: f.band, Bounds: f.rect}).Draw(func(d *ui.DrawContext) {
 			d.Canvas.Fill(d.Rect, f.col)
 		})
 	}
@@ -335,7 +337,7 @@ func (s *smoke) runApp(want map[string]bool) *report {
 	page := ui.NewPage(ui.PageConfig{View: s.view, Theme: &s.theme, Background: &s.bg, Invalidator: &s.inv})
 	origin := gfx.Point{X: 60, Y: 40}
 	err := vapp.RunApplication(func(a *vapp.Application) error {
-		config := ui.Configure(page, vapp.Config{
+		config := kit.ConfigurePage(page, vapp.Config{
 			Title: "reader-smoke", Class: smokeClass, Width: contentW, Height: contentH, Origin: &origin,
 			Web: s.web, Invalidator: &s.inv, OnWake: s.drain,
 		})

@@ -40,18 +40,20 @@ func (v Scroll2D) RowsView(origin, below float32) ScrollView {
 //
 // 是否溢出用上一帧布局的结果判断（与 ScrollArea 同，首帧之后要再画一帧才稳定）。
 // 滚轮：横向滚轮或 Shift+滚轮走横向（Viva 的 Sideways 区自带）。拇指暂不可拖（与 ScrollArea 一致，台账 B-031 的范围之外）。
-func (l *Look) ScrollArea2D(c ui.C, body func(Scroll2D)) ui.Box {
+func (l *Look) ScrollArea2D(body func(Scroll2D)) ui.Box {
 	var (
 		state    *ui.ScrollState
 		vertical bool
 		horiz    bool
 	)
-	outer := ui.Column(c).FillWidth().Grow(1).MinHeight(0)
+	outer := ui.Column().FillWidth().Grow(1).MinHeight(0)
 	return outer.Children(func() {
-		ui.Row(c.Key("2d-body")).FillWidth().Grow(1).MinHeight(0).Children(func() {
+		ui.Key("2d-body")
+		ui.Row().FillWidth().Grow(1).MinHeight(0).Children(func() {
 			// 不写 FillHeight：滚动区的高度没有自己的尺寸时，它的偏好高度只算内边距（内容是它自己的事），
 			// 写了就按内容高度往上传，把整条祖先链撑出窗口；行里的容器本来就会撑满行高。
-			box := ui.Scroll(c.Key("2d-area")).Sideways().Grow(1).MinWidth(0)
+			ui.Key("2d-area")
+			box := ui.Scroll().Sideways().Grow(1).MinWidth(0)
 			state = box.ScrollState()
 			vertical = state.Content > state.Viewport+0.5
 			horiz = state.ContentWidth > state.ViewportWidth+0.5
@@ -64,18 +66,21 @@ func (l *Look) ScrollArea2D(c ui.C, body func(Scroll2D)) ui.Box {
 			box.DrawOver(func(d *ui.DrawContext) { l.settleReach(d, area) }).Children(func() { body(view) })
 			l.reach.leave()
 			if vertical {
-				ui.Column(c.Key("2d-vbar")).Width(scrollbarPx).FillHeight().Shrink(0).Draw(func(d *ui.DrawContext) {
+				ui.Key("2d-vbar")
+				ui.Column().Width(scrollbarPx).FillHeight().Shrink(0).Draw(func(d *ui.DrawContext) {
 					l.paintBarV(d, state)
 				})
 			}
 		})
 		if horiz {
-			ui.Row(c.Key("2d-hbar")).FillWidth().Height(scrollbarPx).Shrink(0).Children(func() {
-				ui.Row(c.Key("2d-htrack")).Grow(1).MinWidth(0).FillHeight().Draw(func(d *ui.DrawContext) {
+			ui.Key("2d-hbar")
+			ui.Row().FillWidth().Height(scrollbarPx).Shrink(0).Children(func() {
+				ui.Key("2d-htrack")
+				ui.Row().Grow(1).MinWidth(0).FillHeight().Draw(func(d *ui.DrawContext) {
 					l.paintBarH(d, state)
 				})
 				if vertical {
-					ui.Slot(c.Key("2d-corner")).Size(scrollbarPx, scrollbarPx).Shrink(0)
+					ui.Slot().Size(scrollbarPx, scrollbarPx).Shrink(0)
 				}
 			})
 		}

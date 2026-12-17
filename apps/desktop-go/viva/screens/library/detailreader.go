@@ -151,10 +151,10 @@ func (p *panelState) readerFind(kind reader.ViewKind) (query string, index int) 
 }
 
 // readerRequest 把界面状态整理成这一帧阅读区的期望。
-func (s *Screen) readerRequest(c ui.C, item services.LibraryItem, caps ItemCaps, active ReadingTab) reader.Request {
+func (s *Screen) readerRequest(item services.LibraryItem, caps ItemCaps, active ReadingTab) reader.Request {
 	p := &s.detail.panel
 	view := s.readerViewOf(item, caps, active)
-	s.detail.viewportW = s.Look.ViewportWidth(c)
+	s.detail.viewportW = s.Look.ViewportWidth()
 	req := reader.Request{
 		ItemID: item.ID, Tab: reader.Tab(active), View: view, CatalogOpen: p.catalogOpen,
 		Theme: readerTheme(s.Look, s.detail.viewportW), Lang: readerLang(),
@@ -201,21 +201,22 @@ func (s *Screen) SuspendReadOnlyReader() bool {
 }
 
 // readerArea 是阅读区的那一格（min-h-0 flex-1）：有岛就把原生视图放在它的矩形上；岛不可用时画「读取失败」与重试。
-func (s *Screen) readerArea(c ui.C, item services.LibraryItem, caps ItemCaps, active ReadingTab) {
+func (s *Screen) readerArea(item services.LibraryItem, caps ItemCaps, active ReadingTab) {
 	if s.themedOn() { // 编辑态时 Bind 已让 AI 阅读退出，这里自然不会进来
-		s.themedArea(c, item, caps, active)
+		s.themedArea(item, caps, active)
 		return
 	}
-	col := ui.Column(c.Key("reader")).FillWidth().Grow(1).MinHeight(0)
+	ui.Key("reader")
+	col := ui.Column().FillWidth().Grow(1).MinHeight(0)
 	host := s.readerHost
 	notices := s.snapshotPaneOn(caps)
 	if host == nil {
 		if notices { // 没有岛时阅读区留白，但快照的状态与通知条是原生的，照样显示
-			col.Children(func() { s.snapshotNotices(c, item) })
+			col.Children(func() { s.snapshotNotices(item) })
 		}
 		return
 	}
-	req := s.readerRequest(c, item, caps, active)
+	req := s.readerRequest(item, caps, active)
 	failure := host.Failure(req)
 	paint := func(d *ui.DrawContext) {
 		if failure == nil {
@@ -223,24 +224,29 @@ func (s *Screen) readerArea(c ui.C, item services.LibraryItem, caps ItemCaps, ac
 		}
 	}
 	body := func() {
-		if failure != nil && s.Look.LoadErrorState(c.Key("reader-error"), failure.Error()) {
-			host.Retry()
+		if failure != nil {
+			ui.Key("reader-error")
+			if s.Look.LoadErrorState(failure.Error()) {
+				host.Retry()
+			}
 		}
 	}
 	// 完成编辑失败的红字条在岛的上面（渲染层 ReconstructionReader 里 error 段落在编辑区之前）：有红字条时岛让到它下面的那一格，
 	// 没有时仍是整格——平时的节点结构不变。
 	if msg := s.editError(item, active); msg != "" {
 		col.Children(func() {
-			s.editBanner(c, msg)
-			ui.Column(c.Key("reader-island")).FillWidth().Grow(1).MinHeight(0).Draw(paint).Children(body)
+			s.editBanner(msg)
+			ui.Key("reader-island")
+			ui.Column().FillWidth().Grow(1).MinHeight(0).Draw(paint).Children(body)
 		})
 		return
 	}
 	// 网页快照页的通知条（读取中、失败、没有快照、已编辑、缺失资源）在岛的上面，渲染层 WebSnapshotPane 里同序；这一页上岛总是让到条的下面一格。
 	if notices {
 		col.Children(func() {
-			s.snapshotNotices(c, item)
-			ui.Column(c.Key("reader-island")).FillWidth().Grow(1).MinHeight(0).Draw(paint).Children(body)
+			s.snapshotNotices(item)
+			ui.Key("reader-island")
+			ui.Column().FillWidth().Grow(1).MinHeight(0).Draw(paint).Children(body)
 		})
 		return
 	}

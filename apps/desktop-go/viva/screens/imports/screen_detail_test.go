@@ -589,6 +589,7 @@ func TestDetailNodeseekPendingCancelAndClose(t *testing.T) {
 		if node, ok := r.node(gfx.RoleButton, locales.ImportsNodeseekVerifying()); !ok || !node.Disabled {
 			t.Fatal("等待验证时主按钮应写「等待网页验证…」并禁用")
 		}
+		waitFor(t, "已发起验证", func() bool { return len(calls()) >= 1 })
 		r.click(gfx.RoleButton, locales.CommonCancel())
 		waitFor(t, "验证结束、按钮恢复", func() bool { return idle(r) })
 		if got := calls(); !slices.Equal(got, []string{"verify:task-1", "cancel"}) {

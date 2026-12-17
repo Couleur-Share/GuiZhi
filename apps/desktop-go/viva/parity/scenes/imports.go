@@ -10,7 +10,6 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
-	"github.com/vivaui/viva/ui"
 
 	"guizhi-mygo-shell/native/services"
 	"guizhi-mygo-shell/viva/kit"
@@ -345,7 +344,7 @@ type importsSteps func(s *headless.Session, e *importsEnv) error
 // 放在场景值上共享会让一次渲染的步骤去操作另一次渲染的 Store。
 func importsScene(id string, opt importsOptions, steps importsSteps, waivers ...parity.Waiver) parity.Scene {
 	waivers = append(append([]parity.Waiver{}, letterSpacingWaivers...), waivers...)
-	prepare := func(look *kit.Look) (func(c ui.C), func(s *headless.Session) error) {
+	prepare := func(look *kit.Look) (func(), func(s *headless.Session) error) {
 		fix, err := parity.LoadImportsFixture()
 		if err != nil {
 			panic(err) // 夹具是编译进来的常量，解码失败是程序错误
@@ -379,9 +378,9 @@ func importsScene(id string, opt importsOptions, steps importsSteps, waivers ...
 				shellscreen.ModuleImports: {Panel: screen.Panel, Workspace: screen.Workspace},
 			},
 		}
-		view := func(c ui.C) {
+		view := func() {
 			w.ActiveImports = store.View().ActiveCount
-			w.View(c)
+			w.View()
 			screen.EndFrame() // 根每帧都收尾（root.go）：文档站页这一帧没画出来就摘掉它的轮询
 		}
 		var run func(s *headless.Session) error
@@ -392,7 +391,7 @@ func importsScene(id string, opt importsOptions, steps importsSteps, waivers ...
 	}
 	return parity.Scene{
 		ID: id,
-		Build: func(look *kit.Look) func(c ui.C) {
+		Build: func(look *kit.Look) func() {
 			view, _ := prepare(look)
 			return view
 		},

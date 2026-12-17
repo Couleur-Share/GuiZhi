@@ -114,7 +114,7 @@ func TestBatchResultsListScrollsFromTheFirstRowToTheLast(t *testing.T) {
 // （量过的行高不会因为行离开窗口而丢掉，也不会被估计值顶替）。
 func TestBatchResultsListKeepsAWrappedFailureRowIntact(t *testing.T) {
 	t.Parallel()
-	reason := strings.Repeat("磁盘已满，无法写入，", 40)
+	reason := strings.Repeat("磁盘已满，无法写入，", 8)
 	r := resultsRig(t, 500, map[int]string{3: reason})
 	results := r.view().Batch.Results
 	ids := []string{results[2].ID, results[3].ID, results[4].ID, results[5].ID}

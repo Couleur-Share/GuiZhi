@@ -66,15 +66,15 @@ const (
 )
 
 // handOffToToolbar 要求把焦点交给工具条（组合筛选入口因筛选取消而卸载时，免得焦点落到页面起点）。
-func (s *Screen) handOffToToolbar(c ui.C) {
+func (s *Screen) handOffToToolbar() {
 	s.pane.toolbarFocus = toolbarFocusWanted
-	c.Canvas().RequestFrame() // 命中区要在下一帧登记，别等输入事件
+	ui.Canvas().RequestFrame() // 命中区要在下一帧登记，别等输入事件
 }
 
 // toolbarHit 回答这一帧要不要把工具条登记成命中区，并推进交接进度。
-func (s *Screen) toolbarHit(c ui.C) bool {
+func (s *Screen) toolbarHit() bool {
 	p := &s.pane
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	switch p.toolbarFocus {
 	case toolbarFocusWanted:
 		canvas.RequestFocus(p.toolbarID) // 命中区就在这一帧登记，请求在这一帧末尾生效
@@ -92,43 +92,45 @@ func (s *Screen) toolbarHit(c ui.C) bool {
 // listToolbar 是列表工具条（渲染层 ItemListToolbar）：条目总数、筛选摘要、（回收站里的）清空入口、排序下拉与视图切换。
 // flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b border-border px-3 py-1：放不下时折到下一行。
 // 卡片视图与列表视图共用这一条，切换按钮的位置因此保持一致。
-func (s *Screen) listToolbar(c ui.C, v View) {
+func (s *Screen) listToolbar(v View) {
 	l := s.Look
 	t := l.T
 	list := v.List
 	// tabIndex={-1}：不在 Tab 顺序里，但能被程序（组合筛选入口卸载后）与点击聚焦；focus:outline-none，没有聚焦环。
-	tc := c.Key("toolbar")
-	s.pane.toolbarID = ui.ID(tc)
-	bar := ui.Flow(tc).FillWidth().Shrink(0).MinHeight(l.Rem(2.25)).Items(ui.Center).
+	ui.Key("toolbar")
+	s.pane.toolbarID = ui.ID()
+	bar := ui.Flow().FillWidth().Shrink(0).MinHeight(l.Rem(2.25)).Items(ui.Center).
 		Gap(l.Space(1)).LineGap(l.Space(1)).
 		PadSides(l.Space(1), l.Space(3), l.Space(1)+1, l.Space(3))
-	if s.toolbarHit(c) {
+	if s.toolbarHit() {
 		bar = bar.HitWith(s.pane.toolbarID, "", gfx.HitOptions{SkipTab: true})
 	}
 	bar.Draw(func(d *ui.DrawContext) { l.PaintEdge(d, kit.EdgeBottom, 1, t.Border) }).
 		Children(func() {
 			// mr-auto text-xs tabular-nums text-muted-foreground：吃掉这一行的剩余宽度，把后面的控件推到行尾。
-			l.Text(c.Key("count"), locales.LibraryItemCount(list.Total), kit.TextXS, kit.WeightNormal, t.MutedForeground).Grow(1)
-			s.filterSummary(c, v)
+			ui.Key("count")
+			l.Text(locales.LibraryItemCount(list.Total), kit.TextXS, kit.WeightNormal, t.MutedForeground).Grow(1)
+			s.filterSummary(v)
 			if v.Filters.Scope == services.LibraryScopeTrash && len(list.Entries) > 0 {
-				s.emptyTrashButton(c)
+				s.emptyTrashButton()
 			}
-			s.sortButton(c, list)
-			s.viewToggle(c)
+			s.sortButton(list)
+			s.viewToggle()
 		})
-	s.sortMenuView(c, list)
+	s.sortMenuView(list)
 }
 
 // emptyTrashButton 是回收站里的「清空回收站」：inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs
 // text-destructive transition-colors hover:bg-destructive/10。点击打开确认框，确认后才清空（渲染层 onRequestEmptyTrash）。
-func (s *Screen) emptyTrashButton(c ui.C) {
+func (s *Screen) emptyTrashButton() {
 	l := s.Look
 	t := l.T
 	style := kit.ButtonStyle{
 		PadX: l.Space(1.5), PadY: l.Space(1), Radius: l.Rem(0.75) - 2, Gap: l.Space(1), Text: kit.TextXS, Weight: kit.WeightNormal,
 		Fg: t.Destructive, BgHover: t.Destructive.WithAlpha(0.1), Transition: kit.DurationDefault,
 	}
-	b := l.Button(c.Key("empty-trash"), kit.ButtonSpec{Label: locales.LibraryEmptyTrash(), Icon: icons.Trash2, IconSize: l.Rem(0.875)}, style)
+	ui.Key("empty-trash")
+	b := l.Button(kit.ButtonSpec{Label: locales.LibraryEmptyTrash(), Icon: icons.Trash2, IconSize: l.Rem(0.875)}, style)
 	if b.Clicked() {
 		s.openConfirm(confirmEmptyTrash, nil)
 	}
@@ -137,24 +139,24 @@ func (s *Screen) emptyTrashButton(c ui.C) {
 // sortButton 是排序下拉的触发钮：inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-1 text-xs text-muted-foreground
 // transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50；
 // 文字最宽 7rem 超出截断，右边是 h-3.5 w-3.5 的箭头，展开时转 180°。搜索中禁用。
-func (s *Screen) sortButton(c ui.C, list ListView) {
+func (s *Screen) sortButton(list ListView) {
 	l := s.Look
 	t := l.T
 	p := &s.pane
 	searching := searchActive(list)
 	label := sortLabel(list)
-	c = c.Key("sort")
-	id := ui.ID(c)
+	ui.Key("sort")
+	id := ui.ID()
 	// aria-haspopup="menu" 的按钮在浏览器的可访问树里是 combobox（与「创建方式」同理）。
 	opts := gfx.HitOptions{Role: gfx.RoleCombobox, Value: label, Disabled: searching, Expandable: true, Expanded: p.sortOpen}
 	if !searching {
 		opts.Cursor = gfx.PointerCursorHand
 	}
-	box := ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(0.5)).
+	box := ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(0.5)).
 		PadSides(l.Space(1), l.Space(1.5), l.Space(1), l.Space(1.5)).
 		HitWith(id, locales.LibrarySortBy()+": "+label, opts)
 	l.TabStop(box)
-	ph := l.HoverProgress(c, id, 0, box.State().Hovered && !searching, kit.DurationDefault)
+	ph := l.HoverProgress(id, 0, box.State().Hovered && !searching, kit.DurationDefault)
 	bg := t.Accent.WithAlpha(ph)
 	fg := kit.MixToken(t.MutedForeground, t.Foreground, ph)
 	if searching {
@@ -166,8 +168,10 @@ func (s *Screen) sortButton(c ui.C, list ListView) {
 		}
 		l.PaintSurface(d, kit.Surface{Bg: bg, Radius: l.Rem(0.75) - 2})
 	}).DrawOver(func(d *ui.DrawContext) { p.sortRect = d.Rect }).Children(func() {
-		l.Text(c.Key("label"), label, kit.TextXS, kit.WeightNormal, fg, kit.Ellipsis()).MaxWidth(l.Rem(7)).Shrink(1)
-		l.RotatingChevron(c.Key("chevron"), id, l.Rem(0.875), p.sortOpen, fg, kit.DurationDefault)
+		ui.Key("label")
+		l.Text(label, kit.TextXS, kit.WeightNormal, fg, kit.Ellipsis()).MaxWidth(l.Rem(7)).Shrink(1)
+		ui.Key("chevron")
+		l.RotatingChevron(id, l.Rem(0.875), p.sortOpen, fg, kit.DurationDefault)
 	})
 	if box.Clicked() {
 		if p.sortOpen {
@@ -182,7 +186,7 @@ func (s *Screen) sortButton(c ui.C, list ListView) {
 
 // sortMenuView 声明排序菜单：当前项前面是 primary 色的对勾，其余项留一个同样宽的空槽，文字对齐。
 // 每一帧都要经过 ContextMenu：关着的那一帧它负责复位。
-func (s *Screen) sortMenuView(c ui.C, list ListView) {
+func (s *Screen) sortMenuView(list ListView) {
 	l := s.Look
 	p := &s.pane
 	current := currentSort(list)
@@ -197,7 +201,8 @@ func (s *Screen) sortMenuView(c ui.C, list ListView) {
 		items = append(items, item)
 	}
 	keep := p.sortRect
-	if l.ContextMenu(c.Key("sort-menu"), &p.sortMenu, kit.MenuSpec{Open: p.sortOpen, X: p.sortAt.X, Y: p.sortAt.Y, Items: items, Keep: &keep}) {
+	ui.Key("sort-menu")
+	if l.ContextMenu(&p.sortMenu, kit.MenuSpec{Open: p.sortOpen, X: p.sortAt.X, Y: p.sortAt.Y, Items: items, Keep: &keep}) {
 		p.sortOpen = false
 	}
 }
@@ -218,48 +223,49 @@ func viewOptions() []viewOption {
 // viewToggle 是卡片/列表的切换：relative flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-muted/30，
 // 里面一块 bg-primary 的滑块（absolute h-full w-1/2 rounded-[3px]，left 在 0% 与 50% 之间过渡 duration-base ease-standard）
 // 垫在两枚 p-1.5 的图标按钮下面；选中的图标是 primary-foreground，其余 muted-foreground、悬停 foreground。
-func (s *Screen) viewToggle(c ui.C) {
+func (s *Screen) viewToggle() {
 	l := s.Look
 	t := l.T
 	mode := s.ViewMode()
-	c = c.Key("view-toggle")
-	id := ui.ID(c)
+	ui.Key("view-toggle")
+	id := ui.ID()
 	radius := l.Rem(0.75) - 2 // rounded-md
 	target := float32(0)
 	if mode == ViewList {
 		target = 1
 	}
 	motion := l.Motion(kit.DurationBase, kit.EaseStandard)
-	ui.Row(c).Shrink(0).Items(ui.Center).Pad(1).
+	ui.Row().Shrink(0).Items(ui.Center).Pad(1).
 		Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, kit.Surface{Bg: t.Muted.WithAlpha(0.3), Border: t.Border, BorderW: 1, Radius: radius})
 			frac := d.Canvas.Animate(id, 0, target, motion)
 			paintToggleThumb(d, t.Primary, frac, radius-1)
 		}).Children(func() {
 		for _, o := range viewOptions() {
-			s.viewButton(c, o.mode, o.label, o.icon, mode == o.mode)
+			s.viewButton(o.mode, o.label, o.icon, mode == o.mode)
 		}
 	})
 }
 
 // viewButton 是切换里的一枚：relative z-10 p-1.5，图标 h-3.5 w-3.5，颜色走 transition-colors duration-base。
-func (s *Screen) viewButton(c ui.C, mode, label string, icon gfx.Icon, active bool) {
+func (s *Screen) viewButton(mode, label string, icon gfx.Icon, active bool) {
 	l := s.Look
 	t := l.T
-	c = c.Key(mode)
-	id := ui.ID(c)
-	box := ui.Row(c).Pad(l.Space(1.5)).Items(ui.Center).Justify(ui.Center).
+	ui.Key(mode)
+	id := ui.ID()
+	box := ui.Row().Pad(l.Space(1.5)).Items(ui.Center).Justify(ui.Center).
 		HitWith(id, label, gfx.HitOptions{Role: gfx.RoleButton, Selected: active, Hint: label, Cursor: gfx.PointerCursorHand})
 	l.TabStop(box)
-	pa := l.HoverProgress(c, id, 0, active, kit.DurationBase)
-	ph := l.HoverProgress(c, id, 1, box.State().Hovered && !active, kit.DurationBase)
+	pa := l.HoverProgress(id, 0, active, kit.DurationBase)
+	ph := l.HoverProgress(id, 1, box.State().Hovered && !active, kit.DurationBase)
 	fg := kit.MixToken(kit.MixToken(t.MutedForeground, t.Foreground, ph), t.PrimaryForeground, pa)
 	box.Draw(func(d *ui.DrawContext) {
 		if d.State.FocusVisible {
 			l.PaintRingBand(d, 2, t.Primary.WithAlpha(0.5), 0)
 		}
 	}).Children(func() {
-		l.Icon(c.Key("icon"), icon, l.Rem(0.875), fg)
+		ui.Key("icon")
+		l.Icon(icon, l.Rem(0.875), fg)
 	})
 	if box.Clicked() {
 		s.setViewMode(mode)

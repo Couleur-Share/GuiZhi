@@ -25,56 +25,60 @@ type toolsUI struct {
 
 // Toolbar 画阅读工具条里属于 AI 阅读的那几个控件（知识库的工具条在「编辑」之后调用）：
 // 查看新稿 / 返回当前版、切换到新版、「阅读页设置」菜单（有页面时）或「重新生成」（没有页面但有已结束的任务时）。
-func (s *Screen) Toolbar(c ui.C) {
+func (s *Screen) Toolbar() {
 	if !s.Active() || !s.pane.Toolbar.Show {
 		return
 	}
 	l := s.Look
 	tb := s.pane.Toolbar
-	c = c.Key("themed-toolbar")
+	ui.Key("themed-toolbar")
 	style := s.compactButton()
 	// 渲染层的容器：<div className="flex shrink-0 items-center gap-1">，第一个子项是给目录钮的空挂载点（零宽，但前后各占一个 gap）。
-	ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(1)).MarginLeft(-l.Space(0.5)).Children(func() {
-		ui.Spacer(c.Key("mount")).Width(0).Height(0).Shrink(0).Grow(0)
+	ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).MarginLeft(-l.Space(0.5)).Children(func() {
+		ui.Spacer().Width(0).Height(0).Shrink(0).Grow(0)
 		if tb.PreviewToggle {
 			label := locales.ThemedReadingReaderPreviewDraft()
 			if tb.PreviewOpen {
 				label = locales.ThemedReadingReaderBackToCurrent()
 			}
-			if l.Button(c.Key("preview"), kit.ButtonSpec{Label: label}, style).Clicked() {
+			ui.Key("preview")
+			if l.Button(kit.ButtonSpec{Label: label}, style).Clicked() {
 				s.Reading.TogglePreview()
 			}
 		}
 		if tb.SwitchLatest {
-			if l.Button(c.Key("latest"), kit.ButtonSpec{Label: locales.ThemedReadingReaderSwitchLatest()}, style).Clicked() {
+			ui.Key("latest")
+			if l.Button(kit.ButtonSpec{Label: locales.ThemedReadingReaderSwitchLatest()}, style).Clicked() {
 				s.Reading.AdoptLatest()
 			}
 		}
 		if tb.StartOver {
 			spec := kit.ButtonSpec{Label: locales.ThemedReadingReaderStartOver(), Disabled: tb.StartOverDisabled}
-			if l.Button(c.Key("start-over"), spec, style).Clicked() {
+			ui.Key("start-over")
+			if l.Button(spec, style).Clicked() {
 				s.Reading.OpenSetup(SetupNew)
 			}
 		}
 		if tb.Tools {
-			s.toolsButton(c.Key("tools"))
+			ui.Key("tools")
+			s.toolsButton()
 		}
 	})
 }
 
 // toolsButton 是「阅读页设置」按钮：点击展开菜单，菜单锚在按钮左下。
-func (s *Screen) toolsButton(c ui.C) {
+func (s *Screen) toolsButton() {
 	l := s.Look
 	t := l.T
 	u := &s.tools
 	name := locales.ThemedReadingReaderSettings()
-	id := ui.ID(c)
+	id := ui.ID()
 	// inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground；
 	// aria-haspopup="menu"：可访问树里是 combobox。没有边框、图标是 12px 的向下箭头；状态直接切换。
-	box := ui.Row(c).Shrink(0).Items(ui.Center).Gap(l.Space(1)).Height(l.Rem(2)).PadSides(0, l.Space(2), 0, l.Space(2)).
+	box := ui.Row().Shrink(0).Items(ui.Center).Gap(l.Space(1)).Height(l.Rem(2)).PadSides(0, l.Space(2), 0, l.Space(2)).
 		HitWith(id, name, gfx.HitOptions{Role: gfx.RoleCombobox, Value: name, Expandable: true, Expanded: u.open, Cursor: gfx.PointerCursorHand})
 	l.TabStop(box)
-	ph := l.HoverProgress(c, id, 0, box.State().Hovered, kit.DurationNone)
+	ph := l.HoverProgress(id, 0, box.State().Hovered, kit.DurationNone)
 	radius := l.Rem(0.75) - 2
 	box = box.Draw(func(d *ui.DrawContext) {
 		u.btn = d.Rect
@@ -85,8 +89,10 @@ func (s *Screen) toolsButton(c ui.C) {
 	})
 	box.Children(func() {
 		ink := kit.MixToken(t.MutedForeground, t.Foreground, ph)
-		l.Text(c.Key("label"), name, kit.TextXS, kit.WeightNormal, ink)
-		l.Icon(c.Key("chevron"), icons.ChevronDown, l.Rem(0.75), ink)
+		ui.Key("label")
+		l.Text(name, kit.TextXS, kit.WeightNormal, ink)
+		ui.Key("chevron")
+		l.Icon(icons.ChevronDown, l.Rem(0.75), ink)
 	})
 	if box.Clicked() {
 		if u.open {
@@ -99,16 +105,20 @@ func (s *Screen) toolsButton(c ui.C) {
 }
 
 // Dialogs 在每一帧都要经过（对话框与菜单靠它复位）：生成设置、删除确认、「阅读页设置」菜单、资料面板。
-func (s *Screen) Dialogs(c ui.C) {
-	c = c.Key("themed-dialogs")
-	s.setupDialog(c.Key("setup"))
-	s.deleteDialog(c.Key("delete"))
-	s.toolsMenu(c.Key("menu"))
-	s.panelDialog(c.Key("panel"))
+func (s *Screen) Dialogs() {
+	ui.Key("themed-dialogs")
+	ui.Key("setup")
+	s.setupDialog()
+	ui.Key("delete")
+	s.deleteDialog()
+	ui.Key("menu")
+	s.toolsMenu()
+	ui.Key("panel")
+	s.panelDialog()
 }
 
 // toolsMenu 声明菜单：项来自 ToolsMenu，点击后在后台执行（Invoke 会读写服务）。
-func (s *Screen) toolsMenu(c ui.C) {
+func (s *Screen) toolsMenu() {
 	u := &s.tools
 	// 工具栏不画（切回原文、编辑中、详情关了）时，没人能再点菜单按钮，菜单也不该留在屏幕上。
 	if !s.Active() || !s.pane.Toolbar.Show || !s.pane.Toolbar.Tools {
@@ -126,7 +136,7 @@ func (s *Screen) toolsMenu(c ui.C) {
 		}
 	}
 	keep := u.btn
-	if s.Look.ContextMenu(c, &u.menu, kit.MenuSpec{Open: u.open, X: u.at.X, Y: u.at.Y, Items: items, Keep: &keep}) {
+	if s.Look.ContextMenu(&u.menu, kit.MenuSpec{Open: u.open, X: u.at.X, Y: u.at.Y, Items: items, Keep: &keep}) {
 		u.open = false
 	}
 }
@@ -154,8 +164,8 @@ func toolIcon(id ToolID) gfx.Icon {
 }
 
 // deleteDialog 是「删除 AI 阅读页」确认：删除期间确认钮转圈；失败保留对话框（错误提示已弹出），成功后退回原文。
-func (s *Screen) deleteDialog(c ui.C) {
-	switch s.Look.ConfirmDialog(c, &s.del, kit.ConfirmSpec{
+func (s *Screen) deleteDialog() {
+	switch s.Look.ConfirmDialog(&s.del, kit.ConfirmSpec{
 		Open: s.attached && s.view.DeleteConfirm, Title: locales.ThemedReadingReaderDeleteTitle(),
 		Message: locales.ThemedReadingDeleteHint(), ConfirmText: locales.ThemedReadingReaderDelete(),
 		CancelText: locales.CommonCancel(), Destructive: true, Loading: s.view.Busy,
@@ -172,26 +182,30 @@ func (s *Screen) deleteDialog(c ui.C) {
 // Area 是阅读区这一格（知识库在 AI 阅读时用它代替原文视图）：提示条在上，主体在下。
 // island 是知识库提供的岛挂载函数（nil 表示没有宿主：对照与单测）：每一帧都调用一次，有页面文档时给 ViewSnapshot，
 // 其余给 ViewNone（让岛收起）；它自己决定怎样占位。
-func (s *Screen) Area(c ui.C, island func(c ui.C, v reader.View)) {
+func (s *Screen) Area(island func(v reader.View)) {
 	if !s.bound {
 		return
 	}
 	l := s.Look
-	c = c.Key("themed-area")
+	ui.Key("themed-area")
 	p := s.pane
 	view, live := s.IslandView()
-	ui.Column(c).FillWidth().Grow(1).MinHeight(0).Children(func() {
-		s.notices(c.Key("notices"))
+	ui.Column().FillWidth().Grow(1).MinHeight(0).Children(func() {
+		ui.Key("notices")
+		s.notices()
 		if live {
 			if island != nil {
-				island(c.Key("island"), view)
+				ui.Key("island")
+				island(view)
 			} else {
-				s.pageShell(c.Key("shell"))
+				ui.Key("shell")
+				s.pageShell()
 			}
 			return
 		}
 		if island != nil {
-			island(c.Key("island"), reader.View{Kind: reader.ViewNone})
+			ui.Key("island")
+			island(reader.View{Kind: reader.ViewNone})
 		}
 		// 渲染层：任务状态与读取提示的外层是 p-6；空态自带 p-8。
 		pad := l.Space(6)
@@ -201,56 +215,68 @@ func (s *Screen) Area(c ui.C, island func(c ui.C, v reader.View)) {
 		// <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">：内容矮时在区里居中；
 		// 高过区时浏览器两头各溢出一半，顶上那一半滚不到（滚动范围只到底部的一半）。这里用负的上边距让内容顶出视口一半，
 		// 滚动区的内容高度随之是「视口 + 溢出的一半」，与浏览器的滚动范围一致。内容自然高度取上一帧画出来的值。
-		l.ScrollAreaFlushView(c.Key("body"), [4]float32{}, func(v kit.ScrollView) {
+		ui.Key("body")
+		l.ScrollAreaFlushView([4]float32{}, func(v kit.ScrollView) {
 			var top float32
 			if h := s.bodyH; v.Viewport > 0 && h > v.Viewport {
 				top = -(h - v.Viewport) / 2
 			}
-			ui.Column(c.Key("body-in")).FillWidth().MinHeight(v.Viewport).MarginTop(top).Items(ui.Center).Justify(ui.Center).
+			ui.Key("body-in")
+			ui.Column().FillWidth().MinHeight(v.Viewport).MarginTop(top).Items(ui.Center).Justify(ui.Center).
 				Pad(pad).Draw(func(d *ui.DrawContext) {
 				if h := d.Rect.Height; math.Abs(float64(h-s.bodyH)) > 0.25 {
 					s.bodyH = h
-					d.Canvas.RequestFrame() // 内容高度变了：按新高度重排一次
+					l.RequestLayout(d) // 内容高度变了：按新高度重排一次
 				}
-			}).Children(func() { s.nativeBody(c.Key("native"), p) })
+			}).Children(func() {
+				ui.Key("native")
+				s.nativeBody(p)
+			})
 		}).FillWidth().Grow(1).MinHeight(0)
 	})
 }
 
 // notices 是页面上方的几条提示：只读、任务状态条、原文已更新、旧格式只读、图片省略。
-func (s *Screen) notices(c ui.C) {
+func (s *Screen) notices() {
 	p := s.pane
 	l := s.Look
 	show := p.ReadOnlyNote || (p.StatusStrip && s.view.Task != nil) || p.StaleNote || p.LegacyNote || s.docOmitted()
 	if !show {
 		return
 	}
-	ui.Column(c).FillWidth().Children(func() {
+	ui.Column().FillWidth().Children(func() {
 		if p.ReadOnlyNote {
-			s.noticePlain(c.Key("readonly"), locales.ThemedReadingReaderReadOnly(), l.Space(2))
+			ui.Key("readonly")
+			s.noticePlain(locales.ThemedReadingReaderReadOnly(), l.Space(2))
 		}
 		if p.StatusStrip && s.view.Task != nil {
-			s.statusCard(c.Key("status"), *s.view.Task, s.statusOptions(false), s.statusActions())
+			ui.Key("status")
+			s.statusCard(*s.view.Task, s.statusOptions(false), s.statusActions())
 		}
 		if p.StaleNote {
-			s.noticePlain(c.Key("stale"), locales.ThemedReadingReaderStale(), l.Space(1.5))
+			ui.Key("stale")
+			s.noticePlain(locales.ThemedReadingReaderStale(), l.Space(1.5))
 		}
 		if p.LegacyNote {
-			s.noticePlain(c.Key("legacy"), locales.ThemedReadingReaderLegacyReadOnly(), l.Space(1.5))
+			ui.Key("legacy")
+			s.noticePlain(locales.ThemedReadingReaderLegacyReadOnly(), l.Space(1.5))
 		}
 		if s.docOmitted() {
-			ui.Column(c.Key("omitted-box")).FillWidth().PadSides(l.Space(2), l.Space(4), 0, l.Space(4)).Children(func() {
-				s.noticeLine(c.Key("omitted"), locales.NativeThemedImagesOmitted())
+			ui.Key("omitted-box")
+			ui.Column().FillWidth().PadSides(l.Space(2), l.Space(4), 0, l.Space(4)).Children(func() {
+				ui.Key("omitted")
+				s.noticeLine(locales.NativeThemedImagesOmitted())
 			})
 		}
 	})
 }
 
 // noticePlain 是页面上方的一行提示（<p className="shrink-0 px-4 py-2 text-xs text-muted-foreground">）：没有底色，上下内边距 padY。
-func (s *Screen) noticePlain(c ui.C, text string, padY float32) {
+func (s *Screen) noticePlain(text string, padY float32) {
 	l := s.Look
-	ui.Column(c).FillWidth().PadSides(padY, l.Space(4), padY, l.Space(4)).Children(func() {
-		l.Text(c.Key("text"), text, kit.TextXS, kit.WeightNormal, l.T.MutedForeground, kit.Wrapped())
+	ui.Column().FillWidth().PadSides(padY, l.Space(4), padY, l.Space(4)).Children(func() {
+		ui.Key("text")
+		l.Text(text, kit.TextXS, kit.WeightNormal, l.T.MutedForeground, kit.Wrapped())
 	})
 }
 
@@ -260,13 +286,14 @@ func (s *Screen) docOmitted() bool {
 }
 
 // noticeLine 是一条提示：rounded-lg bg-muted px-3 py-2 text-xs。
-func (s *Screen) noticeLine(c ui.C, text string) {
+func (s *Screen) noticeLine(text string) {
 	l := s.Look
 	t := l.T
-	ui.Row(c).FillWidth().PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).Draw(func(d *ui.DrawContext) {
+	ui.Row().FillWidth().PadSides(l.Space(2), l.Space(3), l.Space(2), l.Space(3)).Draw(func(d *ui.DrawContext) {
 		l.PaintSurface(d, kit.Surface{Bg: t.Muted, Radius: l.Rem(0.5)})
 	}).Children(func() {
-		l.Text(c.Key("text"), text, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+		ui.Key("text")
+		l.Text(text, kit.TextXS, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
 	})
 }
 
@@ -286,63 +313,74 @@ func (s *Screen) statusActions() statusActions {
 
 // pageShell 是没有岛宿主时页面位置的占位（对照与单测）：一个文档容器，可访问名是页面的标题行，
 // 好让无头测试断言「此刻显示的是 AI 阅读页」。
-func (s *Screen) pageShell(c ui.C) {
+func (s *Screen) pageShell() {
 	l := s.Look
 	if s.BlankPage {
 		// 对照：渲染层一侧的页面本体（阅读岛）被隐去，只留一块占位的空白，不画标题行也不进可访问树。
-		ui.Column(c).FillWidth().Grow(1).MinHeight(0).Children(func() {})
+		ui.Column().FillWidth().Grow(1).MinHeight(0).Children(func() {})
 		return
 	}
-	ui.Column(c).FillWidth().Grow(1).MinHeight(0).Draw(func(d *ui.DrawContext) {
+	ui.Column().FillWidth().Grow(1).MinHeight(0).Draw(func(d *ui.DrawContext) {
 		d.Canvas.ContainerWithOptions(d.Rect, gfx.RoleGroup, s.subjectLine(), gfx.HitOptions{})
 	}).Children(func() {
-		l.Text(c.Key("title"), s.subjectLine(), kit.TextSM, kit.WeightMedium, l.T.MutedForeground, kit.Wrapped())
+		ui.Key("title")
+		l.Text(s.subjectLine(), kit.TextSM, kit.WeightMedium, l.T.MutedForeground, kit.Wrapped())
 	})
 }
 
 // nativeBody 是岛画不了的主体状态。
-func (s *Screen) nativeBody(c ui.C, p PaneModel) {
+func (s *Screen) nativeBody(p PaneModel) {
 	l := s.Look
 	switch {
 	case p.ShowLoadError:
-		if l.LoadErrorState(c.Key("load-error"), p.LoadError) {
+		ui.Key("load-error")
+		if l.LoadErrorState(p.LoadError) {
 			s.spawn(s.Reading.Reload)
 		}
 	case p.ShowLoading:
-		s.statusLine(c.Key("loading"), locales.ThemedReadingLoading())
+		ui.Key("loading")
+		s.statusLine(locales.ThemedReadingLoading())
 	case p.Body == BodyTaskStatus && s.view.Task != nil:
-		s.statusCard(c.Key("status"), *s.view.Task, s.statusOptions(true), s.statusActions())
+		ui.Key("status")
+		s.statusCard(*s.view.Task, s.statusOptions(true), s.statusActions())
 	case p.Body == BodyWaitDone:
-		s.statusLine(c.Key("wait"), locales.ThemedReadingWaitDone())
+		ui.Key("wait")
+		s.statusLine(locales.ThemedReadingWaitDone())
 	case p.Body == BodyEmpty:
-		s.emptyState(c.Key("empty"))
+		ui.Key("empty")
+		s.emptyState()
 	case p.Body == BodyNativePage || p.Body == BodyLegacyFrame:
 		// 页面存在但文档还没到（渲染中）或渲染失败。
 		doc, _ := s.pageDoc()
 		switch {
 		case doc.Error != "":
-			if l.LoadErrorState(c.Key("doc-error"), doc.Error) {
+			ui.Key("doc-error")
+			if l.LoadErrorState(doc.Error) {
 				s.Docs.Retry()
 			}
 		default:
-			s.statusLine(c.Key("doc-loading"), locales.ThemedReadingLoading())
+			ui.Key("doc-loading")
+			s.statusLine(locales.ThemedReadingLoading())
 		}
 	}
 }
 
 // emptyState 是还没有阅读页时的引导：标题、说明与「生成阅读页」（flex-col items-center gap-3 p-8 text-center，没有图标）。
-func (s *Screen) emptyState(c ui.C) {
+func (s *Screen) emptyState() {
 	l := s.Look
 	t := l.T
 	disabled := s.view.Disabled(s.sub.ReadOnly) || s.view.Result == nil
-	ui.Column(c).FillWidth().Items(ui.Center).Gap(l.Space(3)).Pad(l.Space(8)).Children(func() {
-		l.Heading(c.Key("title"), 3, locales.ThemedReadingReaderEmpty(), kit.TextBase, kit.WeightMedium, t.Foreground, kit.Centered(), kit.Wrapped())
-		s.relaxedText(c.Key("hint"), locales.ThemedReadingReaderEmptyHint(), kit.TextSM, t.MutedForeground, kit.Centered()).FillWidth().MaxWidth(l.Rem(24))
+	ui.Column().FillWidth().Items(ui.Center).Gap(l.Space(3)).Pad(l.Space(8)).Children(func() {
+		ui.Key("title")
+		l.Heading(3, locales.ThemedReadingReaderEmpty(), kit.TextBase, kit.WeightMedium, t.Foreground, kit.Centered(), kit.Wrapped())
+		ui.Key("hint")
+		s.relaxedText(locales.ThemedReadingReaderEmptyHint(), kit.TextSM, t.MutedForeground, kit.Centered()).FillWidth().MaxWidth(l.Rem(24))
 		// themeButton mt-1 bg-primary：边框仍是 border-border。
 		style := s.compactPrimary()
 		style.Border = t.Border
 		spec := kit.ButtonSpec{Label: locales.ThemedReadingReaderCreate(), Disabled: disabled}
-		if l.Button(c.Key("create"), spec, style).MarginTop(l.Space(1)).Clicked() {
+		ui.Key("create")
+		if l.Button(spec, style).MarginTop(l.Space(1)).Clicked() {
 			s.Reading.OpenSetup(SetupNew)
 		}
 	})

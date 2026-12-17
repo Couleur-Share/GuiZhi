@@ -10,13 +10,14 @@ import (
 // itemConfirmView 声明「彻底删除 / 清空回收站」确认框（渲染层 ItemConfirmDialog）：每一帧都要经过 ConfirmDialog，
 // 关着的那一帧它负责复位。点取消、点遮罩或按 Esc 关闭；确认或按 Enter 才真的执行，期间确认钮转圈、复选框禁用
 // （忙碌中 Esc 与 Enter 不再起作用，点遮罩仍然关闭——渲染层没有禁它）。
-func (s *Screen) itemConfirmView(c ui.C, _ View) {
+func (s *Screen) itemConfirmView(_ View) {
 	cf := &s.bulk.confirm
 	var spec kit.ConfirmSpec
 	if cf.open {
 		spec = s.itemConfirmSpec(cf)
 	}
-	switch s.Look.ConfirmDialog(c.Key("item-confirm"), &cf.st, spec) {
+	ui.Key("item-confirm")
+	switch s.Look.ConfirmDialog(&cf.st, spec) {
 	case kit.ConfirmAccepted:
 		s.runConfirm()
 	case kit.ConfirmDismissed:
@@ -44,10 +45,13 @@ func (s *Screen) itemConfirmSpec(cf *itemConfirm) kit.ConfirmSpec {
 		Title:       title,
 		Message:     message,
 		Description: message + " " + hint + " " + clearLabel,
-		Body: func(c ui.C) {
-			l.Text(c.Key("message"), message, kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
-			l.Text(c.Key("hint"), hint, kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
-			l.Checkbox(c.Key("clear"), &cf.clear, kit.CheckboxSpec{Name: clearLabel, Label: clearLabel, Disabled: busy})
+		Body: func() {
+			ui.Key("message")
+			l.Text(message, kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+			ui.Key("hint")
+			l.Text(hint, kit.TextSM, kit.WeightNormal, t.MutedForeground, kit.Wrapped())
+			ui.Key("clear")
+			l.Checkbox(&cf.clear, kit.CheckboxSpec{Name: clearLabel, Label: clearLabel, Disabled: busy})
 		},
 		ConfirmText: locales.CommonConfirm(),
 		CancelText:  locales.CommonCancel(),

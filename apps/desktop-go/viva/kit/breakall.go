@@ -147,11 +147,11 @@ func (b *breakAllLayout) PlaceHeight(*ui.LayoutContext, ui.Rect) {}
 
 // TextBreakAll 是逐字折行的文字（break-all）：字号、行高与颜色同 Text，宽度由外层给（占满可用宽度），高度随折出的行数增长。
 // 每一行按 Text 的基线位置画（见 baseline.go）；折行的规则见本文件头。
-func (l *Look) TextBreakAll(c ui.C, s string, st TextStyle, weight float32, color tokens.Color) ui.Box {
+func (l *Look) TextBreakAll(s string, st TextStyle, weight float32, color tokens.Color) ui.Box {
 	size, line := l.Rem(st.Size), l.Rem(st.Line)
-	layout := &breakAllLayout{canvas: c.Canvas(), text: s, size: size, weight: weight, line: line}
+	layout := &breakAllLayout{canvas: ui.Canvas(), text: s, size: size, weight: weight, line: line}
 	dy := BaselineShift(weight, size, line, l.Scale)
-	return ui.CustomLayout(c, layout).FillWidth().Draw(func(d *ui.DrawContext) {
+	return ui.CustomLayout(layout).FillWidth().Draw(func(d *ui.DrawContext) {
 		style := gfx.TextStyle{Size: size, Weight: weight, Color: d.Fade(l.Col(color))}
 		for i, text := range layout.linesAt(d.Rect.Width) {
 			d.Canvas.Label(text, gfx.Rect{X: d.Rect.X, Y: d.Rect.Y + dy + float32(i)*line, Width: d.Rect.Width, Height: line}, style)

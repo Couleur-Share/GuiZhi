@@ -193,10 +193,10 @@ func (b *noKernLayout) PlaceHeight(*ui.LayoutContext, ui.Rect) {}
 // TextNoKern 是按渲染层「不做字偶距」的宽度占位、折行的文字（500 / 600 字重，台账 A-026 / B-044）。
 // size、line 是逻辑像素；返回的盒子占满可用宽度，自然宽度（按内容定宽的父盒用它）是整段排成一行的宽度，
 // 高度是行数乘行高。每一行按 Text 的基线位置画（见 baseline.go）。
-func (l *Look) TextNoKern(c ui.C, s string, size, line, weight float32, color tokens.Color, opt NoKernOptions) ui.Box {
-	layout := &noKernLayout{look: l, canvas: c.Canvas(), text: collapseSpaces(s), size: size, weight: weight, line: line, maxLines: opt.MaxLines}
+func (l *Look) TextNoKern(s string, size, line, weight float32, color tokens.Color, opt NoKernOptions) ui.Box {
+	layout := &noKernLayout{look: l, canvas: ui.Canvas(), text: collapseSpaces(s), size: size, weight: weight, line: line, maxLines: opt.MaxLines}
 	dy := BaselineShift(weight, size, line, l.Scale)
-	return ui.CustomLayout(c, layout).FillWidth().Draw(func(d *ui.DrawContext) {
+	outer := ui.CustomLayout(layout).FillWidth().Draw(func(d *ui.DrawContext) {
 		fill := d.Fade(l.Col(color))
 		style := gfx.TextStyle{Size: size, Weight: weight, Color: fill}
 		for i, text := range layout.linesAt(d.Rect.Width) {
@@ -208,4 +208,6 @@ func (l *Look) TextNoKern(c ui.C, s string, size, line, weight float32, color to
 			}
 		}
 	})
+	l.noteText(layout.text, outer)
+	return outer
 }

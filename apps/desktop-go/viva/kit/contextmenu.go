@@ -97,12 +97,12 @@ func (l *Look) menuSurface() Surface {
 }
 
 // ContextMenu 声明菜单：整窗的背景层加一块项面板。返回这一帧是否要求关闭（选了项、点了外面、按了 Esc 或窗口尺寸变了）。
-func (l *Look) ContextMenu(c ui.C, st *MenuState, spec MenuSpec) (closed bool) {
+func (l *Look) ContextMenu(st *MenuState, spec MenuSpec) (closed bool) {
 	if !spec.Open {
 		*st = MenuState{}
 		return false
 	}
-	bounds := c.Bounds()
+	bounds := ui.PageBounds()
 	if st.opened && (bounds.Width != st.viewW || bounds.Height != st.viewH) {
 		*st = MenuState{}
 		return true
@@ -111,12 +111,13 @@ func (l *Look) ContextMenu(c ui.C, st *MenuState, spec MenuSpec) (closed bool) {
 		st.opened, st.viewW, st.viewH = true, bounds.Width, bounds.Height
 	}
 
-	canvas := c.Canvas()
+	canvas := ui.Canvas()
 	items := spec.Items
 	width, height := l.menuSize(canvas, items)
 	rect := menuRect(spec.X, spec.Y, width, height, bounds.Width, bounds.Height)
 
-	if l.dismissLayer(c.Key("menu-dismiss"), dismissSpec{Band: bandMenuDismiss, PassPress: true, Keep: spec.Keep}) {
+	ui.Key("menu-dismiss")
+	if l.dismissLayer(dismissSpec{Band: bandMenuDismiss, PassPress: true, Keep: spec.Keep}) {
 		*st = MenuState{}
 		return true
 	}
@@ -126,13 +127,15 @@ func (l *Look) ContextMenu(c ui.C, st *MenuState, spec MenuSpec) (closed bool) {
 		l.subStep(canvas, st, items, rect)
 	}
 
-	scope := ui.ID(c.Key("menu-scope"))
+	ui.Key("menu-scope")
+	scope := ui.ID()
 	motion := l.Motion(DurationQuick, EaseEnter)
 	surface := l.menuSurface()
 	padY := l.Space(1) // py-1
 
 	var firstID gfx.ID
-	panel := l.floatingPanel(c.Key("menu-panel"), bandMenuPanel, rect).
+	ui.Key("menu-panel")
+	panel := l.floatingPanel(bandMenuPanel, rect).
 		PadSides(1+padY, 1, 1+padY, 1).
 		FocusGroup(ui.FocusVertical).
 		Draw(func(d *ui.DrawContext) {
@@ -170,7 +173,8 @@ func (l *Look) ContextMenu(c ui.C, st *MenuState, spec MenuSpec) (closed bool) {
 			popup := len(it.Children) > 0
 			open := popup && st.sub.open && st.sub.parent == i
 			declare := func() {
-				id, clicked := l.menuRow(c.Key("item"+strconv.Itoa(i)), *it, menuRowSpec{padY: rowPad, popup: popup, expanded: open})
+				ui.Key("item" + strconv.Itoa(i))
+				id, clicked := l.menuRow(*it, menuRowSpec{padY: rowPad, popup: popup, expanded: open})
 				st.hits.rows = append(st.hits.rows, id)
 				if it.Disabled {
 					return
@@ -188,8 +192,8 @@ func (l *Look) ContextMenu(c ui.C, st *MenuState, spec MenuSpec) (closed bool) {
 				continue
 			}
 			// 带子菜单的菜单：根项外面包一层 div.relative 的对应物。
-			wc := c.Key("wrap" + strconv.Itoa(i))
-			wrapID := ui.ID(wc)
+			ui.Key("wrap" + strconv.Itoa(i))
+			wrapID := ui.ID()
 			st.hits.wraps = append(st.hits.wraps, wrapID)
 			model := &st.wraps[i]
 			*model = menuWrapLayout{}
@@ -197,14 +201,14 @@ func (l *Look) ContextMenu(c ui.C, st *MenuState, spec MenuSpec) (closed bool) {
 				w, h := l.subMenuSize(canvas, it.Children)
 				*model = menuWrapLayout{left: st.sub.left, top: st.sub.top, gap: l.Space(1), panelW: w, panelH: h}
 			}
-			ui.CustomLayout(wc, model).FillWidth().
+			ui.CustomLayout(model).FillWidth().
 				Draw(func(d *ui.DrawContext) {
 					d.Canvas.HitWithOptions(wrapID, d.Rect, "", gfx.HitOptions{SkipFocus: true})
 				}).
 				Children(func() {
 					declare()
 					if open {
-						if picked := l.subPanel(c, st, it.Children); picked != nil && chosen == nil {
+						if picked := l.subPanel(st, it.Children); picked != nil && chosen == nil {
 							chosen = picked
 						}
 					}
@@ -297,18 +301,18 @@ type menuRowSpec struct {
 // 禁用项 opacity-50 且 pointer-events-none。返回它的身份与这一帧是否被点中。
 //
 // 键盘聚焦环是全局的 button:focus-visible（ring-2 ring-primary/50），菜单不裁剪内容，环画在项外面、压住菜单边框。
-func (l *Look) menuRow(c ui.C, it MenuItem, rs menuRowSpec) (gfx.ID, bool) {
+func (l *Look) menuRow(it MenuItem, rs menuRowSpec) (gfx.ID, bool) {
 	t := l.T
-	id := ui.ID(c)
+	id := ui.ID()
 	opts := gfx.HitOptions{Role: gfx.RoleMenuItem, Disabled: it.Disabled, Expandable: rs.popup, Expanded: rs.expanded}
 	if !it.Disabled {
 		opts.Cursor = gfx.PointerCursorHand
 	}
-	row := ui.Row(c).FillWidth().Items(ui.Center).Gap(l.Space(2)).
+	row := ui.Row().FillWidth().Items(ui.Center).Gap(l.Space(2)).
 		PadSides(rs.padY, l.Space(3), rs.padY, l.Space(3)).
 		HitWith(id, menuItemName(it), opts)
 	// 过渡进度在声明时取一次：文字与图标的颜色要在声明里定下，不能等到绘制。
-	p := l.hoverTo(c.Canvas(), id, 0, row.State().Hovered && !it.Disabled, DurationDefault)
+	p := l.hoverTo(ui.Canvas(), id, 0, row.State().Hovered && !it.Disabled, DurationDefault)
 
 	base, hover := t.Foreground, t.AccentForeground
 	if it.Destructive {
@@ -336,33 +340,36 @@ func (l *Look) menuRow(c ui.C, it MenuItem, rs menuRowSpec) (gfx.ID, bool) {
 					color = fade(color, 0.5)
 				}
 			}
-			l.Icon(c, it.Icon, l.Rem(1), color).Shrink(0)
+			l.Icon(it.Icon, l.Rem(1), color).Shrink(0)
 		case it.Dot != (tokens.Color{}):
-			l.menuDot(c, it.Dot)
+			l.menuDot(it.Dot)
 		case it.Blank:
-			ui.Slot(c.Key("blank")).Size(l.Rem(1), l.Rem(1)).Shrink(0)
+			ui.Slot().Size(l.Rem(1), l.Rem(1)).Shrink(0)
 		}
-		ui.Column(c.Key("text")).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-			l.Text(c, it.Label, TextSM, WeightNormal, fg, Ellipsis())
+		ui.Key("text")
+		ui.Column().Grow(1).Shrink(1).MinWidth(0).Children(func() {
+			l.Text(it.Label, TextSM, WeightNormal, fg, Ellipsis())
 			if it.Description != "" {
-				l.Text(c, it.Description, TextXS, WeightNormal, muted, Ellipsis())
+				l.Text(it.Description, TextXS, WeightNormal, muted, Ellipsis())
 			}
 		})
 		if it.Shortcut != "" {
-			l.Text(c, it.Shortcut, TextXS, WeightNormal, muted).MarginLeft(l.Space(2)).Shrink(0)
+			l.Text(it.Shortcut, TextXS, WeightNormal, muted).MarginLeft(l.Space(2)).Shrink(0)
 		}
 		if rs.popup {
-			l.Icon(c, icons.ChevronRight, l.Rem(1), muted).MarginLeft(l.Space(2)).Shrink(0)
+			l.Icon(icons.ChevronRight, l.Rem(1), muted).MarginLeft(l.Space(2)).Shrink(0)
 		}
 	})
 	return id, row.Clicked()
 }
 
 // menuDot 是菜单项前的色点：16px 的图标槽，里面居中一枚 12px 的圆（渲染层 w-4 h-4 的包裹里放 h-3 w-3 rounded-full）。
-func (l *Look) menuDot(c ui.C, color tokens.Color) {
+func (l *Look) menuDot(color tokens.Color) {
 	slot, dot := l.Rem(1), l.Rem(0.75)
-	ui.Row(c.Key("dot")).Size(slot, slot).Shrink(0).Items(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Row(c.Key("dot-fill")).Size(dot, dot).Shrink(0).Draw(func(d *ui.DrawContext) {
+	ui.Key("dot")
+	ui.Row().Size(slot, slot).Shrink(0).Items(ui.Center).Justify(ui.Center).Children(func() {
+		ui.Key("dot-fill")
+		ui.Row().Size(dot, dot).Shrink(0).Draw(func(d *ui.DrawContext) {
 			l.PaintSurface(d, Surface{Bg: color, Radius: dot / 2})
 		})
 	})

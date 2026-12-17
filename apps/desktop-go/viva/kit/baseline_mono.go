@@ -70,16 +70,16 @@ func shiftBaseline(box ui.Box, dy float32) {
 // MonoText 画一行 font-mono 文字（字号 size，行盒高 lineH，只含 Consolas 有字形的字符）：用 Viva 的 Mono 字体，基线已对齐渲染层。
 // 单行按「折行文字」的路径画（MaxLines(1)）：标签盒高就是 lineH，纹理顶落在行盒顶，没有「字格高居中进行盒」带来的小数顶边。
 // 宽度不设，由调用方放进已按渲染层字距留好位置的容器里（kit.MonoAdvance）。
-func (l *Look) MonoText(c ui.C, text string, size, lineH float32, color tokens.Color) ui.Box {
-	box := ui.Text(c, text).Mono().MaxLines(1).FontSize(size).LineHeight(lineH).Color(l.Col(color))
+func (l *Look) MonoText(text string, size, lineH float32, color tokens.Color) ui.Box {
+	box := ui.Text(text).Mono().MaxLines(1).FontSize(size).LineHeight(lineH).Color(l.Col(color))
 	shiftBaseline(box, MonoBaselineShift(size, size, lineH, l.Scale))
 	return box
 }
 
 // MonoWrapped 是 MonoText 的折行版（`font-mono break-all` 之类的多行等宽文字）：基线同样已对齐渲染层，行数不限、宽度由外层给。
 // extraDY 是在对齐之后再向下平移的逻辑像素（行内与别的字体基线对齐时用）。
-func (l *Look) MonoWrapped(c ui.C, text string, size, lineH float32, color tokens.Color, extraDY float32) ui.Box {
-	box := ui.Text(c, text).Mono().MaxLines(0).FontSize(size).LineHeight(lineH).Color(l.Col(color))
+func (l *Look) MonoWrapped(text string, size, lineH float32, color tokens.Color, extraDY float32) ui.Box {
+	box := ui.Text(text).Mono().MaxLines(0).FontSize(size).LineHeight(lineH).Color(l.Col(color))
 	shiftBaseline(box, MonoBaselineShift(size, size, lineH, l.Scale)+extraDY)
 	return box
 }

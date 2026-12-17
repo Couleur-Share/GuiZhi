@@ -112,19 +112,21 @@ func newRig(t *testing.T, page services.ImportPage, mutate ...func(*rig)) *rig {
 
 	bg := look.Col(look.T.Background)
 	pg := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
-			ui.Row(c).Fill().Children(func() {
-				ui.Column(c.Key("panel")).Width(look.Rem(15)).FillHeight().Children(func() { r.screen.Panel(c) })
-				ui.Column(c.Key("main")).Grow(1).FillHeight().MinWidth(0).Children(func() { r.screen.Workspace(c) })
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
+			ui.Row().Fill().Children(func() {
+				ui.Key("panel")
+				ui.Column().Width(look.Rem(15)).FillHeight().Children(func() { r.screen.Panel() })
+				ui.Key("main")
+				ui.Column().Grow(1).FillHeight().MinWidth(0).Children(func() { r.screen.Workspace() })
 			})
-			look.Toasts(c, r.notifier)
-			look.Tooltips(c, &r.tips)
+			look.Toasts(r.notifier)
+			look.Tooltips(&r.tips)
 		},
 		Theme: &look.Theme, Background: &bg,
 	})
 	var canvas gfx.Canvas
-	session, err := headless.Open(ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800}), &canvas, headless.Options{Scale: 1})
+	session, err := headless.Open(kit.ConfigurePage(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800}), &canvas, headless.Options{Scale: 1})
 	if err != nil {
 		t.Fatalf("打开无头会话失败：%v", err)
 	}

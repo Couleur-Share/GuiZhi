@@ -72,15 +72,15 @@ func newUIRig(t *testing.T, mutate ...func(*uiRig)) *uiRig {
 
 	bg := r.look.Col(r.look.T.Background)
 	pg := ui.NewPage(ui.PageConfig{
-		View: func(c ui.C) {
-			c.Canvas().SetReduceMotion(true)
+		View: func() {
+			ui.Canvas().SetReduceMotion(true)
 			r.look.BeginPaint()
-			r.screen.View(c)
-			r.look.Tooltips(c, &r.tips)
+			r.screen.View()
+			r.look.Tooltips(&r.tips)
 		},
 		Theme: &r.look.Theme, Background: &bg,
 	})
-	config := ui.Configure(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
+	config := kit.ConfigurePage(pg, app.Config{Title: t.Name(), Width: 1280, Height: 800})
 	config.OnKey = kit.KeyFirst(r.look.OnKey, config.OnKey)
 	session, err := headless.Open(config, &r.canvas, headless.Options{Scale: 1})
 	if err != nil {

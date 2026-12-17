@@ -65,9 +65,9 @@ func TestVivaMonoInkBaseline(t *testing.T) {
 	sizes := []float32{8, 9.5, 10, 10.5, 11.25, 12, 12.25, 13.5, 14, 15.75, 16, 18, 20.5, 24}
 	const top, width = 10, 120
 	lineOf := func(s float32) float32 { return s + 6 }
-	img := renderCells(t, len(sizes), width, func(c ui.C, i int) {
-		ui.Column(c).Width(width).Pad(top).Children(func() {
-			ui.Text(c, "HHHH").Mono().MaxLines(1).FontSize(sizes[i]).LineHeight(lineOf(sizes[i])).Color(gfx.RGBA(0, 0, 0, 1))
+	img := renderCells(t, len(sizes), width, func(i int) {
+		ui.Column().Width(width).Pad(top).Children(func() {
+			ui.Text("HHHH").Mono().MaxLines(1).FontSize(sizes[i]).LineHeight(lineOf(sizes[i])).Color(gfx.RGBA(0, 0, 0, 1))
 		})
 	})
 	for i, s := range sizes {
@@ -86,9 +86,9 @@ func TestMonoTextLandsOnChromeBaseline(t *testing.T) {
 	type spec struct{ size, line float32 }
 	specs := []spec{{10, 15}, {10.5, 14}, {12, 16}, {13.5, 18}, {12.25, 17.5}, {15.75, 22.5}}
 	const top, width = 10, 120
-	img := renderCells(t, len(specs), width, func(c ui.C, i int) {
-		ui.Column(c).Width(width).Pad(top).Children(func() {
-			look.MonoText(c, "HHHH", specs[i].size, specs[i].line, black)
+	img := renderCells(t, len(specs), width, func(i int) {
+		ui.Column().Width(width).Pad(top).Children(func() {
+			look.MonoText("HHHH", specs[i].size, specs[i].line, black)
 		})
 	})
 	for i, s := range specs {
@@ -113,10 +113,10 @@ func TestInputPadMonoLandsOnChromeBaseline(t *testing.T) {
 		fields[i].SetText("HHHH")
 	}
 	topOf := func(i int) float32 { return 20 + fracs[i%len(fracs)] }
-	img := renderCells(t, len(fields), cellInputW, func(c ui.C, i int) {
+	img := renderCells(t, len(fields), cellInputW, func(i int) {
 		b := boxes[i/len(fracs)]
-		ui.Column(c).Width(cellInputW).PadTop(topOf(i)).PadLeft(10).Children(func() {
-			look.Input(c, &fields[i], "测试", "", InputSpec{Size: b.size, Weight: WeightNormal, Color: black, Height: b.height, Mono: true}).Width(100)
+		ui.Column().Width(cellInputW).PadTop(topOf(i)).PadLeft(10).Children(func() {
+			look.Input(&fields[i], "测试", "", InputSpec{Size: b.size, Weight: WeightNormal, Color: black, Height: b.height, Mono: true}).Width(100)
 		})
 	})
 	for i := range fields {

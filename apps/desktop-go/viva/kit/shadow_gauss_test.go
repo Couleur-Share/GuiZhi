@@ -14,8 +14,8 @@ import (
 // shadowPage 打开一页：只在 caster 位置画一层 shadow（不画盒子本身），返回截图。
 func shadowPage(t *testing.T, caster gfx.Rect, radius float32) *harness {
 	t.Helper()
-	return openPage(t, still(), 480, 360, func(l *Look, c ui.C) {
-		ui.Slot(c).Size(480, 360).Draw(func(d *ui.DrawContext) {
+	return openPage(t, still(), 480, 360, func(l *Look) {
+		ui.Slot().Size(480, 360).Draw(func(d *ui.DrawContext) {
 			paintGaussianShadow(d, caster, radius, Shadow2XL[0])
 		})
 	})

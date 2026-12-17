@@ -46,7 +46,7 @@ func (s *Screen) showViewer(images []reader.Image, index int) {
 
 // viewerLayer 声明查看器的整窗浮层：每帧都要调（没有要显示的就只复位转圈的计时）。
 // 浮层在 BandViewer 层上：页面里画的东西都在它之下；岛就绪后原生视图（盖满窗口）把这一层及以下都盖住。
-func (s *Screen) viewerLayer(c ui.C) {
+func (s *Screen) viewerLayer() {
 	host := s.readerHost
 	if host == nil {
 		return
@@ -54,12 +54,12 @@ func (s *Screen) viewerLayer(c ui.C) {
 	l := s.Look
 	v := host.Viewer()
 	if !v.Active() {
-		s.detail.viewerWait.Opacity(l, c.Canvas(), false)
+		s.detail.viewerWait.Opacity(l, ui.Canvas(), false)
 		return
 	}
-	k := c.Key("viewer")
-	id := ui.ID(k)
-	layer := ui.Overlay(k, ui.OverlaySpec{Band: kit.BandViewer, Bounds: c.Bounds()})
+	ui.Key("viewer")
+	id := ui.ID()
+	layer := ui.Overlay(ui.OverlaySpec{Band: kit.BandViewer, Bounds: ui.PageBounds()})
 	// 背景的命中区与 Esc 目标登记在 Draw 钩子里（不用盒子自带的命中：它在钩子之前登记，进不了下面的焦点作用域）。
 	cover := func(d *ui.DrawContext) {
 		d.Canvas.HitWithOptions(id, d.Rect, "", gfx.HitOptions{Role: gfx.RoleButton, SkipFocus: true, Backdrop: true})
@@ -78,17 +78,21 @@ func (s *Screen) viewerLayer(c ui.C) {
 		fade.Duration = viewerFade
 	}
 	layer.Children(func() {
-		scrim := ui.Row(k.Key("scrim")).Absolute().Inset(0).Justify(ui.Center).Items(ui.Center)
-		l.EnterSlide(scrim, ui.ID(k.Key("scrim-fade")), 0, fade, func(d *ui.DrawContext) {
+		ui.Key("scrim")
+		scrim := ui.Row().Absolute().Inset(0).Justify(ui.Center).Items(ui.Center)
+		ui.Key("scrim-fade")
+		l.EnterSlide(scrim, ui.ID(), 0, fade, func(d *ui.DrawContext) {
 			d.Canvas.Fill(d.Rect, l.Col(viewerBackdrop))
 		}).Children(func() {
-			alpha := s.detail.viewerWait.Opacity(l, c.Canvas(), !v.Ready())
-			ui.Row(k.Key("wait")).Opacity(alpha).Children(func() {
-				l.Spinner(k.Key("spinner"), l.Rem(3), tokens.White.WithAlpha(0.8))
+			alpha := s.detail.viewerWait.Opacity(l, ui.Canvas(), !v.Ready())
+			ui.Key("wait")
+			ui.Row().Opacity(alpha).Children(func() {
+				ui.Key("spinner")
+				l.Spinner(l.Rem(3), tokens.White.WithAlpha(0.8))
 			})
 		})
 	})
-	if c.Canvas().Clicked(id) {
+	if ui.Canvas().Clicked(id) {
 		// 点遮罩或 Esc：岛没就绪之前的收起（就绪之后点击与按键都落在岛上，到不了这里）。
 		v.Hide()
 		host.Focus()
