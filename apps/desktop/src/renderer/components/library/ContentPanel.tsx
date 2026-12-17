@@ -52,6 +52,11 @@ import { WebSnapshotPane } from "./WebSnapshotPane";
 import { MarkdownPreview } from "./MarkdownPreview";
 import { ReconstructionReader } from "../themed-reading/ReconstructionReader";
 import { useThemedReadingMode } from "../themed-reading/use-themed-reading-mode";
+import { isWebRuntime } from "../../runtime";
+import { TranscriptChapters } from "./TranscriptChapters";
+import { MediaPreview } from "./MediaPreview";
+import { PdfPagePanel } from "./PdfPagePanel";
+import { MultiImagePostPanel } from "./MultiImagePostPanel";
 import { PanelFindBar } from "./PanelFindBar";
 import { ReviewRequiredNotice } from "./ReviewRequiredNotice";
 import {
@@ -297,6 +302,25 @@ export function ContentPanel({
     if (isBlankNoteRef.current) startBlankNoteEditing.current();
   }, [item.id]);
   const selectThemedForAsk = themed.select;
+  const [seek, setSeek] = useState<{ id: string; updatedAt: number; startMs: number; request: number }>();
+  const transcriptTarget = useKnowledgeStore((state) => state.transcriptTarget);
+  useLayoutEffect(() => {
+    if (transcriptTarget?.id !== item.id || !showTranscriptTab) return;
+    restoredRef.current = true;
+    selectThemedForAsk(false);
+    setSnapshotView(false);
+    setIsPreview(true);
+    setTab("transcript");
+    // 再点同一个时间引用也要从该处重新定位。
+    const { startMs } = transcriptTarget;
+    setSeek(previous => startMs === undefined ? undefined : {
+      id: item.id, updatedAt: item.updatedAt, startMs, request: (previous?.request ?? 0) + 1,
+    });
+    setFindQuery(transcriptTarget.text);
+    setFindActiveIndex(transcriptTarget.index);
+    setIsFindOpen(transcriptTarget.startMs === undefined);
+    useKnowledgeStore.setState({ transcriptTarget: null });
+  }, [item.id, item.updatedAt, transcriptTarget, showTranscriptTab, selectThemedForAsk]);
   useEffect(() => {
     const navigate = (event: Event) => {
       const target = (event as CustomEvent<ArticleTarget>).detail;
@@ -558,6 +582,16 @@ export function ContentPanel({
     restoredRef.current = true;
   };
 
+  const showWebPdfPanel =
+    isWebRuntime() &&
+    item.itemType === "document" &&
+    /local-pdf:\/\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,200}\.pdf/.test(item.content);
+  const showWebPostImagesPanel =
+    isWebRuntime() &&
+    item.itemType !== "video" &&
+    item.itemType !== "audio" &&
+    (item.content.match(/local-image:\/\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,200}/g)?.length ?? 0) >= 2;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="article-content">
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden app-wallpaper-panel">
@@ -805,6 +839,10 @@ export function ContentPanel({
           </div>
         ) : null}
 
+        {isWebRuntime() && isMediaItem && !isTrashed && transcriptActions.transcript &&
+          (activeTab === "transcript" || (activeTab === "body" && isPreview)) && (
+            <TranscriptChapters key={`${item.id}:${item.updatedAt}`} item={item} initiallyOpen={activeTab === "body"} />
+          )}
         <div className="min-h-0 flex-1" onScrollCapture={onPaneScroll} data-article-reader
           data-article-editing={themed.editing || (!themed.available && !isPreview && activeTab === "body") ? "true" : "false"}
           data-article-target={JSON.stringify({ itemId: item.id, view: snapshotView && snapshotOriginal ? "snapshot" : themed.active ? "themed" : activeTab === "images" ? "body" : activeTab, sourceKind: themed.sourceKind })}>
@@ -828,32 +866,68 @@ export function ContentPanel({
               />
             </WebSnapshotPane>
           ) : themed.available ? (
-            <ReconstructionReader
-              toolbarTarget={readerToolbar}
-              key={`${item.id}:${themed.sourceKind}`}
-              item={item}
-              mode={themed}
-              scrollRef={
-                activeTab === "summary" ? summaryScrollRef : bodyScrollRef
-              }
-              findQuery={snapshotFindQuery}
-              findIndex={findActiveIndex}
-              onFindCount={setFindMatchCount}
-              onFindOpen={() => setIsFindOpen(true)}
-              onModeChange={() => {
-                restoredRef.current = false;
-                setFindActiveIndex(0);
-                setFindMatchCount(0);
-              }}
-            />
+            <div className="flex h-full min-h-0 flex-col">
+              {activeTab === "body" && showWebPdfPanel && (
+                <div className="shrink-0 max-h-[55%] overflow-y-auto px-6 pt-3">
+                  <PdfPagePanel key={`${item.id}:${item.updatedAt}`} itemId={item.id} />
+                </div>
+              )}
+              {activeTab === "body" && showWebPostImagesPanel && (
+                <div className="shrink-0 max-h-[55%] overflow-y-auto px-6 pt-3">
+                  <MultiImagePostPanel key={`${item.id}:${item.updatedAt}`} itemId={item.id} />
+                </div>
+              )}
+              <div className="min-h-0 flex-1">
+                <ReconstructionReader
+                  toolbarTarget={readerToolbar}
+                  key={`${item.id}:${themed.sourceKind}`}
+                  item={item}
+                  mode={themed}
+                  scrollRef={
+                    activeTab === "summary" ? summaryScrollRef : bodyScrollRef
+                  }
+                  findQuery={snapshotFindQuery}
+                  findIndex={findActiveIndex}
+                  onFindCount={setFindMatchCount}
+                  onFindOpen={() => setIsFindOpen(true)}
+                  onModeChange={() => {
+                    restoredRef.current = false;
+                    setFindActiveIndex(0);
+                    setFindMatchCount(0);
+                  }}
+                />
+              </div>
+            </div>
           ) : activeTab === "transcript" ? (
-            <TranscriptPane
-              actions={transcriptActions}
-              scrollRef={transcriptScrollRef}
-              highlightQuery={findQuery}
-            />
+            <div className="flex h-full min-h-0 flex-col">
+              {seek?.id === item.id && seek.updatedAt === item.updatedAt && (
+                <div className="shrink-0 px-6 pt-3">
+                  <MediaPreview key={seek.request} item={item} startMs={seek.startMs} />
+                </div>
+              )}
+              <div className="min-h-0 flex-1">
+                <TranscriptPane
+                  actions={transcriptActions}
+                  scrollRef={transcriptScrollRef}
+                  highlightQuery={findQuery}
+                  activeIndex={findActiveIndex}
+                />
+              </div>
+            </div>
           ) : activeTab === "images" ? (
-            <ImageGallery content={item.content} />
+            <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+              {isWebRuntime() &&
+                item.itemType !== "video" &&
+                item.itemType !== "audio" &&
+                (item.content.match(/local-image:\/\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,200}/g)?.length ?? 0) >= 2 && (
+                  <div className="shrink-0 px-6 pt-3">
+                    <MultiImagePostPanel key={`${item.id}:${item.updatedAt}`} itemId={item.id} />
+                  </div>
+                )}
+              <div className="min-h-0 flex-1">
+                <ImageGallery content={item.content} />
+              </div>
+            </div>
           ) : forumSections ? (
             <div key={item.id} className="h-full">
               {showForumSummaryTab ? (
@@ -939,11 +1013,25 @@ export function ContentPanel({
                 />
               </WebSnapshotPane>
             ) : (
-              <MarkdownPreview
-                ref={bodyScrollRef}
-                content={isTrashed ? item.content : previewContent}
-                highlightQuery={findQuery}
-              />
+              <div className="flex h-full min-h-0 flex-col">
+                {showWebPdfPanel && (
+                  <div className="shrink-0 max-h-[55%] overflow-y-auto px-6 pt-3">
+                    <PdfPagePanel key={`${item.id}:${item.updatedAt}`} itemId={item.id} />
+                  </div>
+                )}
+                {showWebPostImagesPanel && (
+                  <div className="shrink-0 max-h-[55%] overflow-y-auto px-6 pt-3">
+                    <MultiImagePostPanel key={`${item.id}:${item.updatedAt}`} itemId={item.id} />
+                  </div>
+                )}
+                <div className="min-h-0 flex-1">
+                  <MarkdownPreview
+                    ref={bodyScrollRef}
+                    content={isTrashed ? item.content : previewContent}
+                    highlightQuery={findQuery}
+                  />
+                </div>
+              </div>
             )
           ) : (
             <MarkdownEditor
@@ -1024,10 +1112,12 @@ function formatClock(ms: number): string {
 }
 
 function TranscriptPane({
+  activeIndex,
   actions,
   scrollRef,
   highlightQuery,
 }: {
+  activeIndex: number;
   actions: ReturnType<typeof useTranscriptActions>;
   scrollRef?: RefObject<HTMLDivElement | null>;
   highlightQuery?: string;
@@ -1089,7 +1179,7 @@ function TranscriptPane({
       ) : null}
       <p className="mx-auto max-w-[48rem] whitespace-pre-wrap text-base leading-8 text-foreground/90">
         {highlightQuery?.trim()
-          ? highlightText(actions.transcript, highlightQuery)
+          ? highlightText(actions.transcript, highlightQuery, activeIndex)
           : actions.transcript}
       </p>
     </div>
