@@ -67,7 +67,7 @@ func (r *rig) reveal(role gfx.Role, name string) {
 		dy := float32(260)
 		if ok && n.Bounds.Width > 0 && n.Bounds.Height > 0 {
 			y := n.Bounds.Y + n.Bounds.Height/2
-			if y > 30 && y < 785 || y == last {
+			if y > 30 && y < 640 || y == last {
 				return
 			}
 			last = y

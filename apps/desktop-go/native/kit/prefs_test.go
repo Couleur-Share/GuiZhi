@@ -69,7 +69,8 @@ func TestMemStoreIsConcurrencySafe(t *testing.T) {
 }
 
 func fastSaver(onError func(error)) *saver {
-	return &saver{delay: 20 * time.Millisecond, onError: onError}
+	// Windows 定时器粒度约 15.6ms，20ms 去抖在高负载 CI 上容易被单次 Sleep 击穿；120ms 兼顾速度与稳定性。
+	return &saver{delay: 120 * time.Millisecond, onError: onError}
 }
 
 func TestSaverDebouncesToTheLastValue(t *testing.T) {
@@ -91,7 +92,7 @@ func TestSaverDebouncesToTheLastValue(t *testing.T) {
 		defer mu.Unlock()
 		return len(wrote) > 0
 	})
-	time.Sleep(60 * time.Millisecond) // 多等一会儿，确认没有第二次
+	time.Sleep(160 * time.Millisecond) // 多等一会儿，确认没有第二次
 	mu.Lock()
 	defer mu.Unlock()
 	if len(wrote) != 1 || wrote[0] != 5 {
@@ -107,7 +108,7 @@ func TestSaverFlushWritesNowAndCancelsTimer(t *testing.T) {
 	if n.Load() != 1 {
 		t.Fatalf("flush 应立即写入：%d", n.Load())
 	}
-	time.Sleep(60 * time.Millisecond)
+	time.Sleep(160 * time.Millisecond)
 	if n.Load() != 1 {
 		t.Errorf("flush 后定时器不该再触发：%d", n.Load())
 	}

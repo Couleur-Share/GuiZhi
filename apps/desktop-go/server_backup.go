@@ -147,13 +147,15 @@ func pruneServerBackups(dir string, keep int) int {
 	return removed
 }
 
-// startServerBackupLoop 按间隔定时备份；interval<=0 不启动。返回的函数停止循环。
+// startServerBackupLoop 按间隔定时备份；interval<=0 不启动。返回的函数幂等停止循环并等待在途备份结束。
 func startServerBackupLoop(parent context.Context, paths Paths, outDir string, keep int, interval time.Duration) (stop func()) {
 	if interval <= 0 {
 		return func() {}
 	}
 	ctx, cancel := context.WithCancel(parent)
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		t := time.NewTicker(interval)
 		defer t.Stop()
 		for {
@@ -170,5 +172,8 @@ func startServerBackupLoop(parent context.Context, paths Paths, outDir string, k
 			}
 		}
 	}()
-	return cancel
+	return func() {
+		cancel()
+		<-done
+	}
 }
