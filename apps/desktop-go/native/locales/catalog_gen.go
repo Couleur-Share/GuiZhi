@@ -3818,6 +3818,80 @@ func (msgs Messages) SettingsDeselectModel(model any) string {
 	return Catalog.Format(msgs.locale, "settings_deselectModel", map[string]any{"model": model})
 }
 
+// SettingsPasswordStored says "已保存，留空保留原密码"
+// in the language the app shows.
+func SettingsPasswordStored() string { return In(i18n.Locale()).SettingsPasswordStored() }
+
+// SettingsPasswordStored says "已保存，留空保留原密码"
+// in the language of msgs.
+func (msgs Messages) SettingsPasswordStored() string {
+	return Catalog.Format(msgs.locale, "settings_passwordStored", nil)
+}
+
+// SettingsClearProxyPassword says "清除代理密码"
+// in the language the app shows.
+func SettingsClearProxyPassword() string { return In(i18n.Locale()).SettingsClearProxyPassword() }
+
+// SettingsClearProxyPassword says "清除代理密码"
+// in the language of msgs.
+func (msgs Messages) SettingsClearProxyPassword() string {
+	return Catalog.Format(msgs.locale, "settings_clearProxyPassword", nil)
+}
+
+// SettingsClearProxyPasswordMessage says "清除后，需要密码的代理将无法连接。"
+// in the language the app shows.
+func SettingsClearProxyPasswordMessage() string {
+	return In(i18n.Locale()).SettingsClearProxyPasswordMessage()
+}
+
+// SettingsClearProxyPasswordMessage says "清除后，需要密码的代理将无法连接。"
+// in the language of msgs.
+func (msgs Messages) SettingsClearProxyPasswordMessage() string {
+	return Catalog.Format(msgs.locale, "settings_clearProxyPasswordMessage", nil)
+}
+
+// SettingsCredentialMigrationNotice says "浏览器旧凭据已清理。如果密钥或代理密码只存在这台浏览器里，请在设置中重新填写。"
+// in the language the app shows.
+func SettingsCredentialMigrationNotice() string {
+	return In(i18n.Locale()).SettingsCredentialMigrationNotice()
+}
+
+// SettingsCredentialMigrationNotice says "浏览器旧凭据已清理。如果密钥或代理密码只存在这台浏览器里，请在设置中重新填写。"
+// in the language of msgs.
+func (msgs Messages) SettingsCredentialMigrationNotice() string {
+	return Catalog.Format(msgs.locale, "settings_credentialMigrationNotice", nil)
+}
+
+// SettingsApiKeyStored says "已保存，留空保留原密钥"
+// in the language the app shows.
+func SettingsApiKeyStored() string { return In(i18n.Locale()).SettingsApiKeyStored() }
+
+// SettingsApiKeyStored says "已保存，留空保留原密钥"
+// in the language of msgs.
+func (msgs Messages) SettingsApiKeyStored() string {
+	return Catalog.Format(msgs.locale, "settings_apiKeyStored", nil)
+}
+
+// SettingsClearApiKey says "清除密钥"
+// in the language the app shows.
+func SettingsClearApiKey() string { return In(i18n.Locale()).SettingsClearApiKey() }
+
+// SettingsClearApiKey says "清除密钥"
+// in the language of msgs.
+func (msgs Messages) SettingsClearApiKey() string {
+	return Catalog.Format(msgs.locale, "settings_clearApiKey", nil)
+}
+
+// SettingsClearApiKeyMessage says "清除后，该端点及其模型需要重新填写密钥才能使用。"
+// in the language the app shows.
+func SettingsClearApiKeyMessage() string { return In(i18n.Locale()).SettingsClearApiKeyMessage() }
+
+// SettingsClearApiKeyMessage says "清除后，该端点及其模型需要重新填写密钥才能使用。"
+// in the language of msgs.
+func (msgs Messages) SettingsClearApiKeyMessage() string {
+	return Catalog.Format(msgs.locale, "settings_clearApiKeyMessage", nil)
+}
+
 // SettingsApiKeyPlaceholder says "输入 API Key"
 // in the language the app shows.
 func SettingsApiKeyPlaceholder() string { return In(i18n.Locale()).SettingsApiKeyPlaceholder() }
@@ -7252,6 +7326,1026 @@ func (msgs Messages) SettingsMcp() string {
 	return Catalog.Format(msgs.locale, "settings_mcp", nil)
 }
 
+// SettingsAiPrivacy says "AI 隐私与预算"
+// in the language the app shows.
+func SettingsAiPrivacy() string { return In(i18n.Locale()).SettingsAiPrivacy() }
+
+// SettingsAiPrivacy says "AI 隐私与预算"
+// in the language of msgs.
+func (msgs Messages) SettingsAiPrivacy() string {
+	return Catalog.Format(msgs.locale, "settings_aiPrivacy", nil)
+}
+
+// SettingsAiPolicyScope says "资料外发权限"
+// in the language the app shows.
+func SettingsAiPolicyScope() string { return In(i18n.Locale()).SettingsAiPolicyScope() }
+
+// SettingsAiPolicyScope says "资料外发权限"
+// in the language of msgs.
+func (msgs Messages) SettingsAiPolicyScope() string {
+	return Catalog.Format(msgs.locale, "settings_aiPolicyScope", nil)
+}
+
+// SettingsAiPolicyExplain says "仅本地会阻止云端 AI 和外部 MCP …"
+// in the language the app shows.
+func SettingsAiPolicyExplain() string { return In(i18n.Locale()).SettingsAiPolicyExplain() }
+
+// SettingsAiPolicyExplain says "仅本地会阻止云端 AI 和外部 MCP …"
+// in the language of msgs.
+func (msgs Messages) SettingsAiPolicyExplain() string {
+	return Catalog.Format(msgs.locale, "settings_aiPolicyExplain", nil)
+}
+
+// SettingsAiPolicyWarning says "存在规则时，将暂停无法核实来源的 Web AI …"
+// in the language the app shows.
+func SettingsAiPolicyWarning() string { return In(i18n.Locale()).SettingsAiPolicyWarning() }
+
+// SettingsAiPolicyWarning says "存在规则时，将暂停无法核实来源的 Web AI …"
+// in the language of msgs.
+func (msgs Messages) SettingsAiPolicyWarning() string {
+	return Catalog.Format(msgs.locale, "settings_aiPolicyWarning", nil)
+}
+
+// SettingsAiCollections says "合集"
+// in the language the app shows.
+func SettingsAiCollections() string { return In(i18n.Locale()).SettingsAiCollections() }
+
+// SettingsAiCollections says "合集"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCollections() string {
+	return Catalog.Format(msgs.locale, "settings_aiCollections", nil)
+}
+
+// SettingsAiItems says "条目"
+// in the language the app shows.
+func SettingsAiItems() string { return In(i18n.Locale()).SettingsAiItems() }
+
+// SettingsAiItems says "条目"
+// in the language of msgs.
+func (msgs Messages) SettingsAiItems() string {
+	return Catalog.Format(msgs.locale, "settings_aiItems", nil)
+}
+
+// SettingsAiFind says "按名称查找，最多显示 100 条"
+// in the language the app shows.
+func SettingsAiFind() string { return In(i18n.Locale()).SettingsAiFind() }
+
+// SettingsAiFind says "按名称查找，最多显示 100 条"
+// in the language of msgs.
+func (msgs Messages) SettingsAiFind() string {
+	return Catalog.Format(msgs.locale, "settings_aiFind", nil)
+}
+
+// SettingsAiInherit says "继承"
+// in the language the app shows.
+func SettingsAiInherit() string { return In(i18n.Locale()).SettingsAiInherit() }
+
+// SettingsAiInherit says "继承"
+// in the language of msgs.
+func (msgs Messages) SettingsAiInherit() string {
+	return Catalog.Format(msgs.locale, "settings_aiInherit", nil)
+}
+
+// SettingsAiLocal says "仅本地"
+// in the language the app shows.
+func SettingsAiLocal() string { return In(i18n.Locale()).SettingsAiLocal() }
+
+// SettingsAiLocal says "仅本地"
+// in the language of msgs.
+func (msgs Messages) SettingsAiLocal() string {
+	return Catalog.Format(msgs.locale, "settings_aiLocal", nil)
+}
+
+// SettingsAiCloud says "允许云端"
+// in the language the app shows.
+func SettingsAiCloud() string { return In(i18n.Locale()).SettingsAiCloud() }
+
+// SettingsAiCloud says "允许云端"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCloud() string {
+	return Catalog.Format(msgs.locale, "settings_aiCloud", nil)
+}
+
+// SettingsAiEffective says "实际生效"
+// in the language the app shows.
+func SettingsAiEffective() string { return In(i18n.Locale()).SettingsAiEffective() }
+
+// SettingsAiEffective says "实际生效"
+// in the language of msgs.
+func (msgs Messages) SettingsAiEffective() string {
+	return Catalog.Format(msgs.locale, "settings_aiEffective", nil)
+}
+
+// SettingsAiPreview says "确认更改资料权限"
+// in the language the app shows.
+func SettingsAiPreview() string { return In(i18n.Locale()).SettingsAiPreview() }
+
+// SettingsAiPreview says "确认更改资料权限"
+// in the language of msgs.
+func (msgs Messages) SettingsAiPreview() string {
+	return Catalog.Format(msgs.locale, "settings_aiPreview", nil)
+}
+
+// SettingsAiImpact says "涉及 {count} 条资料，其中 {blocked} 条仍受其他仅本地规则限制。"
+// in the language the app shows.
+func SettingsAiImpact(count any, blocked any) string {
+	return In(i18n.Locale()).SettingsAiImpact(count, blocked)
+}
+
+// SettingsAiImpact says "涉及 {count} 条资料，其中 {blocked} 条仍受其他仅本地规则限制。"
+// in the language of msgs.
+func (msgs Messages) SettingsAiImpact(count any, blocked any) string {
+	return Catalog.Format(msgs.locale, "settings_aiImpact", map[string]any{"count": count, "blocked": blocked})
+}
+
+// SettingsAiTokens says "范围涉及的 MCP 授权"
+// in the language the app shows.
+func SettingsAiTokens() string { return In(i18n.Locale()).SettingsAiTokens() }
+
+// SettingsAiTokens says "范围涉及的 MCP 授权"
+// in the language of msgs.
+func (msgs Messages) SettingsAiTokens() string {
+	return Catalog.Format(msgs.locale, "settings_aiTokens", nil)
+}
+
+// SettingsVectorPreview says "混合试搜"
+// in the language the app shows.
+func SettingsVectorPreview() string { return In(i18n.Locale()).SettingsVectorPreview() }
+
+// SettingsVectorPreview says "混合试搜"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorPreview() string {
+	return Catalog.Format(msgs.locale, "settings_vectorPreview", nil)
+}
+
+// SettingsVectorReadError says "打开收藏失败"
+// in the language the app shows.
+func SettingsVectorReadError() string { return In(i18n.Locale()).SettingsVectorReadError() }
+
+// SettingsVectorReadError says "打开收藏失败"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorReadError() string {
+	return Catalog.Format(msgs.locale, "settings_vectorReadError", nil)
+}
+
+// SettingsVectorKeyword says "关键词"
+// in the language the app shows.
+func SettingsVectorKeyword() string { return In(i18n.Locale()).SettingsVectorKeyword() }
+
+// SettingsVectorKeyword says "关键词"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorKeyword() string {
+	return Catalog.Format(msgs.locale, "settings_vectorKeyword", nil)
+}
+
+// SettingsVectorImage says "原图"
+// in the language the app shows.
+func SettingsVectorImage() string { return In(i18n.Locale()).SettingsVectorImage() }
+
+// SettingsVectorImage says "原图"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorImage() string {
+	return Catalog.Format(msgs.locale, "settings_vectorImage", nil)
+}
+
+// SettingsVectorBody says "正文"
+// in the language the app shows.
+func SettingsVectorBody() string { return In(i18n.Locale()).SettingsVectorBody() }
+
+// SettingsVectorBody says "正文"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorBody() string {
+	return Catalog.Format(msgs.locale, "settings_vectorBody", nil)
+}
+
+// SettingsVectorTranscript says "转写"
+// in the language the app shows.
+func SettingsVectorTranscript() string { return In(i18n.Locale()).SettingsVectorTranscript() }
+
+// SettingsVectorTranscript says "转写"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorTranscript() string {
+	return Catalog.Format(msgs.locale, "settings_vectorTranscript", nil)
+}
+
+// SettingsVectorNote says "批注"
+// in the language the app shows.
+func SettingsVectorNote() string { return In(i18n.Locale()).SettingsVectorNote() }
+
+// SettingsVectorNote says "批注"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorNote() string {
+	return Catalog.Format(msgs.locale, "settings_vectorNote", nil)
+}
+
+// SettingsVectorConsent says "仅本次允许向 Google gemini-embedding-2 …"
+// in the language the app shows.
+func SettingsVectorConsent() string { return In(i18n.Locale()).SettingsVectorConsent() }
+
+// SettingsVectorConsent says "仅本次允许向 Google gemini-embedding-2 …"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorConsent() string {
+	return Catalog.Format(msgs.locale, "settings_vectorConsent", nil)
+}
+
+// SettingsVectorRun says "允许并试搜"
+// in the language the app shows.
+func SettingsVectorRun() string { return In(i18n.Locale()).SettingsVectorRun() }
+
+// SettingsVectorRun says "允许并试搜"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorRun() string {
+	return Catalog.Format(msgs.locale, "settings_vectorRun", nil)
+}
+
+// SettingsVectorBusy says "检索中…"
+// in the language the app shows.
+func SettingsVectorBusy() string { return In(i18n.Locale()).SettingsVectorBusy() }
+
+// SettingsVectorBusy says "检索中…"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorBusy() string {
+	return Catalog.Format(msgs.locale, "settings_vectorBusy", nil)
+}
+
+// SettingsVectorImagesOnly says "只看原图"
+// in the language the app shows.
+func SettingsVectorImagesOnly() string { return In(i18n.Locale()).SettingsVectorImagesOnly() }
+
+// SettingsVectorImagesOnly says "只看原图"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorImagesOnly() string {
+	return Catalog.Format(msgs.locale, "settings_vectorImagesOnly", nil)
+}
+
+// SettingsVectorAllResults says "全部结果"
+// in the language the app shows.
+func SettingsVectorAllResults() string { return In(i18n.Locale()).SettingsVectorAllResults() }
+
+// SettingsVectorAllResults says "全部结果"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorAllResults() string {
+	return Catalog.Format(msgs.locale, "settings_vectorAllResults", nil)
+}
+
+// SettingsVectorImageCount says "当前结果中有 {count} 张原图，按图片相似度排序"
+// in the language the app shows.
+func SettingsVectorImageCount(count any) string {
+	return In(i18n.Locale()).SettingsVectorImageCount(count)
+}
+
+// SettingsVectorImageCount says "当前结果中有 {count} 张原图，按图片相似度排序"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorImageCount(count any) string {
+	return Catalog.Format(msgs.locale, "settings_vectorImageCount", map[string]any{"count": count})
+}
+
+// SettingsVectorBack says "返回结果"
+// in the language the app shows.
+func SettingsVectorBack() string { return In(i18n.Locale()).SettingsVectorBack() }
+
+// SettingsVectorBack says "返回结果"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorBack() string {
+	return Catalog.Format(msgs.locale, "settings_vectorBack", nil)
+}
+
+// SettingsVectorUntitled says "无标题"
+// in the language the app shows.
+func SettingsVectorUntitled() string { return In(i18n.Locale()).SettingsVectorUntitled() }
+
+// SettingsVectorUntitled says "无标题"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorUntitled() string {
+	return Catalog.Format(msgs.locale, "settings_vectorUntitled", nil)
+}
+
+// SettingsVectorCount says "去重候选 {count} 条 · 显示 {shown} 条"
+// in the language the app shows.
+func SettingsVectorCount(count any, shown any) string {
+	return In(i18n.Locale()).SettingsVectorCount(count, shown)
+}
+
+// SettingsVectorCount says "去重候选 {count} 条 · 显示 {shown} 条"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorCount(count any, shown any) string {
+	return Catalog.Format(msgs.locale, "settings_vectorCount", map[string]any{"count": count, "shown": shown})
+}
+
+// SettingsVectorIndex says "候选索引与试搜"
+// in the language the app shows.
+func SettingsVectorIndex() string { return In(i18n.Locale()).SettingsVectorIndex() }
+
+// SettingsVectorIndex says "候选索引与试搜"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorIndex() string {
+	return Catalog.Format(msgs.locale, "settings_vectorIndex", nil)
+}
+
+// SettingsVectorQueued says "已加入后台队列，请在后台任务中查看状态"
+// in the language the app shows.
+func SettingsVectorQueued() string { return In(i18n.Locale()).SettingsVectorQueued() }
+
+// SettingsVectorQueued says "已加入后台队列，请在后台任务中查看状态"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorQueued() string {
+	return Catalog.Format(msgs.locale, "settings_vectorQueued", nil)
+}
+
+// SettingsVectorProgress says "已完成 {ready} / {total} 条"
+// in the language the app shows.
+func SettingsVectorProgress(ready any, total any) string {
+	return In(i18n.Locale()).SettingsVectorProgress(ready, total)
+}
+
+// SettingsVectorProgress says "已完成 {ready} / {total} 条"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorProgress(ready any, total any) string {
+	return Catalog.Format(msgs.locale, "settings_vectorProgress", map[string]any{"ready": ready, "total": total})
+}
+
+// SettingsVectorGuide says "…"
+// in the language the app shows.
+func SettingsVectorGuide() string { return In(i18n.Locale()).SettingsVectorGuide() }
+
+// SettingsVectorGuide says "…"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorGuide() string {
+	return Catalog.Format(msgs.locale, "settings_vectorGuide", nil)
+}
+
+// SettingsVectorCollection says "选择获准的合集"
+// in the language the app shows.
+func SettingsVectorCollection() string { return In(i18n.Locale()).SettingsVectorCollection() }
+
+// SettingsVectorCollection says "选择获准的合集"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorCollection() string {
+	return Catalog.Format(msgs.locale, "settings_vectorCollection", nil)
+}
+
+// SettingsVectorEstimate says "预览数量"
+// in the language the app shows.
+func SettingsVectorEstimate() string { return In(i18n.Locale()).SettingsVectorEstimate() }
+
+// SettingsVectorEstimate says "预览数量"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorEstimate() string {
+	return Catalog.Format(msgs.locale, "settings_vectorEstimate", nil)
+}
+
+// SettingsVectorDisabled says "请先启用 Google 原生向量并设置预算，才能加入队列。"
+// in the language the app shows.
+func SettingsVectorDisabled() string { return In(i18n.Locale()).SettingsVectorDisabled() }
+
+// SettingsVectorDisabled says "请先启用 Google 原生向量并设置预算，才能加入队列。"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorDisabled() string {
+	return Catalog.Format(msgs.locale, "settings_vectorDisabled", nil)
+}
+
+// SettingsVectorTokens says "允许 MCP 外发查询词"
+// in the language the app shows.
+func SettingsVectorTokens() string { return In(i18n.Locale()).SettingsVectorTokens() }
+
+// SettingsVectorTokens says "允许 MCP 外发查询词"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorTokens() string {
+	return Catalog.Format(msgs.locale, "settings_vectorTokens", nil)
+}
+
+// SettingsVectorPermission says "此授权允许该 Token 使用混合模式，将查询词发送给 Google 并消耗预算。可见合集范围不变。"
+// in the language the app shows.
+func SettingsVectorPermission() string { return In(i18n.Locale()).SettingsVectorPermission() }
+
+// SettingsVectorPermission says "此授权允许该 Token 使用混合模式，将查询词发送给 Google 并消耗预算。可见合集范围不变。"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorPermission() string {
+	return Catalog.Format(msgs.locale, "settings_vectorPermission", nil)
+}
+
+// SettingsVectorEstimateCount says "本批 {items} 条收藏 · {texts} 个文本块 · {images} 张图片"
+// in the language the app shows.
+func SettingsVectorEstimateCount(items any, texts any, images any) string {
+	return In(i18n.Locale()).SettingsVectorEstimateCount(items, texts, images)
+}
+
+// SettingsVectorEstimateCount says "本批 {items} 条收藏 · {texts} 个文本块 · {images} 张图片"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorEstimateCount(items any, texts any, images any) string {
+	return Catalog.Format(msgs.locale, "settings_vectorEstimateCount", map[string]any{"items": items, "texts": texts, "images": images})
+}
+
+// SettingsVectorConfirm says "确认历史资料范围"
+// in the language the app shows.
+func SettingsVectorConfirm() string { return In(i18n.Locale()).SettingsVectorConfirm() }
+
+// SettingsVectorConfirm says "确认历史资料范围"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorConfirm() string {
+	return Catalog.Format(msgs.locale, "settings_vectorConfirm", nil)
+}
+
+// SettingsVectorQueue says "授权并加入队列"
+// in the language the app shows.
+func SettingsVectorQueue() string { return In(i18n.Locale()).SettingsVectorQueue() }
+
+// SettingsVectorQueue says "授权并加入队列"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorQueue() string {
+	return Catalog.Format(msgs.locale, "settings_vectorQueue", nil)
+}
+
+// SettingsVectorBill says "后台会按项目预算将标题、正文、转写和已选内容发送给 Google，可能产生费用。"
+// in the language the app shows.
+func SettingsVectorBill() string { return In(i18n.Locale()).SettingsVectorBill() }
+
+// SettingsVectorBill says "后台会按项目预算将标题、正文、转写和已选内容发送给 Google，可能产生费用。"
+// in the language of msgs.
+func (msgs Messages) SettingsVectorBill() string {
+	return Catalog.Format(msgs.locale, "settings_vectorBill", nil)
+}
+
+// SettingsAiSchedule says "服务端后台 AI"
+// in the language the app shows.
+func SettingsAiSchedule() string { return In(i18n.Locale()).SettingsAiSchedule() }
+
+// SettingsAiSchedule says "服务端后台 AI"
+// in the language of msgs.
+func (msgs Messages) SettingsAiSchedule() string {
+	return Catalog.Format(msgs.locale, "settings_aiSchedule", nil)
+}
+
+// SettingsAiScheduleHint says "…"
+// in the language the app shows.
+func SettingsAiScheduleHint() string { return In(i18n.Locale()).SettingsAiScheduleHint() }
+
+// SettingsAiScheduleHint says "…"
+// in the language of msgs.
+func (msgs Messages) SettingsAiScheduleHint() string {
+	return Catalog.Format(msgs.locale, "settings_aiScheduleHint", nil)
+}
+
+// SettingsAiChooseNative says "请在嵌入路由中指定 Google 官方 Gemini 协议的 gemini-embedding-2"
+// in the language the app shows.
+func SettingsAiChooseNative() string { return In(i18n.Locale()).SettingsAiChooseNative() }
+
+// SettingsAiChooseNative says "请在嵌入路由中指定 Google 官方 Gemini 协议的 gemini-embedding-2"
+// in the language of msgs.
+func (msgs Messages) SettingsAiChooseNative() string {
+	return Catalog.Format(msgs.locale, "settings_aiChooseNative", nil)
+}
+
+// SettingsAiChooseWiki says "请先配置 Wiki 文本模型"
+// in the language the app shows.
+func SettingsAiChooseWiki() string { return In(i18n.Locale()).SettingsAiChooseWiki() }
+
+// SettingsAiChooseWiki says "请先配置 Wiki 文本模型"
+// in the language of msgs.
+func (msgs Messages) SettingsAiChooseWiki() string {
+	return Catalog.Format(msgs.locale, "settings_aiChooseWiki", nil)
+}
+
+// SettingsAiSelectBudget says "选择有可用预算的项目"
+// in the language the app shows.
+func SettingsAiSelectBudget() string { return In(i18n.Locale()).SettingsAiSelectBudget() }
+
+// SettingsAiSelectBudget says "选择有可用预算的项目"
+// in the language of msgs.
+func (msgs Messages) SettingsAiSelectBudget() string {
+	return Catalog.Format(msgs.locale, "settings_aiSelectBudget", nil)
+}
+
+// SettingsAiNativeJob says "生成 Google 原生向量"
+// in the language the app shows.
+func SettingsAiNativeJob() string { return In(i18n.Locale()).SettingsAiNativeJob() }
+
+// SettingsAiNativeJob says "生成 Google 原生向量"
+// in the language of msgs.
+func (msgs Messages) SettingsAiNativeJob() string {
+	return Catalog.Format(msgs.locale, "settings_aiNativeJob", nil)
+}
+
+// SettingsAiWikiJob says "自动编译 Wiki"
+// in the language the app shows.
+func SettingsAiWikiJob() string { return In(i18n.Locale()).SettingsAiWikiJob() }
+
+// SettingsAiWikiJob says "自动编译 Wiki"
+// in the language of msgs.
+func (msgs Messages) SettingsAiWikiJob() string {
+	return Catalog.Format(msgs.locale, "settings_aiWikiJob", nil)
+}
+
+// SettingsAiJobImages says "包含本地 PNG、JPEG 原图"
+// in the language the app shows.
+func SettingsAiJobImages() string { return In(i18n.Locale()).SettingsAiJobImages() }
+
+// SettingsAiJobImages says "包含本地 PNG、JPEG 原图"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobImages() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobImages", nil)
+}
+
+// SettingsAiJobNotes says "包含私人批注"
+// in the language the app shows.
+func SettingsAiJobNotes() string { return In(i18n.Locale()).SettingsAiJobNotes() }
+
+// SettingsAiJobNotes says "包含私人批注"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobNotes() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobNotes", nil)
+}
+
+// SettingsAiMissingImages says "有 {count} 张图片缺失、受限或不支持。补齐后可手动重试。"
+// in the language the app shows.
+func SettingsAiMissingImages(count any) string {
+	return In(i18n.Locale()).SettingsAiMissingImages(count)
+}
+
+// SettingsAiMissingImages says "有 {count} 张图片缺失、受限或不支持。补齐后可手动重试。"
+// in the language of msgs.
+func (msgs Messages) SettingsAiMissingImages(count any) string {
+	return Catalog.Format(msgs.locale, "settings_aiMissingImages", map[string]any{"count": count})
+}
+
+// SettingsAiInputRate says "输入单价（美元 / 百万 Token）"
+// in the language the app shows.
+func SettingsAiInputRate() string { return In(i18n.Locale()).SettingsAiInputRate() }
+
+// SettingsAiInputRate says "输入单价（美元 / 百万 Token）"
+// in the language of msgs.
+func (msgs Messages) SettingsAiInputRate() string {
+	return Catalog.Format(msgs.locale, "settings_aiInputRate", nil)
+}
+
+// SettingsAiOutputRate says "输出单价（美元 / 百万 Token）"
+// in the language the app shows.
+func SettingsAiOutputRate() string { return In(i18n.Locale()).SettingsAiOutputRate() }
+
+// SettingsAiOutputRate says "输出单价（美元 / 百万 Token）"
+// in the language of msgs.
+func (msgs Messages) SettingsAiOutputRate() string {
+	return Catalog.Format(msgs.locale, "settings_aiOutputRate", nil)
+}
+
+// SettingsAiJobBlocked says "已暂停，请核对预算和模型后重新保存"
+// in the language the app shows.
+func SettingsAiJobBlocked() string { return In(i18n.Locale()).SettingsAiJobBlocked() }
+
+// SettingsAiJobBlocked says "已暂停，请核对预算和模型后重新保存"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobBlocked() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobBlocked", nil)
+}
+
+// SettingsAiJobRunning says "运行中"
+// in the language the app shows.
+func SettingsAiJobRunning() string { return In(i18n.Locale()).SettingsAiJobRunning() }
+
+// SettingsAiJobRunning says "运行中"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobRunning() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobRunning", nil)
+}
+
+// SettingsAiJobFailed says "已暂停，请检查用量和素材"
+// in the language the app shows.
+func SettingsAiJobFailed() string { return In(i18n.Locale()).SettingsAiJobFailed() }
+
+// SettingsAiJobFailed says "已暂停，请检查用量和素材"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobFailed() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobFailed", nil)
+}
+
+// SettingsAiJobScheduled says "已排期"
+// in the language the app shows.
+func SettingsAiJobScheduled() string { return In(i18n.Locale()).SettingsAiJobScheduled() }
+
+// SettingsAiJobScheduled says "已排期"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobScheduled() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobScheduled", nil)
+}
+
+// SettingsAiJobLast says "上次成功"
+// in the language the app shows.
+func SettingsAiJobLast() string { return In(i18n.Locale()).SettingsAiJobLast() }
+
+// SettingsAiJobLast says "上次成功"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobLast() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobLast", nil)
+}
+
+// SettingsAiRunNow says "立即执行"
+// in the language the app shows.
+func SettingsAiRunNow() string { return In(i18n.Locale()).SettingsAiRunNow() }
+
+// SettingsAiRunNow says "立即执行"
+// in the language of msgs.
+func (msgs Messages) SettingsAiRunNow() string {
+	return Catalog.Format(msgs.locale, "settings_aiRunNow", nil)
+}
+
+// SettingsAiReviewPaused says "待核对费用，已暂停自动重试"
+// in the language the app shows.
+func SettingsAiReviewPaused() string { return In(i18n.Locale()).SettingsAiReviewPaused() }
+
+// SettingsAiReviewPaused says "待核对费用，已暂停自动重试"
+// in the language of msgs.
+func (msgs Messages) SettingsAiReviewPaused() string {
+	return Catalog.Format(msgs.locale, "settings_aiReviewPaused", nil)
+}
+
+// SettingsAiReviewResume says "核对费用并恢复"
+// in the language the app shows.
+func SettingsAiReviewResume() string { return In(i18n.Locale()).SettingsAiReviewResume() }
+
+// SettingsAiReviewResume says "核对费用并恢复"
+// in the language of msgs.
+func (msgs Messages) SettingsAiReviewResume() string {
+	return Catalog.Format(msgs.locale, "settings_aiReviewResume", nil)
+}
+
+// SettingsAiResumeConfirmed says "已核对，继续执行"
+// in the language the app shows.
+func SettingsAiResumeConfirmed() string { return In(i18n.Locale()).SettingsAiResumeConfirmed() }
+
+// SettingsAiResumeConfirmed says "已核对，继续执行"
+// in the language of msgs.
+func (msgs Messages) SettingsAiResumeConfirmed() string {
+	return Catalog.Format(msgs.locale, "settings_aiResumeConfirmed", nil)
+}
+
+// SettingsAiReceived says "已收到响应，尚未确认保存"
+// in the language the app shows.
+func SettingsAiReceived() string { return In(i18n.Locale()).SettingsAiReceived() }
+
+// SettingsAiReceived says "已收到响应，尚未确认保存"
+// in the language of msgs.
+func (msgs Messages) SettingsAiReceived() string {
+	return Catalog.Format(msgs.locale, "settings_aiReceived", nil)
+}
+
+// SettingsAiReviewWiki says "这里恢复后台排期。已中断的分块不会自动重跑，请在 Wiki 的「编译任务」中单独核对。"
+// in the language the app shows.
+func SettingsAiReviewWiki() string { return In(i18n.Locale()).SettingsAiReviewWiki() }
+
+// SettingsAiReviewWiki says "这里恢复后台排期。已中断的分块不会自动重跑，请在 Wiki 的「编译任务」中单独核对。"
+// in the language of msgs.
+func (msgs Messages) SettingsAiReviewWiki() string {
+	return Catalog.Format(msgs.locale, "settings_aiReviewWiki", nil)
+}
+
+// SettingsAiReviewWarning says "…"
+// in the language the app shows.
+func SettingsAiReviewWarning() string { return In(i18n.Locale()).SettingsAiReviewWarning() }
+
+// SettingsAiReviewWarning says "…"
+// in the language of msgs.
+func (msgs Messages) SettingsAiReviewWarning() string {
+	return Catalog.Format(msgs.locale, "settings_aiReviewWarning", nil)
+}
+
+// SettingsAiSaveSchedule says "保存后台设置"
+// in the language the app shows.
+func SettingsAiSaveSchedule() string { return In(i18n.Locale()).SettingsAiSaveSchedule() }
+
+// SettingsAiSaveSchedule says "保存后台设置"
+// in the language of msgs.
+func (msgs Messages) SettingsAiSaveSchedule() string {
+	return Catalog.Format(msgs.locale, "settings_aiSaveSchedule", nil)
+}
+
+// SettingsAiRefreshJobs says "刷新状态"
+// in the language the app shows.
+func SettingsAiRefreshJobs() string { return In(i18n.Locale()).SettingsAiRefreshJobs() }
+
+// SettingsAiRefreshJobs says "刷新状态"
+// in the language of msgs.
+func (msgs Messages) SettingsAiRefreshJobs() string {
+	return Catalog.Format(msgs.locale, "settings_aiRefreshJobs", nil)
+}
+
+// SettingsAiScheduleConfirm says "…"
+// in the language the app shows.
+func SettingsAiScheduleConfirm() string { return In(i18n.Locale()).SettingsAiScheduleConfirm() }
+
+// SettingsAiScheduleConfirm says "…"
+// in the language of msgs.
+func (msgs Messages) SettingsAiScheduleConfirm() string {
+	return Catalog.Format(msgs.locale, "settings_aiScheduleConfirm", nil)
+}
+
+// SettingsAiBudget says "新增云端任务预算"
+// in the language the app shows.
+func SettingsAiBudget() string { return In(i18n.Locale()).SettingsAiBudget() }
+
+// SettingsAiBudget says "新增云端任务预算"
+// in the language of msgs.
+func (msgs Messages) SettingsAiBudget() string {
+	return Catalog.Format(msgs.locale, "settings_aiBudget", nil)
+}
+
+// SettingsAiBudgetExplain says "以美元计，按 UTC …"
+// in the language the app shows.
+func SettingsAiBudgetExplain() string { return In(i18n.Locale()).SettingsAiBudgetExplain() }
+
+// SettingsAiBudgetExplain says "以美元计，按 UTC …"
+// in the language of msgs.
+func (msgs Messages) SettingsAiBudgetExplain() string {
+	return Catalog.Format(msgs.locale, "settings_aiBudgetExplain", nil)
+}
+
+// SettingsAiCoverageTitle says "计费与数据离机口径"
+// in the language the app shows.
+func SettingsAiCoverageTitle() string { return In(i18n.Locale()).SettingsAiCoverageTitle() }
+
+// SettingsAiCoverageTitle says "计费与数据离机口径"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCoverageTitle() string {
+	return Catalog.Format(msgs.locale, "settings_aiCoverageTitle", nil)
+}
+
+// SettingsAiCoverageBudgeted says "受本项目预算约束（预留上限、异常暂停）"
+// in the language the app shows.
+func SettingsAiCoverageBudgeted() string { return In(i18n.Locale()).SettingsAiCoverageBudgeted() }
+
+// SettingsAiCoverageBudgeted says "受本项目预算约束（预留上限、异常暂停）"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCoverageBudgeted() string {
+	return Catalog.Format(msgs.locale, "settings_aiCoverageBudgeted", nil)
+}
+
+// SettingsAiCoverageBudgetedDesc says "后台原生向量索引、后台 Wiki 编译、混合试搜查询词向量、视频问答笔记选帧索引。"
+// in the language the app shows.
+func SettingsAiCoverageBudgetedDesc() string {
+	return In(i18n.Locale()).SettingsAiCoverageBudgetedDesc()
+}
+
+// SettingsAiCoverageBudgetedDesc says "后台原生向量索引、后台 Wiki 编译、混合试搜查询词向量、视频问答笔记选帧索引。"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCoverageBudgetedDesc() string {
+	return Catalog.Format(msgs.locale, "settings_aiCoverageBudgetedDesc", nil)
+}
+
+// SettingsAiCoverageUsageOnly says "仅计入调用用量统计（无项目预算上限）"
+// in the language the app shows.
+func SettingsAiCoverageUsageOnly() string { return In(i18n.Locale()).SettingsAiCoverageUsageOnly() }
+
+// SettingsAiCoverageUsageOnly says "仅计入调用用量统计（无项目预算上限）"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCoverageUsageOnly() string {
+	return Catalog.Format(msgs.locale, "settings_aiCoverageUsageOnly", nil)
+}
+
+// SettingsAiCoverageUsageOnlyDesc says "服务端全库与本文问答、视频单/双帧视觉提问、图片 OCR、云端语音转写、文字稿排版/…"
+// in the language the app shows.
+func SettingsAiCoverageUsageOnlyDesc() string {
+	return In(i18n.Locale()).SettingsAiCoverageUsageOnlyDesc()
+}
+
+// SettingsAiCoverageUsageOnlyDesc says "服务端全库与本文问答、视频单/双帧视觉提问、图片 OCR、云端语音转写、文字稿排版/…"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCoverageUsageOnlyDesc() string {
+	return Catalog.Format(msgs.locale, "settings_aiCoverageUsageOnlyDesc", nil)
+}
+
+// SettingsAiCoverageLocalOnly says "本机处理（零云端外发、零费用）"
+// in the language the app shows.
+func SettingsAiCoverageLocalOnly() string { return In(i18n.Locale()).SettingsAiCoverageLocalOnly() }
+
+// SettingsAiCoverageLocalOnly says "本机处理（零云端外发、零费用）"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCoverageLocalOnly() string {
+	return Catalog.Format(msgs.locale, "settings_aiCoverageLocalOnly", nil)
+}
+
+// SettingsAiCoverageLocalOnlyDesc says "全文检索、转写检索、FFmpeg 抽帧、本地画面文字 OCR、已登记的自托管本地 ASR…"
+// in the language the app shows.
+func SettingsAiCoverageLocalOnlyDesc() string {
+	return In(i18n.Locale()).SettingsAiCoverageLocalOnlyDesc()
+}
+
+// SettingsAiCoverageLocalOnlyDesc says "全文检索、转写检索、FFmpeg 抽帧、本地画面文字 OCR、已登记的自托管本地 ASR…"
+// in the language of msgs.
+func (msgs Messages) SettingsAiCoverageLocalOnlyDesc() string {
+	return Catalog.Format(msgs.locale, "settings_aiCoverageLocalOnlyDesc", nil)
+}
+
+// SettingsAiJobLabelSemantic says "向量/帧索引"
+// in the language the app shows.
+func SettingsAiJobLabelSemantic() string { return In(i18n.Locale()).SettingsAiJobLabelSemantic() }
+
+// SettingsAiJobLabelSemantic says "向量/帧索引"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobLabelSemantic() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobLabelSemantic", nil)
+}
+
+// SettingsAiJobLabelWiki says "Wiki 编译"
+// in the language the app shows.
+func SettingsAiJobLabelWiki() string { return In(i18n.Locale()).SettingsAiJobLabelWiki() }
+
+// SettingsAiJobLabelWiki says "Wiki 编译"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobLabelWiki() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobLabelWiki", nil)
+}
+
+// SettingsAiJobLabelQuery says "混合试搜查询"
+// in the language the app shows.
+func SettingsAiJobLabelQuery() string { return In(i18n.Locale()).SettingsAiJobLabelQuery() }
+
+// SettingsAiJobLabelQuery says "混合试搜查询"
+// in the language of msgs.
+func (msgs Messages) SettingsAiJobLabelQuery() string {
+	return Catalog.Format(msgs.locale, "settings_aiJobLabelQuery", nil)
+}
+
+// SettingsAiReservedLabel says "预留"
+// in the language the app shows.
+func SettingsAiReservedLabel() string { return In(i18n.Locale()).SettingsAiReservedLabel() }
+
+// SettingsAiReservedLabel says "预留"
+// in the language of msgs.
+func (msgs Messages) SettingsAiReservedLabel() string {
+	return Catalog.Format(msgs.locale, "settings_aiReservedLabel", nil)
+}
+
+// SettingsAiReviewedBadge says "已核对"
+// in the language the app shows.
+func SettingsAiReviewedBadge() string { return In(i18n.Locale()).SettingsAiReviewedBadge() }
+
+// SettingsAiReviewedBadge says "已核对"
+// in the language of msgs.
+func (msgs Messages) SettingsAiReviewedBadge() string {
+	return Catalog.Format(msgs.locale, "settings_aiReviewedBadge", nil)
+}
+
+// SettingsAiProject says "项目 ID"
+// in the language the app shows.
+func SettingsAiProject() string { return In(i18n.Locale()).SettingsAiProject() }
+
+// SettingsAiProject says "项目 ID"
+// in the language of msgs.
+func (msgs Messages) SettingsAiProject() string {
+	return Catalog.Format(msgs.locale, "settings_aiProject", nil)
+}
+
+// SettingsAiDaily says "每日上限"
+// in the language the app shows.
+func SettingsAiDaily() string { return In(i18n.Locale()).SettingsAiDaily() }
+
+// SettingsAiDaily says "每日上限"
+// in the language of msgs.
+func (msgs Messages) SettingsAiDaily() string {
+	return Catalog.Format(msgs.locale, "settings_aiDaily", nil)
+}
+
+// SettingsAiMonthly says "每月上限"
+// in the language the app shows.
+func SettingsAiMonthly() string { return In(i18n.Locale()).SettingsAiMonthly() }
+
+// SettingsAiMonthly says "每月上限"
+// in the language of msgs.
+func (msgs Messages) SettingsAiMonthly() string {
+	return Catalog.Format(msgs.locale, "settings_aiMonthly", nil)
+}
+
+// SettingsAiEmpty says "没有匹配的资料"
+// in the language the app shows.
+func SettingsAiEmpty() string { return In(i18n.Locale()).SettingsAiEmpty() }
+
+// SettingsAiEmpty says "没有匹配的资料"
+// in the language of msgs.
+func (msgs Messages) SettingsAiEmpty() string {
+	return Catalog.Format(msgs.locale, "settings_aiEmpty", nil)
+}
+
+// SettingsAiNoAttempts says "暂无计费记录"
+// in the language the app shows.
+func SettingsAiNoAttempts() string { return In(i18n.Locale()).SettingsAiNoAttempts() }
+
+// SettingsAiNoAttempts says "暂无计费记录"
+// in the language of msgs.
+func (msgs Messages) SettingsAiNoAttempts() string {
+	return Catalog.Format(msgs.locale, "settings_aiNoAttempts", nil)
+}
+
+// SettingsAiAttempts says "最近 50 次请求"
+// in the language the app shows.
+func SettingsAiAttempts() string { return In(i18n.Locale()).SettingsAiAttempts() }
+
+// SettingsAiAttempts says "最近 50 次请求"
+// in the language of msgs.
+func (msgs Messages) SettingsAiAttempts() string {
+	return Catalog.Format(msgs.locale, "settings_aiAttempts", nil)
+}
+
+// SettingsAiUsage says "今日 / 本月已占用（含待核对）"
+// in the language the app shows.
+func SettingsAiUsage() string { return In(i18n.Locale()).SettingsAiUsage() }
+
+// SettingsAiUsage says "今日 / 本月已占用（含待核对）"
+// in the language of msgs.
+func (msgs Messages) SettingsAiUsage() string {
+	return Catalog.Format(msgs.locale, "settings_aiUsage", nil)
+}
+
+// SettingsAiUnknown says "待核对"
+// in the language the app shows.
+func SettingsAiUnknown() string { return In(i18n.Locale()).SettingsAiUnknown() }
+
+// SettingsAiUnknown says "待核对"
+// in the language of msgs.
+func (msgs Messages) SettingsAiUnknown() string {
+	return Catalog.Format(msgs.locale, "settings_aiUnknown", nil)
+}
+
+// SettingsAiSuccess says "成功"
+// in the language the app shows.
+func SettingsAiSuccess() string { return In(i18n.Locale()).SettingsAiSuccess() }
+
+// SettingsAiSuccess says "成功"
+// in the language of msgs.
+func (msgs Messages) SettingsAiSuccess() string {
+	return Catalog.Format(msgs.locale, "settings_aiSuccess", nil)
+}
+
+// SettingsAiPaused says "暂停"
+// in the language the app shows.
+func SettingsAiPaused() string { return In(i18n.Locale()).SettingsAiPaused() }
+
+// SettingsAiPaused says "暂停"
+// in the language of msgs.
+func (msgs Messages) SettingsAiPaused() string {
+	return Catalog.Format(msgs.locale, "settings_aiPaused", nil)
+}
+
+// SettingsAiFailed says "失败"
+// in the language the app shows.
+func SettingsAiFailed() string { return In(i18n.Locale()).SettingsAiFailed() }
+
+// SettingsAiFailed says "失败"
+// in the language of msgs.
+func (msgs Messages) SettingsAiFailed() string {
+	return Catalog.Format(msgs.locale, "settings_aiFailed", nil)
+}
+
+// SettingsAiTry says "第 {attempt} 次 · {units} 单位"
+// in the language the app shows.
+func SettingsAiTry(attempt any, units any) string {
+	return In(i18n.Locale()).SettingsAiTry(attempt, units)
+}
+
+// SettingsAiTry says "第 {attempt} 次 · {units} 单位"
+// in the language of msgs.
+func (msgs Messages) SettingsAiTry(attempt any, units any) string {
+	return Catalog.Format(msgs.locale, "settings_aiTry", map[string]any{"attempt": attempt, "units": units})
+}
+
+// SettingsAiSaved says "设置已保存"
+// in the language the app shows.
+func SettingsAiSaved() string { return In(i18n.Locale()).SettingsAiSaved() }
+
+// SettingsAiSaved says "设置已保存"
+// in the language of msgs.
+func (msgs Messages) SettingsAiSaved() string {
+	return Catalog.Format(msgs.locale, "settings_aiSaved", nil)
+}
+
+// SettingsAiNone says "无"
+// in the language the app shows.
+func SettingsAiNone() string { return In(i18n.Locale()).SettingsAiNone() }
+
+// SettingsAiNone says "无"
+// in the language of msgs.
+func (msgs Messages) SettingsAiNone() string {
+	return Catalog.Format(msgs.locale, "settings_aiNone", nil)
+}
+
+// SettingsAiStatus says "仅本地规则优先，来源校验已启用"
+// in the language the app shows.
+func SettingsAiStatus() string { return In(i18n.Locale()).SettingsAiStatus() }
+
+// SettingsAiStatus says "仅本地规则优先，来源校验已启用"
+// in the language of msgs.
+func (msgs Messages) SettingsAiStatus() string {
+	return Catalog.Format(msgs.locale, "settings_aiStatus", nil)
+}
+
+// SettingsAiOff says "未设置规则，新增云端任务默认关闭"
+// in the language the app shows.
+func SettingsAiOff() string { return In(i18n.Locale()).SettingsAiOff() }
+
+// SettingsAiOff says "未设置规则，新增云端任务默认关闭"
+// in the language of msgs.
+func (msgs Messages) SettingsAiOff() string {
+	return Catalog.Format(msgs.locale, "settings_aiOff", nil)
+}
+
 // SettingsDevices says "移动设备"
 // in the language the app shows.
 func SettingsDevices() string { return In(i18n.Locale()).SettingsDevices() }
@@ -10114,6 +11208,48 @@ func (msgs Messages) SettingsReadingSearchClearKey() string {
 	return Catalog.Format(msgs.locale, "settings_readingSearchClearKey", nil)
 }
 
+// SettingsNetworkProxySavePasswordAction says "保存代理密码"
+// in the language the app shows.
+func SettingsNetworkProxySavePasswordAction() string {
+	return In(i18n.Locale()).SettingsNetworkProxySavePasswordAction()
+}
+
+// SettingsNetworkProxySavePasswordAction says "保存代理密码"
+// in the language of msgs.
+func (msgs Messages) SettingsNetworkProxySavePasswordAction() string {
+	return Catalog.Format(msgs.locale, "settings_networkProxySavePasswordAction", nil)
+}
+
+// SettingsSaveAction says "保存设置"
+// in the language the app shows.
+func SettingsSaveAction() string { return In(i18n.Locale()).SettingsSaveAction() }
+
+// SettingsSaveAction says "保存设置"
+// in the language of msgs.
+func (msgs Messages) SettingsSaveAction() string {
+	return Catalog.Format(msgs.locale, "settings_saveAction", nil)
+}
+
+// SettingsSaveModelAction says "保存模型设置"
+// in the language the app shows.
+func SettingsSaveModelAction() string { return In(i18n.Locale()).SettingsSaveModelAction() }
+
+// SettingsSaveModelAction says "保存模型设置"
+// in the language of msgs.
+func (msgs Messages) SettingsSaveModelAction() string {
+	return Catalog.Format(msgs.locale, "settings_saveModelAction", nil)
+}
+
+// SettingsReloadServerAction says "读取服务端设置"
+// in the language the app shows.
+func SettingsReloadServerAction() string { return In(i18n.Locale()).SettingsReloadServerAction() }
+
+// SettingsReloadServerAction says "读取服务端设置"
+// in the language of msgs.
+func (msgs Messages) SettingsReloadServerAction() string {
+	return Catalog.Format(msgs.locale, "settings_reloadServerAction", nil)
+}
+
 // CommonConfirm says "确认"
 // in the language the app shows.
 func CommonConfirm() string { return In(i18n.Locale()).CommonConfirm() }
@@ -11540,6 +12676,1146 @@ func LibraryEmptyTrashConfirm() string { return In(i18n.Locale()).LibraryEmptyTr
 // in the language of msgs.
 func (msgs Messages) LibraryEmptyTrashConfirm() string {
 	return Catalog.Format(msgs.locale, "library_emptyTrashConfirm", nil)
+}
+
+// LibraryTextMatches says "常规结果 {count}"
+// in the language the app shows.
+func LibraryTextMatches(count any) string { return In(i18n.Locale()).LibraryTextMatches(count) }
+
+// LibraryTextMatches says "常规结果 {count}"
+// in the language of msgs.
+func (msgs Messages) LibraryTextMatches(count any) string {
+	return Catalog.Format(msgs.locale, "library_textMatches", map[string]any{"count": count})
+}
+
+// LibraryOpenOriginalVideo says "打开原视频"
+// in the language the app shows.
+func LibraryOpenOriginalVideo() string { return In(i18n.Locale()).LibraryOpenOriginalVideo() }
+
+// LibraryOpenOriginalVideo says "打开原视频"
+// in the language of msgs.
+func (msgs Messages) LibraryOpenOriginalVideo() string {
+	return Catalog.Format(msgs.locale, "library_openOriginalVideo", nil)
+}
+
+// LibraryOpenOriginalAt says "打开原视频《{title}》，从 {time} 开始（新标签页）"
+// in the language the app shows.
+func LibraryOpenOriginalAt(title any, time_ any) string {
+	return In(i18n.Locale()).LibraryOpenOriginalAt(title, time_)
+}
+
+// LibraryOpenOriginalAt says "打开原视频《{title}》，从 {time} 开始（新标签页）"
+// in the language of msgs.
+func (msgs Messages) LibraryOpenOriginalAt(title any, time_ any) string {
+	return Catalog.Format(msgs.locale, "library_openOriginalAt", map[string]any{"title": title, "time": time_})
+}
+
+// LibraryExportVideoNotes says "导出 Markdown"
+// in the language the app shows.
+func LibraryExportVideoNotes() string { return In(i18n.Locale()).LibraryExportVideoNotes() }
+
+// LibraryExportVideoNotes says "导出 Markdown"
+// in the language of msgs.
+func (msgs Messages) LibraryExportVideoNotes() string {
+	return Catalog.Format(msgs.locale, "library_exportVideoNotes", nil)
+}
+
+// LibraryVideoNotesZip says "…"
+// in the language the app shows.
+func LibraryVideoNotesZip() string { return In(i18n.Locale()).LibraryVideoNotesZip() }
+
+// LibraryVideoNotesZip says "…"
+// in the language of msgs.
+func (msgs Messages) LibraryVideoNotesZip() string {
+	return Catalog.Format(msgs.locale, "library_videoNotesZip", nil)
+}
+
+// LibraryNotesIncomplete says "共 {total} 张，成功 {success} 张，失败 {count} 张。未生成 ZIP，重试时只补取缺图。"
+// in the language the app shows.
+func LibraryNotesIncomplete(total any, success any, count any) string {
+	return In(i18n.Locale()).LibraryNotesIncomplete(total, success, count)
+}
+
+// LibraryNotesIncomplete says "共 {total} 张，成功 {success} 张，失败 {count} 张。未生成 ZIP，重试时只补取缺图。"
+// in the language of msgs.
+func (msgs Messages) LibraryNotesIncomplete(total any, success any, count any) string {
+	return Catalog.Format(msgs.locale, "library_notesIncomplete", map[string]any{"total": total, "success": success, "count": count})
+}
+
+// LibraryReadScreen says "识别画面文字"
+// in the language the app shows.
+func LibraryReadScreen() string { return In(i18n.Locale()).LibraryReadScreen() }
+
+// LibraryReadScreen says "识别画面文字"
+// in the language of msgs.
+func (msgs Messages) LibraryReadScreen() string {
+	return Catalog.Format(msgs.locale, "library_readScreen", nil)
+}
+
+// LibraryReadingScreen says "正在识别…"
+// in the language the app shows.
+func LibraryReadingScreen() string { return In(i18n.Locale()).LibraryReadingScreen() }
+
+// LibraryReadingScreen says "正在识别…"
+// in the language of msgs.
+func (msgs Messages) LibraryReadingScreen() string {
+	return Catalog.Format(msgs.locale, "library_readingScreen", nil)
+}
+
+// LibraryScreenText says "画面文字"
+// in the language the app shows.
+func LibraryScreenText() string { return In(i18n.Locale()).LibraryScreenText() }
+
+// LibraryScreenText says "画面文字"
+// in the language of msgs.
+func (msgs Messages) LibraryScreenText() string {
+	return Catalog.Format(msgs.locale, "library_screenText", nil)
+}
+
+// LibraryAskFrame says "询问当前画面"
+// in the language the app shows.
+func LibraryAskFrame() string { return In(i18n.Locale()).LibraryAskFrame() }
+
+// LibraryAskFrame says "询问当前画面"
+// in the language of msgs.
+func (msgs Messages) LibraryAskFrame() string {
+	return Catalog.Format(msgs.locale, "library_askFrame", nil)
+}
+
+// LibraryFramePairStart says "对比两帧"
+// in the language the app shows.
+func LibraryFramePairStart() string { return In(i18n.Locale()).LibraryFramePairStart() }
+
+// LibraryFramePairStart says "对比两帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairStart() string {
+	return Catalog.Format(msgs.locale, "library_framePairStart", nil)
+}
+
+// LibraryFrameMarked says "已标记 {time}。播放或拖到另一个位置，再预览对比。"
+// in the language the app shows.
+func LibraryFrameMarked(time_ any) string { return In(i18n.Locale()).LibraryFrameMarked(time_) }
+
+// LibraryFrameMarked says "已标记 {time}。播放或拖到另一个位置，再预览对比。"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameMarked(time_ any) string {
+	return Catalog.Format(msgs.locale, "library_frameMarked", map[string]any{"time": time_})
+}
+
+// LibraryFramePairPreview says "与当前画面对比"
+// in the language the app shows.
+func LibraryFramePairPreview() string { return In(i18n.Locale()).LibraryFramePairPreview() }
+
+// LibraryFramePairPreview says "与当前画面对比"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairPreview() string {
+	return Catalog.Format(msgs.locale, "library_framePairPreview", nil)
+}
+
+// LibraryFrameReselect says "返回重选另一帧"
+// in the language the app shows.
+func LibraryFrameReselect() string { return In(i18n.Locale()).LibraryFrameReselect() }
+
+// LibraryFrameReselect says "返回重选另一帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameReselect() string {
+	return Catalog.Format(msgs.locale, "library_frameReselect", nil)
+}
+
+// LibraryFrameCancelPair says "取消对比"
+// in the language the app shows.
+func LibraryFrameCancelPair() string { return In(i18n.Locale()).LibraryFrameCancelPair() }
+
+// LibraryFrameCancelPair says "取消对比"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameCancelPair() string {
+	return Catalog.Format(msgs.locale, "library_frameCancelPair", nil)
+}
+
+// LibraryFramePairTitle says "对比两帧画面"
+// in the language the app shows.
+func LibraryFramePairTitle() string { return In(i18n.Locale()).LibraryFramePairTitle() }
+
+// LibraryFramePairTitle says "对比两帧画面"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairTitle() string {
+	return Catalog.Format(msgs.locale, "library_framePairTitle", nil)
+}
+
+// LibraryFrameEarlier says "前帧"
+// in the language the app shows.
+func LibraryFrameEarlier() string { return In(i18n.Locale()).LibraryFrameEarlier() }
+
+// LibraryFrameEarlier says "前帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameEarlier() string {
+	return Catalog.Format(msgs.locale, "library_frameEarlier", nil)
+}
+
+// LibraryFrameLater says "后帧"
+// in the language the app shows.
+func LibraryFrameLater() string { return In(i18n.Locale()).LibraryFrameLater() }
+
+// LibraryFrameLater says "后帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameLater() string {
+	return Catalog.Format(msgs.locale, "library_frameLater", nil)
+}
+
+// LibraryFramePairQuestion says "关于两帧画面的问题"
+// in the language the app shows.
+func LibraryFramePairQuestion() string { return In(i18n.Locale()).LibraryFramePairQuestion() }
+
+// LibraryFramePairQuestion says "关于两帧画面的问题"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairQuestion() string {
+	return Catalog.Format(msgs.locale, "library_framePairQuestion", nil)
+}
+
+// LibraryFramePairExample says "例如，哪些设置发生了变化？"
+// in the language the app shows.
+func LibraryFramePairExample() string { return In(i18n.Locale()).LibraryFramePairExample() }
+
+// LibraryFramePairExample says "例如，哪些设置发生了变化？"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairExample() string {
+	return Catalog.Format(msgs.locale, "library_framePairExample", nil)
+}
+
+// LibraryFramePairShare says "仅发送这两张图和本次问题给 {model}（{host}…"
+// in the language the app shows.
+func LibraryFramePairShare(model any, host any) string {
+	return In(i18n.Locale()).LibraryFramePairShare(model, host)
+}
+
+// LibraryFramePairShare says "仅发送这两张图和本次问题给 {model}（{host}…"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairShare(model any, host any) string {
+	return Catalog.Format(msgs.locale, "library_framePairShare", map[string]any{"model": model, "host": host})
+}
+
+// LibraryFramePairSend says "发送这两帧"
+// in the language the app shows.
+func LibraryFramePairSend() string { return In(i18n.Locale()).LibraryFramePairSend() }
+
+// LibraryFramePairSend says "发送这两帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairSend() string {
+	return Catalog.Format(msgs.locale, "library_framePairSend", nil)
+}
+
+// LibraryFramePairRetry says "重新发送这两帧"
+// in the language the app shows.
+func LibraryFramePairRetry() string { return In(i18n.Locale()).LibraryFramePairRetry() }
+
+// LibraryFramePairRetry says "重新发送这两帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairRetry() string {
+	return Catalog.Format(msgs.locale, "library_framePairRetry", nil)
+}
+
+// LibraryFramePairUnsupported says "服务端未返回两张画面，请检查服务端版本。"
+// in the language the app shows.
+func LibraryFramePairUnsupported() string { return In(i18n.Locale()).LibraryFramePairUnsupported() }
+
+// LibraryFramePairUnsupported says "服务端未返回两张画面，请检查服务端版本。"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePairUnsupported() string {
+	return Catalog.Format(msgs.locale, "library_framePairUnsupported", nil)
+}
+
+// LibraryFramePreview says "正在本地提取画面…"
+// in the language the app shows.
+func LibraryFramePreview() string { return In(i18n.Locale()).LibraryFramePreview() }
+
+// LibraryFramePreview says "正在本地提取画面…"
+// in the language of msgs.
+func (msgs Messages) LibraryFramePreview() string {
+	return Catalog.Format(msgs.locale, "library_framePreview", nil)
+}
+
+// LibraryFrameReturn says "返回视频 {time}"
+// in the language the app shows.
+func LibraryFrameReturn(time_ any) string { return In(i18n.Locale()).LibraryFrameReturn(time_) }
+
+// LibraryFrameReturn says "返回视频 {time}"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameReturn(time_ any) string {
+	return Catalog.Format(msgs.locale, "library_frameReturn", map[string]any{"time": time_})
+}
+
+// LibraryFrameQuestion says "关于这张画面的问题"
+// in the language the app shows.
+func LibraryFrameQuestion() string { return In(i18n.Locale()).LibraryFrameQuestion() }
+
+// LibraryFrameQuestion says "关于这张画面的问题"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameQuestion() string {
+	return Catalog.Format(msgs.locale, "library_frameQuestion", nil)
+}
+
+// LibraryFrameExample says "例如，这张图表说明了什么？"
+// in the language the app shows.
+func LibraryFrameExample() string { return In(i18n.Locale()).LibraryFrameExample() }
+
+// LibraryFrameExample says "例如，这张图表说明了什么？"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameExample() string {
+	return Catalog.Format(msgs.locale, "library_frameExample", nil)
+}
+
+// LibraryFrameSend says "发送这一帧"
+// in the language the app shows.
+func LibraryFrameSend() string { return In(i18n.Locale()).LibraryFrameSend() }
+
+// LibraryFrameSend says "发送这一帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameSend() string {
+	return Catalog.Format(msgs.locale, "library_frameSend", nil)
+}
+
+// LibraryFrameSending says "正在分析画面…"
+// in the language the app shows.
+func LibraryFrameSending() string { return In(i18n.Locale()).LibraryFrameSending() }
+
+// LibraryFrameSending says "正在分析画面…"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameSending() string {
+	return Catalog.Format(msgs.locale, "library_frameSending", nil)
+}
+
+// LibraryFrameShare says "仅发送上图和本次问题给 {model}（{host}…"
+// in the language the app shows.
+func LibraryFrameShare(model any, host any) string {
+	return In(i18n.Locale()).LibraryFrameShare(model, host)
+}
+
+// LibraryFrameShare says "仅发送上图和本次问题给 {model}（{host}…"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameShare(model any, host any) string {
+	return Catalog.Format(msgs.locale, "library_frameShare", map[string]any{"model": model, "host": host})
+}
+
+// LibraryNoteQuestion says "问题"
+// in the language the app shows.
+func LibraryNoteQuestion() string { return In(i18n.Locale()).LibraryNoteQuestion() }
+
+// LibraryNoteQuestion says "问题"
+// in the language of msgs.
+func (msgs Messages) LibraryNoteQuestion() string {
+	return Catalog.Format(msgs.locale, "library_noteQuestion", nil)
+}
+
+// LibraryNoteAnswer says "回答"
+// in the language the app shows.
+func LibraryNoteAnswer() string { return In(i18n.Locale()).LibraryNoteAnswer() }
+
+// LibraryNoteAnswer says "回答"
+// in the language of msgs.
+func (msgs Messages) LibraryNoteAnswer() string {
+	return Catalog.Format(msgs.locale, "library_noteAnswer", nil)
+}
+
+// LibraryNoteVideoCount says "{count} 个视频"
+// in the language the app shows.
+func LibraryNoteVideoCount(count any) string { return In(i18n.Locale()).LibraryNoteVideoCount(count) }
+
+// LibraryNoteVideoCount says "{count} 个视频"
+// in the language of msgs.
+func (msgs Messages) LibraryNoteVideoCount(count any) string {
+	return Catalog.Format(msgs.locale, "library_noteVideoCount", map[string]any{"count": count})
+}
+
+// LibraryNoteMatchCount says "{count} 篇"
+// in the language the app shows.
+func LibraryNoteMatchCount(count any) string { return In(i18n.Locale()).LibraryNoteMatchCount(count) }
+
+// LibraryNoteMatchCount says "{count} 篇"
+// in the language of msgs.
+func (msgs Messages) LibraryNoteMatchCount(count any) string {
+	return Catalog.Format(msgs.locale, "library_noteMatchCount", map[string]any{"count": count})
+}
+
+// LibraryMoreNoteMatches says "加载更多问答笔记"
+// in the language the app shows.
+func LibraryMoreNoteMatches() string { return In(i18n.Locale()).LibraryMoreNoteMatches() }
+
+// LibraryMoreNoteMatches says "加载更多问答笔记"
+// in the language of msgs.
+func (msgs Messages) LibraryMoreNoteMatches() string {
+	return Catalog.Format(msgs.locale, "library_moreNoteMatches", nil)
+}
+
+// LibraryNoteCorrection says "我的补充"
+// in the language the app shows.
+func LibraryNoteCorrection() string { return In(i18n.Locale()).LibraryNoteCorrection() }
+
+// LibraryNoteCorrection says "我的补充"
+// in the language of msgs.
+func (msgs Messages) LibraryNoteCorrection() string {
+	return Catalog.Format(msgs.locale, "library_noteCorrection", nil)
+}
+
+// LibraryAddNoteCorrection says "补充或纠错"
+// in the language the app shows.
+func LibraryAddNoteCorrection() string { return In(i18n.Locale()).LibraryAddNoteCorrection() }
+
+// LibraryAddNoteCorrection says "补充或纠错"
+// in the language of msgs.
+func (msgs Messages) LibraryAddNoteCorrection() string {
+	return Catalog.Format(msgs.locale, "library_addNoteCorrection", nil)
+}
+
+// LibraryEditNoteCorrection says "编辑补充"
+// in the language the app shows.
+func LibraryEditNoteCorrection() string { return In(i18n.Locale()).LibraryEditNoteCorrection() }
+
+// LibraryEditNoteCorrection says "编辑补充"
+// in the language of msgs.
+func (msgs Messages) LibraryEditNoteCorrection() string {
+	return Catalog.Format(msgs.locale, "library_editNoteCorrection", nil)
+}
+
+// LibraryClearNoteCorrection says "确认清空补充"
+// in the language the app shows.
+func LibraryClearNoteCorrection() string { return In(i18n.Locale()).LibraryClearNoteCorrection() }
+
+// LibraryClearNoteCorrection says "确认清空补充"
+// in the language of msgs.
+func (msgs Messages) LibraryClearNoteCorrection() string {
+	return Catalog.Format(msgs.locale, "library_clearNoteCorrection", nil)
+}
+
+// LibraryNoteCorrectionPlaceholder says "写下你的理解，或指出回答中需要纠正的地方…"
+// in the language the app shows.
+func LibraryNoteCorrectionPlaceholder() string {
+	return In(i18n.Locale()).LibraryNoteCorrectionPlaceholder()
+}
+
+// LibraryNoteCorrectionPlaceholder says "写下你的理解，或指出回答中需要纠正的地方…"
+// in the language of msgs.
+func (msgs Messages) LibraryNoteCorrectionPlaceholder() string {
+	return Catalog.Format(msgs.locale, "library_noteCorrectionPlaceholder", nil)
+}
+
+// LibraryNoteCorrectionHint says "保留原回答。补充内容可搜索，导出时会一起保存。"
+// in the language the app shows.
+func LibraryNoteCorrectionHint() string { return In(i18n.Locale()).LibraryNoteCorrectionHint() }
+
+// LibraryNoteCorrectionHint says "保留原回答。补充内容可搜索，导出时会一起保存。"
+// in the language of msgs.
+func (msgs Messages) LibraryNoteCorrectionHint() string {
+	return Catalog.Format(msgs.locale, "library_noteCorrectionHint", nil)
+}
+
+// LibraryFrameNotes says "问答笔记"
+// in the language the app shows.
+func LibraryFrameNotes() string { return In(i18n.Locale()).LibraryFrameNotes() }
+
+// LibraryFrameNotes says "问答笔记"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameNotes() string {
+	return Catalog.Format(msgs.locale, "library_frameNotes", nil)
+}
+
+// LibraryFrameNoteSave says "保存为图文笔记"
+// in the language the app shows.
+func LibraryFrameNoteSave() string { return In(i18n.Locale()).LibraryFrameNoteSave() }
+
+// LibraryFrameNoteSave says "保存为图文笔记"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameNoteSave() string {
+	return Catalog.Format(msgs.locale, "library_frameNoteSave", nil)
+}
+
+// LibraryFrameExportOne says "导出本篇"
+// in the language the app shows.
+func LibraryFrameExportOne() string { return In(i18n.Locale()).LibraryFrameExportOne() }
+
+// LibraryFrameExportOne says "导出本篇"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameExportOne() string {
+	return Catalog.Format(msgs.locale, "library_frameExportOne", nil)
+}
+
+// LibraryFrameExportAll says "导出本视频全部 {count} 篇"
+// in the language the app shows.
+func LibraryFrameExportAll(count any) string { return In(i18n.Locale()).LibraryFrameExportAll(count) }
+
+// LibraryFrameExportAll says "导出本视频全部 {count} 篇"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameExportAll(count any) string {
+	return Catalog.Format(msgs.locale, "library_frameExportAll", map[string]any{"count": count})
+}
+
+// LibraryFrameExportHint says "Markdown 和截图将打包为 ZIP。分享前请检查截图中的敏感信息。"
+// in the language the app shows.
+func LibraryFrameExportHint() string { return In(i18n.Locale()).LibraryFrameExportHint() }
+
+// LibraryFrameExportHint says "Markdown 和截图将打包为 ZIP。分享前请检查截图中的敏感信息。"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameExportHint() string {
+	return Catalog.Format(msgs.locale, "library_frameExportHint", nil)
+}
+
+// LibraryFrameExportChanged says "视频或笔记列表已变化，请重新打开笔记后导出。"
+// in the language the app shows.
+func LibraryFrameExportChanged() string { return In(i18n.Locale()).LibraryFrameExportChanged() }
+
+// LibraryFrameExportChanged says "视频或笔记列表已变化，请重新打开笔记后导出。"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameExportChanged() string {
+	return Catalog.Format(msgs.locale, "library_frameExportChanged", nil)
+}
+
+// LibraryFrameExportImage says "截图缺失或格式错误"
+// in the language the app shows.
+func LibraryFrameExportImage() string { return In(i18n.Locale()).LibraryFrameExportImage() }
+
+// LibraryFrameExportImage says "截图缺失或格式错误"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameExportImage() string {
+	return Catalog.Format(msgs.locale, "library_frameExportImage", nil)
+}
+
+// LibraryFrameExportIncomplete says "共 {total} 篇，成功 {success} 篇，失败 {count} 篇。未生成 ZIP。"
+// in the language the app shows.
+func LibraryFrameExportIncomplete(total any, success any, count any) string {
+	return In(i18n.Locale()).LibraryFrameExportIncomplete(total, success, count)
+}
+
+// LibraryFrameExportIncomplete says "共 {total} 篇，成功 {success} 篇，失败 {count} 篇。未生成 ZIP。"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameExportIncomplete(total any, success any, count any) string {
+	return Catalog.Format(msgs.locale, "library_frameExportIncomplete", map[string]any{"total": total, "success": success, "count": count})
+}
+
+// LibraryFrameNoteSaving says "正在保存…"
+// in the language the app shows.
+func LibraryFrameNoteSaving() string { return In(i18n.Locale()).LibraryFrameNoteSaving() }
+
+// LibraryFrameNoteSaving says "正在保存…"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameNoteSaving() string {
+	return Catalog.Format(msgs.locale, "library_frameNoteSaving", nil)
+}
+
+// LibraryFrameNoteSaved says "已保存到本视频的问答笔记"
+// in the language the app shows.
+func LibraryFrameNoteSaved() string { return In(i18n.Locale()).LibraryFrameNoteSaved() }
+
+// LibraryFrameNoteSaved says "已保存到本视频的问答笔记"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameNoteSaved() string {
+	return Catalog.Format(msgs.locale, "library_frameNoteSaved", nil)
+}
+
+// LibraryFrameNotesEmpty says "还没有问答笔记。在画面回答下点击「保存为图文笔记」即可保留。"
+// in the language the app shows.
+func LibraryFrameNotesEmpty() string { return In(i18n.Locale()).LibraryFrameNotesEmpty() }
+
+// LibraryFrameNotesEmpty says "还没有问答笔记。在画面回答下点击「保存为图文笔记」即可保留。"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameNotesEmpty() string {
+	return Catalog.Format(msgs.locale, "library_frameNotesEmpty", nil)
+}
+
+// LibraryFrameNoteNewer says "较新一篇"
+// in the language the app shows.
+func LibraryFrameNoteNewer() string { return In(i18n.Locale()).LibraryFrameNoteNewer() }
+
+// LibraryFrameNoteNewer says "较新一篇"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameNoteNewer() string {
+	return Catalog.Format(msgs.locale, "library_frameNoteNewer", nil)
+}
+
+// LibraryFrameNoteOlder says "较早一篇"
+// in the language the app shows.
+func LibraryFrameNoteOlder() string { return In(i18n.Locale()).LibraryFrameNoteOlder() }
+
+// LibraryFrameNoteOlder says "较早一篇"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameNoteOlder() string {
+	return Catalog.Format(msgs.locale, "library_frameNoteOlder", nil)
+}
+
+// LibraryFrameIndex says "管理 {time} 的画面索引"
+// in the language the app shows.
+func LibraryFrameIndex(time_ any) string { return In(i18n.Locale()).LibraryFrameIndex(time_) }
+
+// LibraryFrameIndex says "管理 {time} 的画面索引"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameIndex(time_ any) string {
+	return Catalog.Format(msgs.locale, "library_frameIndex", map[string]any{"time": time_})
+}
+
+// LibraryFrameIncluded says "已加入混合试搜"
+// in the language the app shows.
+func LibraryFrameIncluded() string { return In(i18n.Locale()).LibraryFrameIncluded() }
+
+// LibraryFrameIncluded says "已加入混合试搜"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameIncluded() string {
+	return Catalog.Format(msgs.locale, "library_frameIncluded", nil)
+}
+
+// LibraryFrameExcluded says "已从混合试搜移除"
+// in the language the app shows.
+func LibraryFrameExcluded() string { return In(i18n.Locale()).LibraryFrameExcluded() }
+
+// LibraryFrameExcluded says "已从混合试搜移除"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameExcluded() string {
+	return Catalog.Format(msgs.locale, "library_frameExcluded", nil)
+}
+
+// LibraryFrameSendIndex says "确认发送这一帧"
+// in the language the app shows.
+func LibraryFrameSendIndex() string { return In(i18n.Locale()).LibraryFrameSendIndex() }
+
+// LibraryFrameSendIndex says "确认发送这一帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameSendIndex() string {
+	return Catalog.Format(msgs.locale, "library_frameSendIndex", nil)
+}
+
+// LibraryFrameRemove says "确认移除索引"
+// in the language the app shows.
+func LibraryFrameRemove() string { return In(i18n.Locale()).LibraryFrameRemove() }
+
+// LibraryFrameRemove says "确认移除索引"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameRemove() string {
+	return Catalog.Format(msgs.locale, "library_frameRemove", nil)
+}
+
+// LibraryFrameRemoveHint says "移除 {time} 的画面索引，保留视频和笔记。重新加入需再次发送。"
+// in the language the app shows.
+func LibraryFrameRemoveHint(time_ any) string { return In(i18n.Locale()).LibraryFrameRemoveHint(time_) }
+
+// LibraryFrameRemoveHint says "移除 {time} 的画面索引，保留视频和笔记。重新加入需再次发送。"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameRemoveHint(time_ any) string {
+	return Catalog.Format(msgs.locale, "library_frameRemoveHint", map[string]any{"time": time_})
+}
+
+// LibraryFrameIndexHint says "仅将 {time} 这一张截图发送给 Google gemini-embedding-2。使用 {project} 预算，每次尝试预留 0.003…"
+// in the language the app shows.
+func LibraryFrameIndexHint(time_ any, project any) string {
+	return In(i18n.Locale()).LibraryFrameIndexHint(time_, project)
+}
+
+// LibraryFrameIndexHint says "仅将 {time} 这一张截图发送给 Google gemini-embedding-2。使用 {project} 预算，每次尝试预留 0.003…"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameIndexHint(time_ any, project any) string {
+	return Catalog.Format(msgs.locale, "library_frameIndexHint", map[string]any{"time": time_, "project": project})
+}
+
+// LibraryFrameHit says "回看画面"
+// in the language the app shows.
+func LibraryFrameHit() string { return In(i18n.Locale()).LibraryFrameHit() }
+
+// LibraryFrameHit says "回看画面"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameHit() string {
+	return Catalog.Format(msgs.locale, "library_frameHit", nil)
+}
+
+// LibraryCompareSources says "对比两篇资料"
+// in the language the app shows.
+func LibraryCompareSources() string { return In(i18n.Locale()).LibraryCompareSources() }
+
+// LibraryCompareSources says "对比两篇资料"
+// in the language of msgs.
+func (msgs Messages) LibraryCompareSources() string {
+	return Catalog.Format(msgs.locale, "library_compareSources", nil)
+}
+
+// LibrarySourceUnavailable says "来源已删除或不可用，请重新选择。"
+// in the language the app shows.
+func LibrarySourceUnavailable() string { return In(i18n.Locale()).LibrarySourceUnavailable() }
+
+// LibrarySourceUnavailable says "来源已删除或不可用，请重新选择。"
+// in the language of msgs.
+func (msgs Messages) LibrarySourceUnavailable() string {
+	return Catalog.Format(msgs.locale, "library_sourceUnavailable", nil)
+}
+
+// LibrarySourceChanged says "Wiki 或来源已变化，请复制草稿后重新打开复核。"
+// in the language the app shows.
+func LibrarySourceChanged() string { return In(i18n.Locale()).LibrarySourceChanged() }
+
+// LibrarySourceChanged says "Wiki 或来源已变化，请复制草稿后重新打开复核。"
+// in the language of msgs.
+func (msgs Messages) LibrarySourceChanged() string {
+	return Catalog.Format(msgs.locale, "library_sourceChanged", nil)
+}
+
+// LibrarySourceReview says "来源冲突复核"
+// in the language the app shows.
+func LibrarySourceReview() string { return In(i18n.Locale()).LibrarySourceReview() }
+
+// LibrarySourceReview says "来源冲突复核"
+// in the language of msgs.
+func (msgs Messages) LibrarySourceReview() string {
+	return Catalog.Format(msgs.locale, "library_sourceReview", nil)
+}
+
+// LibraryCompareScope says "…"
+// in the language the app shows.
+func LibraryCompareScope() string { return In(i18n.Locale()).LibraryCompareScope() }
+
+// LibraryCompareScope says "…"
+// in the language of msgs.
+func (msgs Messages) LibraryCompareScope() string {
+	return Catalog.Format(msgs.locale, "library_compareScope", nil)
+}
+
+// LibrarySameSources says "正文和转写完全相同，可能是重复资料。两篇原件均会保留。"
+// in the language the app shows.
+func LibrarySameSources() string { return In(i18n.Locale()).LibrarySameSources() }
+
+// LibrarySameSources says "正文和转写完全相同，可能是重复资料。两篇原件均会保留。"
+// in the language of msgs.
+func (msgs Messages) LibrarySameSources() string {
+	return Catalog.Format(msgs.locale, "library_sameSources", nil)
+}
+
+// LibraryFieldConflicts says "同名字段取值不同，请核对适用版本"
+// in the language the app shows.
+func LibraryFieldConflicts() string { return In(i18n.Locale()).LibraryFieldConflicts() }
+
+// LibraryFieldConflicts says "同名字段取值不同，请核对适用版本"
+// in the language of msgs.
+func (msgs Messages) LibraryFieldConflicts() string {
+	return Catalog.Format(msgs.locale, "library_fieldConflicts", nil)
+}
+
+// LibraryUniquePassages says "仅此来源有的片段 · {count}"
+// in the language the app shows.
+func LibraryUniquePassages(count any) string { return In(i18n.Locale()).LibraryUniquePassages(count) }
+
+// LibraryUniquePassages says "仅此来源有的片段 · {count}"
+// in the language of msgs.
+func (msgs Messages) LibraryUniquePassages(count any) string {
+	return Catalog.Format(msgs.locale, "library_uniquePassages", map[string]any{"count": count})
+}
+
+// LibraryCompareOriginal says "查看原文和转写"
+// in the language the app shows.
+func LibraryCompareOriginal() string { return In(i18n.Locale()).LibraryCompareOriginal() }
+
+// LibraryCompareOriginal says "查看原文和转写"
+// in the language of msgs.
+func (msgs Messages) LibraryCompareOriginal() string {
+	return Catalog.Format(msgs.locale, "library_compareOriginal", nil)
+}
+
+// LibraryReviewConclusion says "复核结论"
+// in the language the app shows.
+func LibraryReviewConclusion() string { return In(i18n.Locale()).LibraryReviewConclusion() }
+
+// LibraryReviewConclusion says "复核结论"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewConclusion() string {
+	return Catalog.Format(msgs.locale, "library_reviewConclusion", nil)
+}
+
+// LibraryReviewExample says "两份资料分别适用于哪个版本？还有哪些内容需要核实？"
+// in the language the app shows.
+func LibraryReviewExample() string { return In(i18n.Locale()).LibraryReviewExample() }
+
+// LibraryReviewExample says "两份资料分别适用于哪个版本？还有哪些内容需要核实？"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewExample() string {
+	return Catalog.Format(msgs.locale, "library_reviewExample", nil)
+}
+
+// LibraryReviewAppend says "确认后将结论、两篇来源的标题、版本时间和编号追加到当前 Wiki…"
+// in the language the app shows.
+func LibraryReviewAppend() string { return In(i18n.Locale()).LibraryReviewAppend() }
+
+// LibraryReviewAppend says "确认后将结论、两篇来源的标题、版本时间和编号追加到当前 Wiki…"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewAppend() string {
+	return Catalog.Format(msgs.locale, "library_reviewAppend", nil)
+}
+
+// LibraryConfirmReview says "确认追加到 Wiki"
+// in the language the app shows.
+func LibraryConfirmReview() string { return In(i18n.Locale()).LibraryConfirmReview() }
+
+// LibraryConfirmReview says "确认追加到 Wiki"
+// in the language of msgs.
+func (msgs Messages) LibraryConfirmReview() string {
+	return Catalog.Format(msgs.locale, "library_confirmReview", nil)
+}
+
+// LibraryChooseSources says "勾选两篇来源"
+// in the language the app shows.
+func LibraryChooseSources() string { return In(i18n.Locale()).LibraryChooseSources() }
+
+// LibraryChooseSources says "勾选两篇来源"
+// in the language of msgs.
+func (msgs Messages) LibraryChooseSources() string {
+	return Catalog.Format(msgs.locale, "library_chooseSources", nil)
+}
+
+// LibraryFrameNoteChanged says "原视频附件已更换，仍可查看保存的截图和问答。"
+// in the language the app shows.
+func LibraryFrameNoteChanged() string { return In(i18n.Locale()).LibraryFrameNoteChanged() }
+
+// LibraryFrameNoteChanged says "原视频附件已更换，仍可查看保存的截图和问答。"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameNoteChanged() string {
+	return Catalog.Format(msgs.locale, "library_frameNoteChanged", nil)
+}
+
+// LibraryFrameTemporary says "未保存的回答将在关闭窗口后清除。"
+// in the language the app shows.
+func LibraryFrameTemporary() string { return In(i18n.Locale()).LibraryFrameTemporary() }
+
+// LibraryFrameTemporary says "未保存的回答将在关闭窗口后清除。"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameTemporary() string {
+	return Catalog.Format(msgs.locale, "library_frameTemporary", nil)
+}
+
+// LibraryFrameAgain says "重新预览"
+// in the language the app shows.
+func LibraryFrameAgain() string { return In(i18n.Locale()).LibraryFrameAgain() }
+
+// LibraryFrameAgain says "重新预览"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameAgain() string {
+	return Catalog.Format(msgs.locale, "library_frameAgain", nil)
+}
+
+// LibraryFrameRetry says "重新发送这一帧"
+// in the language the app shows.
+func LibraryFrameRetry() string { return In(i18n.Locale()).LibraryFrameRetry() }
+
+// LibraryFrameRetry says "重新发送这一帧"
+// in the language of msgs.
+func (msgs Messages) LibraryFrameRetry() string {
+	return Catalog.Format(msgs.locale, "library_frameRetry", nil)
+}
+
+// LibraryAskFrameNotes says "本次参考视频问答笔记"
+// in the language the app shows.
+func LibraryAskFrameNotes() string { return In(i18n.Locale()).LibraryAskFrameNotes() }
+
+// LibraryAskFrameNotes says "本次参考视频问答笔记"
+// in the language of msgs.
+func (msgs Messages) LibraryAskFrameNotes() string {
+	return Catalog.Format(msgs.locale, "library_askFrameNotes", nil)
+}
+
+// LibraryAskFrameNotesHint says "…"
+// in the language the app shows.
+func LibraryAskFrameNotesHint() string { return In(i18n.Locale()).LibraryAskFrameNotesHint() }
+
+// LibraryAskFrameNotesHint says "…"
+// in the language of msgs.
+func (msgs Messages) LibraryAskFrameNotesHint() string {
+	return Catalog.Format(msgs.locale, "library_askFrameNotesHint", nil)
+}
+
+// LibraryAskScreen says "本次参考视频画面文字"
+// in the language the app shows.
+func LibraryAskScreen() string { return In(i18n.Locale()).LibraryAskScreen() }
+
+// LibraryAskScreen says "本次参考视频画面文字"
+// in the language of msgs.
+func (msgs Messages) LibraryAskScreen() string {
+	return Catalog.Format(msgs.locale, "library_askScreen", nil)
+}
+
+// LibraryAskScreenHint says "…"
+// in the language the app shows.
+func LibraryAskScreenHint() string { return In(i18n.Locale()).LibraryAskScreenHint() }
+
+// LibraryAskScreenHint says "…"
+// in the language of msgs.
+func (msgs Messages) LibraryAskScreenHint() string {
+	return Catalog.Format(msgs.locale, "library_askScreenHint", nil)
+}
+
+// LibraryCorrectScreen says "校正文字"
+// in the language the app shows.
+func LibraryCorrectScreen() string { return In(i18n.Locale()).LibraryCorrectScreen() }
+
+// LibraryCorrectScreen says "校正文字"
+// in the language of msgs.
+func (msgs Messages) LibraryCorrectScreen() string {
+	return Catalog.Format(msgs.locale, "library_correctScreen", nil)
+}
+
+// LibraryScreenCorrected says "已校正"
+// in the language the app shows.
+func LibraryScreenCorrected() string { return In(i18n.Locale()).LibraryScreenCorrected() }
+
+// LibraryScreenCorrected says "已校正"
+// in the language of msgs.
+func (msgs Messages) LibraryScreenCorrected() string {
+	return Catalog.Format(msgs.locale, "library_screenCorrected", nil)
+}
+
+// LibraryRestoreScreen says "恢复识别原文"
+// in the language the app shows.
+func LibraryRestoreScreen() string { return In(i18n.Locale()).LibraryRestoreScreen() }
+
+// LibraryRestoreScreen says "恢复识别原文"
+// in the language of msgs.
+func (msgs Messages) LibraryRestoreScreen() string {
+	return Catalog.Format(msgs.locale, "library_restoreScreen", nil)
+}
+
+// LibrarySceneNumber says "画面 {count}"
+// in the language the app shows.
+func LibrarySceneNumber(count any) string { return In(i18n.Locale()).LibrarySceneNumber(count) }
+
+// LibrarySceneNumber says "画面 {count}"
+// in the language of msgs.
+func (msgs Messages) LibrarySceneNumber(count any) string {
+	return Catalog.Format(msgs.locale, "library_sceneNumber", map[string]any{"count": count})
+}
+
+// LibraryScreenHint says "每章在本地识别一张画面，文字存入搜索索引。关闭笔记可暂停。"
+// in the language the app shows.
+func LibraryScreenHint() string { return In(i18n.Locale()).LibraryScreenHint() }
+
+// LibraryScreenHint says "每章在本地识别一张画面，文字存入搜索索引。关闭笔记可暂停。"
+// in the language of msgs.
+func (msgs Messages) LibraryScreenHint() string {
+	return Catalog.Format(msgs.locale, "library_screenHint", nil)
+}
+
+// LibrarySceneUnsupported says "服务端未返回场景扫描进度，请检查版本。"
+// in the language the app shows.
+func LibrarySceneUnsupported() string { return In(i18n.Locale()).LibrarySceneUnsupported() }
+
+// LibrarySceneUnsupported says "服务端未返回场景扫描进度，请检查版本。"
+// in the language of msgs.
+func (msgs Messages) LibrarySceneUnsupported() string {
+	return Catalog.Format(msgs.locale, "library_sceneUnsupported", nil)
+}
+
+// LibraryScanScenes says "补扫场景变化"
+// in the language the app shows.
+func LibraryScanScenes() string { return In(i18n.Locale()).LibraryScanScenes() }
+
+// LibraryScanScenes says "补扫场景变化"
+// in the language of msgs.
+func (msgs Messages) LibraryScanScenes() string {
+	return Catalog.Format(msgs.locale, "library_scanScenes", nil)
+}
+
+// LibraryScanningScenes says "正在补扫…"
+// in the language the app shows.
+func LibraryScanningScenes() string { return In(i18n.Locale()).LibraryScanningScenes() }
+
+// LibraryScanningScenes says "正在补扫…"
+// in the language of msgs.
+func (msgs Messages) LibraryScanningScenes() string {
+	return Catalog.Format(msgs.locale, "library_scanningScenes", nil)
+}
+
+// LibrarySceneHint says "章节画面已可搜索。补扫会在本地识别章内换页和界面变化，关闭可暂停。已新增 {count} …"
+// in the language the app shows.
+func LibrarySceneHint(count any) string { return In(i18n.Locale()).LibrarySceneHint(count) }
+
+// LibrarySceneHint says "章节画面已可搜索。补扫会在本地识别章内换页和界面变化，关闭可暂停。已新增 {count} …"
+// in the language of msgs.
+func (msgs Messages) LibrarySceneHint(count any) string {
+	return Catalog.Format(msgs.locale, "library_sceneHint", map[string]any{"count": count})
+}
+
+// LibrarySceneComplete says "补扫完成，新增 {count} 处可搜索的画面文字。点击时间可定位。"
+// in the language the app shows.
+func LibrarySceneComplete(count any) string { return In(i18n.Locale()).LibrarySceneComplete(count) }
+
+// LibrarySceneComplete says "补扫完成，新增 {count} 处可搜索的画面文字。点击时间可定位。"
+// in the language of msgs.
+func (msgs Messages) LibrarySceneComplete(count any) string {
+	return Catalog.Format(msgs.locale, "library_sceneComplete", map[string]any{"count": count})
+}
+
+// LibrarySceneFailures says "本次补扫完成 {success} 章，失败 {count} 章。已保存进度，可继续补扫。"
+// in the language the app shows.
+func LibrarySceneFailures(success any, count any) string {
+	return In(i18n.Locale()).LibrarySceneFailures(success, count)
+}
+
+// LibrarySceneFailures says "本次补扫完成 {success} 章，失败 {count} 章。已保存进度，可继续补扫。"
+// in the language of msgs.
+func (msgs Messages) LibrarySceneFailures(success any, count any) string {
+	return Catalog.Format(msgs.locale, "library_sceneFailures", map[string]any{"success": success, "count": count})
+}
+
+// LibraryScreenFailures says "本次识别成功 {success} 张，失败 {count} 张。重试时仅处理未完成的画面。"
+// in the language the app shows.
+func LibraryScreenFailures(success any, count any) string {
+	return In(i18n.Locale()).LibraryScreenFailures(success, count)
+}
+
+// LibraryScreenFailures says "本次识别成功 {success} 张，失败 {count} 张。重试时仅处理未完成的画面。"
+// in the language of msgs.
+func (msgs Messages) LibraryScreenFailures(success any, count any) string {
+	return Catalog.Format(msgs.locale, "library_screenFailures", map[string]any{"success": success, "count": count})
+}
+
+// LibraryScreenEmpty says "这张画面未识别到文字。"
+// in the language the app shows.
+func LibraryScreenEmpty() string { return In(i18n.Locale()).LibraryScreenEmpty() }
+
+// LibraryScreenEmpty says "这张画面未识别到文字。"
+// in the language of msgs.
+func (msgs Messages) LibraryScreenEmpty() string {
+	return Catalog.Format(msgs.locale, "library_screenEmpty", nil)
+}
+
+// LibraryNarrationMissing says "本段无旁白文字稿。"
+// in the language the app shows.
+func LibraryNarrationMissing() string { return In(i18n.Locale()).LibraryNarrationMissing() }
+
+// LibraryNarrationMissing says "本段无旁白文字稿。"
+// in the language of msgs.
+func (msgs Messages) LibraryNarrationMissing() string {
+	return Catalog.Format(msgs.locale, "library_narrationMissing", nil)
+}
+
+// LibraryMoreScreen says "加载更多画面结果"
+// in the language the app shows.
+func LibraryMoreScreen() string { return In(i18n.Locale()).LibraryMoreScreen() }
+
+// LibraryMoreScreen says "加载更多画面结果"
+// in the language of msgs.
+func (msgs Messages) LibraryMoreScreen() string {
+	return Catalog.Format(msgs.locale, "library_moreScreen", nil)
+}
+
+// LibraryVideoNotes says "图文笔记"
+// in the language the app shows.
+func LibraryVideoNotes() string { return In(i18n.Locale()).LibraryVideoNotes() }
+
+// LibraryVideoNotes says "图文笔记"
+// in the language of msgs.
+func (msgs Messages) LibraryVideoNotes() string {
+	return Catalog.Format(msgs.locale, "library_videoNotes", nil)
+}
+
+// LibraryJumpToChapter says "跳转到 {time} · {title}"
+// in the language the app shows.
+func LibraryJumpToChapter(time_ any, title any) string {
+	return In(i18n.Locale()).LibraryJumpToChapter(time_, title)
+}
+
+// LibraryJumpToChapter says "跳转到 {time} · {title}"
+// in the language of msgs.
+func (msgs Messages) LibraryJumpToChapter(time_ any, title any) string {
+	return Catalog.Format(msgs.locale, "library_jumpToChapter", map[string]any{"time": time_, "title": title})
+}
+
+// LibraryChapterPreview says "章节画面"
+// in the language the app shows.
+func LibraryChapterPreview() string { return In(i18n.Locale()).LibraryChapterPreview() }
+
+// LibraryChapterPreview says "章节画面"
+// in the language of msgs.
+func (msgs Messages) LibraryChapterPreview() string {
+	return Catalog.Format(msgs.locale, "library_chapterPreview", nil)
+}
+
+// LibraryRetryChapterFrame says "重试画面"
+// in the language the app shows.
+func LibraryRetryChapterFrame() string { return In(i18n.Locale()).LibraryRetryChapterFrame() }
+
+// LibraryRetryChapterFrame says "重试画面"
+// in the language of msgs.
+func (msgs Messages) LibraryRetryChapterFrame() string {
+	return Catalog.Format(msgs.locale, "library_retryChapterFrame", nil)
+}
+
+// LibraryTranscriptChapters says "章节目录"
+// in the language the app shows.
+func LibraryTranscriptChapters() string { return In(i18n.Locale()).LibraryTranscriptChapters() }
+
+// LibraryTranscriptChapters says "章节目录"
+// in the language of msgs.
+func (msgs Messages) LibraryTranscriptChapters() string {
+	return Catalog.Format(msgs.locale, "library_transcriptChapters", nil)
+}
+
+// LibraryTranscriptTimeIndex says "时间索引"
+// in the language the app shows.
+func LibraryTranscriptTimeIndex() string { return In(i18n.Locale()).LibraryTranscriptTimeIndex() }
+
+// LibraryTranscriptTimeIndex says "时间索引"
+// in the language of msgs.
+func (msgs Messages) LibraryTranscriptTimeIndex() string {
+	return Catalog.Format(msgs.locale, "library_transcriptTimeIndex", nil)
+}
+
+// LibraryTranscriptSeekFailed says "无法定位到这段音视频，请检查媒体文件。文字稿仍可阅读。"
+// in the language the app shows.
+func LibraryTranscriptSeekFailed() string { return In(i18n.Locale()).LibraryTranscriptSeekFailed() }
+
+// LibraryTranscriptSeekFailed says "无法定位到这段音视频，请检查媒体文件。文字稿仍可阅读。"
+// in the language of msgs.
+func (msgs Messages) LibraryTranscriptSeekFailed() string {
+	return Catalog.Format(msgs.locale, "library_transcriptSeekFailed", nil)
+}
+
+// LibraryTranscriptMatches says "转写命中"
+// in the language the app shows.
+func LibraryTranscriptMatches() string { return In(i18n.Locale()).LibraryTranscriptMatches() }
+
+// LibraryTranscriptMatches says "转写命中"
+// in the language of msgs.
+func (msgs Messages) LibraryTranscriptMatches() string {
+	return Catalog.Format(msgs.locale, "library_transcriptMatches", nil)
+}
+
+// LibraryPassageCount says "{count} 处"
+// in the language the app shows.
+func LibraryPassageCount(count any) string { return In(i18n.Locale()).LibraryPassageCount(count) }
+
+// LibraryPassageCount says "{count} 处"
+// in the language of msgs.
+func (msgs Messages) LibraryPassageCount(count any) string {
+	return Catalog.Format(msgs.locale, "library_passageCount", map[string]any{"count": count})
+}
+
+// LibraryMorePassages says "加载更多片段"
+// in the language the app shows.
+func LibraryMorePassages() string { return In(i18n.Locale()).LibraryMorePassages() }
+
+// LibraryMorePassages says "加载更多片段"
+// in the language of msgs.
+func (msgs Messages) LibraryMorePassages() string {
+	return Catalog.Format(msgs.locale, "library_morePassages", nil)
+}
+
+// LibraryMoreTranscripts says "加载更多转写结果"
+// in the language the app shows.
+func LibraryMoreTranscripts() string { return In(i18n.Locale()).LibraryMoreTranscripts() }
+
+// LibraryMoreTranscripts says "加载更多转写结果"
+// in the language of msgs.
+func (msgs Messages) LibraryMoreTranscripts() string {
+	return Catalog.Format(msgs.locale, "library_moreTranscripts", nil)
+}
+
+// LibraryNoTextMatches says "标题、正文、批注和标签中没有匹配项"
+// in the language the app shows.
+func LibraryNoTextMatches() string { return In(i18n.Locale()).LibraryNoTextMatches() }
+
+// LibraryNoTextMatches says "标题、正文、批注和标签中没有匹配项"
+// in the language of msgs.
+func (msgs Messages) LibraryNoTextMatches() string {
+	return Catalog.Format(msgs.locale, "library_noTextMatches", nil)
 }
 
 // LibraryListEmpty says "暂无条目，点击右上角「新建」开始"
@@ -14660,6 +16936,830 @@ func (msgs Messages) LibrarySourceExternalTip() string {
 	return Catalog.Format(msgs.locale, "library_sourceExternalTip", nil)
 }
 
+// LibraryVideoNotesRedacted says "[已隐藏]"
+// in the language the app shows.
+func LibraryVideoNotesRedacted() string { return In(i18n.Locale()).LibraryVideoNotesRedacted() }
+
+// LibraryVideoNotesRedacted says "[已隐藏]"
+// in the language of msgs.
+func (msgs Messages) LibraryVideoNotesRedacted() string {
+	return Catalog.Format(msgs.locale, "library_videoNotesRedacted", nil)
+}
+
+// LibraryVideoNotesScreenText says "画面文字"
+// in the language the app shows.
+func LibraryVideoNotesScreenText() string { return In(i18n.Locale()).LibraryVideoNotesScreenText() }
+
+// LibraryVideoNotesScreenText says "画面文字"
+// in the language of msgs.
+func (msgs Messages) LibraryVideoNotesScreenText() string {
+	return Catalog.Format(msgs.locale, "library_videoNotesScreenText", nil)
+}
+
+// LibraryPostImagesLoadAction says "读取多图清单"
+// in the language the app shows.
+func LibraryPostImagesLoadAction() string { return In(i18n.Locale()).LibraryPostImagesLoadAction() }
+
+// LibraryPostImagesLoadAction says "读取多图清单"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImagesLoadAction() string {
+	return Catalog.Format(msgs.locale, "library_postImagesLoadAction", nil)
+}
+
+// LibraryPostImageCorrectAction says "保存图片校正"
+// in the language the app shows.
+func LibraryPostImageCorrectAction() string { return In(i18n.Locale()).LibraryPostImageCorrectAction() }
+
+// LibraryPostImageCorrectAction says "保存图片校正"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageCorrectAction() string {
+	return Catalog.Format(msgs.locale, "library_postImageCorrectAction", nil)
+}
+
+// LibraryPostImagesLoading says "正在核对多图原序与原件…"
+// in the language the app shows.
+func LibraryPostImagesLoading() string { return In(i18n.Locale()).LibraryPostImagesLoading() }
+
+// LibraryPostImagesLoading says "正在核对多图原序与原件…"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImagesLoading() string {
+	return Catalog.Format(msgs.locale, "library_postImagesLoading", nil)
+}
+
+// LibraryPostImagesRegionLabel says "多图整帖原序与出处"
+// in the language the app shows.
+func LibraryPostImagesRegionLabel() string { return In(i18n.Locale()).LibraryPostImagesRegionLabel() }
+
+// LibraryPostImagesRegionLabel says "多图整帖原序与出处"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImagesRegionLabel() string {
+	return Catalog.Format(msgs.locale, "library_postImagesRegionLabel", nil)
+}
+
+// LibraryPostImagesSummary says "共 {total} 张图 · 可用 {valid} 张"
+// in the language the app shows.
+func LibraryPostImagesSummary(total any, valid any) string {
+	return In(i18n.Locale()).LibraryPostImagesSummary(total, valid)
+}
+
+// LibraryPostImagesSummary says "共 {total} 张图 · 可用 {valid} 张"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImagesSummary(total any, valid any) string {
+	return Catalog.Format(msgs.locale, "library_postImagesSummary", map[string]any{"total": total, "valid": valid})
+}
+
+// LibraryPostImagesMissingCount says " · 异常 {count} 张"
+// in the language the app shows.
+func LibraryPostImagesMissingCount(count any) string {
+	return In(i18n.Locale()).LibraryPostImagesMissingCount(count)
+}
+
+// LibraryPostImagesMissingCount says " · 异常 {count} 张"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImagesMissingCount(count any) string {
+	return Catalog.Format(msgs.locale, "library_postImagesMissingCount", map[string]any{"count": count})
+}
+
+// LibraryPostImagesLongCount says " · 长图 {count} 张"
+// in the language the app shows.
+func LibraryPostImagesLongCount(count any) string {
+	return In(i18n.Locale()).LibraryPostImagesLongCount(count)
+}
+
+// LibraryPostImagesLongCount says " · 长图 {count} 张"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImagesLongCount(count any) string {
+	return Catalog.Format(msgs.locale, "library_postImagesLongCount", map[string]any{"count": count})
+}
+
+// LibraryPostImagesPartialUnavailable says "部分原图不可用（序号保持原帖不变）："
+// in the language the app shows.
+func LibraryPostImagesPartialUnavailable() string {
+	return In(i18n.Locale()).LibraryPostImagesPartialUnavailable()
+}
+
+// LibraryPostImagesPartialUnavailable says "部分原图不可用（序号保持原帖不变）："
+// in the language of msgs.
+func (msgs Messages) LibraryPostImagesPartialUnavailable() string {
+	return Catalog.Format(msgs.locale, "library_postImagesPartialUnavailable", nil)
+}
+
+// LibraryPostImageOrdinal says "图 #{index}"
+// in the language the app shows.
+func LibraryPostImageOrdinal(index any) string {
+	return In(i18n.Locale()).LibraryPostImageOrdinal(index)
+}
+
+// LibraryPostImageOrdinal says "图 #{index}"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageOrdinal(index any) string {
+	return Catalog.Format(msgs.locale, "library_postImageOrdinal", map[string]any{"index": index})
+}
+
+// LibraryPostImageLongHint says "长图 · 建议分 {segments} 段审阅"
+// in the language the app shows.
+func LibraryPostImageLongHint(segments any) string {
+	return In(i18n.Locale()).LibraryPostImageLongHint(segments)
+}
+
+// LibraryPostImageLongHint says "长图 · 建议分 {segments} 段审阅"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageLongHint(segments any) string {
+	return Catalog.Format(msgs.locale, "library_postImageLongHint", map[string]any{"segments": segments})
+}
+
+// LibraryPostImageDuplicateOf says "与图 #{index} 共用原图"
+// in the language the app shows.
+func LibraryPostImageDuplicateOf(index any) string {
+	return In(i18n.Locale()).LibraryPostImageDuplicateOf(index)
+}
+
+// LibraryPostImageDuplicateOf says "与图 #{index} 共用原图"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageDuplicateOf(index any) string {
+	return Catalog.Format(msgs.locale, "library_postImageDuplicateOf", map[string]any{"index": index})
+}
+
+// LibraryPostImageViewOriginal says "查看原图 #{index}"
+// in the language the app shows.
+func LibraryPostImageViewOriginal(index any) string {
+	return In(i18n.Locale()).LibraryPostImageViewOriginal(index)
+}
+
+// LibraryPostImageViewOriginal says "查看原图 #{index}"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageViewOriginal(index any) string {
+	return Catalog.Format(msgs.locale, "library_postImageViewOriginal", map[string]any{"index": index})
+}
+
+// LibraryPostImageContextBefore says "原文上下文：{text}"
+// in the language the app shows.
+func LibraryPostImageContextBefore(text any) string {
+	return In(i18n.Locale()).LibraryPostImageContextBefore(text)
+}
+
+// LibraryPostImageContextBefore says "原文上下文：{text}"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageContextBefore(text any) string {
+	return Catalog.Format(msgs.locale, "library_postImageContextBefore", map[string]any{"text": text})
+}
+
+// LibraryPostImageCorrectLabel says "校正图 #{index}"
+// in the language the app shows.
+func LibraryPostImageCorrectLabel(index any) string {
+	return In(i18n.Locale()).LibraryPostImageCorrectLabel(index)
+}
+
+// LibraryPostImageCorrectLabel says "校正图 #{index}"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageCorrectLabel(index any) string {
+	return Catalog.Format(msgs.locale, "library_postImageCorrectLabel", map[string]any{"index": index})
+}
+
+// LibraryPostImageSaveCorrection says "保存校正"
+// in the language the app shows.
+func LibraryPostImageSaveCorrection() string {
+	return In(i18n.Locale()).LibraryPostImageSaveCorrection()
+}
+
+// LibraryPostImageSaveCorrection says "保存校正"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageSaveCorrection() string {
+	return Catalog.Format(msgs.locale, "library_postImageSaveCorrection", nil)
+}
+
+// LibraryPostImageEmptyText says "（离线审阅：暂无识别或校正文字）"
+// in the language the app shows.
+func LibraryPostImageEmptyText() string { return In(i18n.Locale()).LibraryPostImageEmptyText() }
+
+// LibraryPostImageEmptyText says "（离线审阅：暂无识别或校正文字）"
+// in the language of msgs.
+func (msgs Messages) LibraryPostImageEmptyText() string {
+	return Catalog.Format(msgs.locale, "library_postImageEmptyText", nil)
+}
+
+// LibraryPdfStatusOk says "本机已解析全部文字页"
+// in the language the app shows.
+func LibraryPdfStatusOk() string { return In(i18n.Locale()).LibraryPdfStatusOk() }
+
+// LibraryPdfStatusOk says "本机已解析全部文字页"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfStatusOk() string {
+	return Catalog.Format(msgs.locale, "library_pdfStatusOk", nil)
+}
+
+// LibraryPdfStatusPartial says "部分页面可检索（含扫描页或未支持编码）"
+// in the language the app shows.
+func LibraryPdfStatusPartial() string { return In(i18n.Locale()).LibraryPdfStatusPartial() }
+
+// LibraryPdfStatusPartial says "部分页面可检索（含扫描页或未支持编码）"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfStatusPartial() string {
+	return Catalog.Format(msgs.locale, "library_pdfStatusPartial", nil)
+}
+
+// LibraryPdfStatusScannedOnly says "纯扫描图像 PDF（需 OCR，未提取文字）"
+// in the language the app shows.
+func LibraryPdfStatusScannedOnly() string { return In(i18n.Locale()).LibraryPdfStatusScannedOnly() }
+
+// LibraryPdfStatusScannedOnly says "纯扫描图像 PDF（需 OCR，未提取文字）"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfStatusScannedOnly() string {
+	return Catalog.Format(msgs.locale, "library_pdfStatusScannedOnly", nil)
+}
+
+// LibraryPdfStatusEncrypted says "已加密 PDF（未解锁，未直传云端）"
+// in the language the app shows.
+func LibraryPdfStatusEncrypted() string { return In(i18n.Locale()).LibraryPdfStatusEncrypted() }
+
+// LibraryPdfStatusEncrypted says "已加密 PDF（未解锁，未直传云端）"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfStatusEncrypted() string {
+	return Catalog.Format(msgs.locale, "library_pdfStatusEncrypted", nil)
+}
+
+// LibraryPdfStatusCorrupted says "PDF 文件损坏或格式无效"
+// in the language the app shows.
+func LibraryPdfStatusCorrupted() string { return In(i18n.Locale()).LibraryPdfStatusCorrupted() }
+
+// LibraryPdfStatusCorrupted says "PDF 文件损坏或格式无效"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfStatusCorrupted() string {
+	return Catalog.Format(msgs.locale, "library_pdfStatusCorrupted", nil)
+}
+
+// LibraryPdfKindText says "文字页"
+// in the language the app shows.
+func LibraryPdfKindText() string { return In(i18n.Locale()).LibraryPdfKindText() }
+
+// LibraryPdfKindText says "文字页"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfKindText() string {
+	return Catalog.Format(msgs.locale, "library_pdfKindText", nil)
+}
+
+// LibraryPdfKindScannedOcr says "扫描页 · 本机 OCR"
+// in the language the app shows.
+func LibraryPdfKindScannedOcr() string { return In(i18n.Locale()).LibraryPdfKindScannedOcr() }
+
+// LibraryPdfKindScannedOcr says "扫描页 · 本机 OCR"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfKindScannedOcr() string {
+	return Catalog.Format(msgs.locale, "library_pdfKindScannedOcr", nil)
+}
+
+// LibraryPdfKindScannedImage says "扫描图像页"
+// in the language the app shows.
+func LibraryPdfKindScannedImage() string { return In(i18n.Locale()).LibraryPdfKindScannedImage() }
+
+// LibraryPdfKindScannedImage says "扫描图像页"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfKindScannedImage() string {
+	return Catalog.Format(msgs.locale, "library_pdfKindScannedImage", nil)
+}
+
+// LibraryPdfKindBlank says "空白页"
+// in the language the app shows.
+func LibraryPdfKindBlank() string { return In(i18n.Locale()).LibraryPdfKindBlank() }
+
+// LibraryPdfKindBlank says "空白页"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfKindBlank() string {
+	return Catalog.Format(msgs.locale, "library_pdfKindBlank", nil)
+}
+
+// LibraryPdfKindUnsupported says "未支持编码"
+// in the language the app shows.
+func LibraryPdfKindUnsupported() string { return In(i18n.Locale()).LibraryPdfKindUnsupported() }
+
+// LibraryPdfKindUnsupported says "未支持编码"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfKindUnsupported() string {
+	return Catalog.Format(msgs.locale, "library_pdfKindUnsupported", nil)
+}
+
+// LibraryPdfFileAndPrintedPage says "文件第 {filePage} 页（印刷页 {printedPage}）"
+// in the language the app shows.
+func LibraryPdfFileAndPrintedPage(filePage any, printedPage any) string {
+	return In(i18n.Locale()).LibraryPdfFileAndPrintedPage(filePage, printedPage)
+}
+
+// LibraryPdfFileAndPrintedPage says "文件第 {filePage} 页（印刷页 {printedPage}）"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfFileAndPrintedPage(filePage any, printedPage any) string {
+	return Catalog.Format(msgs.locale, "library_pdfFileAndPrintedPage", map[string]any{"filePage": filePage, "printedPage": printedPage})
+}
+
+// LibraryPdfFilePageOnly says "第 {filePage} 页"
+// in the language the app shows.
+func LibraryPdfFilePageOnly(filePage any) string {
+	return In(i18n.Locale()).LibraryPdfFilePageOnly(filePage)
+}
+
+// LibraryPdfFilePageOnly says "第 {filePage} 页"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfFilePageOnly(filePage any) string {
+	return Catalog.Format(msgs.locale, "library_pdfFilePageOnly", map[string]any{"filePage": filePage})
+}
+
+// LibraryPdfPagesLoadAction says "读取 PDF 页级索引"
+// in the language the app shows.
+func LibraryPdfPagesLoadAction() string { return In(i18n.Locale()).LibraryPdfPagesLoadAction() }
+
+// LibraryPdfPagesLoadAction says "读取 PDF 页级索引"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfPagesLoadAction() string {
+	return Catalog.Format(msgs.locale, "library_pdfPagesLoadAction", nil)
+}
+
+// LibraryPdfSearchAction says "PDF 页内搜索"
+// in the language the app shows.
+func LibraryPdfSearchAction() string { return In(i18n.Locale()).LibraryPdfSearchAction() }
+
+// LibraryPdfSearchAction says "PDF 页内搜索"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfSearchAction() string {
+	return Catalog.Format(msgs.locale, "library_pdfSearchAction", nil)
+}
+
+// LibraryPdfLoading says "正在读取 PDF 原件页级索引…"
+// in the language the app shows.
+func LibraryPdfLoading() string { return In(i18n.Locale()).LibraryPdfLoading() }
+
+// LibraryPdfLoading says "正在读取 PDF 原件页级索引…"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfLoading() string {
+	return Catalog.Format(msgs.locale, "library_pdfLoading", nil)
+}
+
+// LibraryPdfRegionLabel says "PDF 原件与页级定位"
+// in the language the app shows.
+func LibraryPdfRegionLabel() string { return In(i18n.Locale()).LibraryPdfRegionLabel() }
+
+// LibraryPdfRegionLabel says "PDF 原件与页级定位"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfRegionLabel() string {
+	return Catalog.Format(msgs.locale, "library_pdfRegionLabel", nil)
+}
+
+// LibraryPdfTotalPages says "· 共 {count} 页"
+// in the language the app shows.
+func LibraryPdfTotalPages(count any) string { return In(i18n.Locale()).LibraryPdfTotalPages(count) }
+
+// LibraryPdfTotalPages says "· 共 {count} 页"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfTotalPages(count any) string {
+	return Catalog.Format(msgs.locale, "library_pdfTotalPages", map[string]any{"count": count})
+}
+
+// LibraryPdfOpenOriginal says "打开原件"
+// in the language the app shows.
+func LibraryPdfOpenOriginal() string { return In(i18n.Locale()).LibraryPdfOpenOriginal() }
+
+// LibraryPdfOpenOriginal says "打开原件"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfOpenOriginal() string {
+	return Catalog.Format(msgs.locale, "library_pdfOpenOriginal", nil)
+}
+
+// LibraryPdfSearchInputLabel says "在 PDF 页内搜索"
+// in the language the app shows.
+func LibraryPdfSearchInputLabel() string { return In(i18n.Locale()).LibraryPdfSearchInputLabel() }
+
+// LibraryPdfSearchInputLabel says "在 PDF 页内搜索"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfSearchInputLabel() string {
+	return Catalog.Format(msgs.locale, "library_pdfSearchInputLabel", nil)
+}
+
+// LibraryPdfSearchPlaceholder says "搜索正文或跨页表格关键词…"
+// in the language the app shows.
+func LibraryPdfSearchPlaceholder() string { return In(i18n.Locale()).LibraryPdfSearchPlaceholder() }
+
+// LibraryPdfSearchPlaceholder says "搜索正文或跨页表格关键词…"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "library_pdfSearchPlaceholder", nil)
+}
+
+// LibraryPdfSearching says "检索中…"
+// in the language the app shows.
+func LibraryPdfSearching() string { return In(i18n.Locale()).LibraryPdfSearching() }
+
+// LibraryPdfSearching says "检索中…"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfSearching() string {
+	return Catalog.Format(msgs.locale, "library_pdfSearching", nil)
+}
+
+// LibraryPdfSearchSubmit says "页内搜索"
+// in the language the app shows.
+func LibraryPdfSearchSubmit() string { return In(i18n.Locale()).LibraryPdfSearchSubmit() }
+
+// LibraryPdfSearchSubmit says "页内搜索"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfSearchSubmit() string {
+	return Catalog.Format(msgs.locale, "library_pdfSearchSubmit", nil)
+}
+
+// LibraryPdfSearchHitCount says "命中 {count} 页"
+// in the language the app shows.
+func LibraryPdfSearchHitCount(count any) string {
+	return In(i18n.Locale()).LibraryPdfSearchHitCount(count)
+}
+
+// LibraryPdfSearchHitCount says "命中 {count} 页"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfSearchHitCount(count any) string {
+	return Catalog.Format(msgs.locale, "library_pdfSearchHitCount", map[string]any{"count": count})
+}
+
+// LibraryPdfSearchNoHits says "未在已解析的文字页中找到匹配内容。"
+// in the language the app shows.
+func LibraryPdfSearchNoHits() string { return In(i18n.Locale()).LibraryPdfSearchNoHits() }
+
+// LibraryPdfSearchNoHits says "未在已解析的文字页中找到匹配内容。"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfSearchNoHits() string {
+	return Catalog.Format(msgs.locale, "library_pdfSearchNoHits", nil)
+}
+
+// LibraryPdfJumpBackPage says "翻回第 {page} 页"
+// in the language the app shows.
+func LibraryPdfJumpBackPage(page any) string { return In(i18n.Locale()).LibraryPdfJumpBackPage(page) }
+
+// LibraryPdfJumpBackPage says "翻回第 {page} 页"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfJumpBackPage(page any) string {
+	return Catalog.Format(msgs.locale, "library_pdfJumpBackPage", map[string]any{"page": page})
+}
+
+// LibraryPdfTableContinuedFromFilePage says "续自文件第 {page} 页表头：{header}"
+// in the language the app shows.
+func LibraryPdfTableContinuedFromFilePage(page any, header any) string {
+	return In(i18n.Locale()).LibraryPdfTableContinuedFromFilePage(page, header)
+}
+
+// LibraryPdfTableContinuedFromFilePage says "续自文件第 {page} 页表头：{header}"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfTableContinuedFromFilePage(page any, header any) string {
+	return Catalog.Format(msgs.locale, "library_pdfTableContinuedFromFilePage", map[string]any{"page": page, "header": header})
+}
+
+// LibraryPdfLocatePage says "定位 #page={page}"
+// in the language the app shows.
+func LibraryPdfLocatePage(page any) string { return In(i18n.Locale()).LibraryPdfLocatePage(page) }
+
+// LibraryPdfLocatePage says "定位 #page={page}"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfLocatePage(page any) string {
+	return Catalog.Format(msgs.locale, "library_pdfLocatePage", map[string]any{"page": page})
+}
+
+// LibraryPdfTableContinuedFromPage says "续自第 {page} 页表头：{header}"
+// in the language the app shows.
+func LibraryPdfTableContinuedFromPage(page any, header any) string {
+	return In(i18n.Locale()).LibraryPdfTableContinuedFromPage(page, header)
+}
+
+// LibraryPdfTableContinuedFromPage says "续自第 {page} 页表头：{header}"
+// in the language of msgs.
+func (msgs Messages) LibraryPdfTableContinuedFromPage(page any, header any) string {
+	return Catalog.Format(msgs.locale, "library_pdfTableContinuedFromPage", map[string]any{"page": page, "header": header})
+}
+
+// LibraryReviewKindSourceReview says "待复核资料"
+// in the language the app shows.
+func LibraryReviewKindSourceReview() string { return In(i18n.Locale()).LibraryReviewKindSourceReview() }
+
+// LibraryReviewKindSourceReview says "待复核资料"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewKindSourceReview() string {
+	return Catalog.Format(msgs.locale, "library_reviewKindSourceReview", nil)
+}
+
+// LibraryReviewKindSourceChange says "来源变化"
+// in the language the app shows.
+func LibraryReviewKindSourceChange() string { return In(i18n.Locale()).LibraryReviewKindSourceChange() }
+
+// LibraryReviewKindSourceChange says "来源变化"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewKindSourceChange() string {
+	return Catalog.Format(msgs.locale, "library_reviewKindSourceChange", nil)
+}
+
+// LibraryReviewKindWikiReview says "Wiki 待复核"
+// in the language the app shows.
+func LibraryReviewKindWikiReview() string { return In(i18n.Locale()).LibraryReviewKindWikiReview() }
+
+// LibraryReviewKindWikiReview says "Wiki 待复核"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewKindWikiReview() string {
+	return Catalog.Format(msgs.locale, "library_reviewKindWikiReview", nil)
+}
+
+// LibraryReviewKindAskReview says "待复核问答"
+// in the language the app shows.
+func LibraryReviewKindAskReview() string { return In(i18n.Locale()).LibraryReviewKindAskReview() }
+
+// LibraryReviewKindAskReview says "待复核问答"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewKindAskReview() string {
+	return Catalog.Format(msgs.locale, "library_reviewKindAskReview", nil)
+}
+
+// LibraryReviewQueueTitle says "本机回顾队列"
+// in the language the app shows.
+func LibraryReviewQueueTitle() string { return In(i18n.Locale()).LibraryReviewQueueTitle() }
+
+// LibraryReviewQueueTitle says "本机回顾队列"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewQueueTitle() string {
+	return Catalog.Format(msgs.locale, "library_reviewQueueTitle", nil)
+}
+
+// LibraryReviewHandleAction says "标记回顾已处理"
+// in the language the app shows.
+func LibraryReviewHandleAction() string { return In(i18n.Locale()).LibraryReviewHandleAction() }
+
+// LibraryReviewHandleAction says "标记回顾已处理"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewHandleAction() string {
+	return Catalog.Format(msgs.locale, "library_reviewHandleAction", nil)
+}
+
+// LibraryReviewQueueLoading says "正在汇总本机待回顾的变化与复核项…"
+// in the language the app shows.
+func LibraryReviewQueueLoading() string { return In(i18n.Locale()).LibraryReviewQueueLoading() }
+
+// LibraryReviewQueueLoading says "正在汇总本机待回顾的变化与复核项…"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewQueueLoading() string {
+	return Catalog.Format(msgs.locale, "library_reviewQueueLoading", nil)
+}
+
+// LibraryReviewQueueEmpty says "当前没有待回顾的变化或待复核内容（仅本机读取，无后台付费或定时推送）。"
+// in the language the app shows.
+func LibraryReviewQueueEmpty() string { return In(i18n.Locale()).LibraryReviewQueueEmpty() }
+
+// LibraryReviewQueueEmpty says "当前没有待回顾的变化或待复核内容（仅本机读取，无后台付费或定时推送）。"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewQueueEmpty() string {
+	return Catalog.Format(msgs.locale, "library_reviewQueueEmpty", nil)
+}
+
+// LibraryReviewQueueSummary says "本机待回顾（{count} 项 · 仅本地记录，无后台外发或推送）"
+// in the language the app shows.
+func LibraryReviewQueueSummary(count any) string {
+	return In(i18n.Locale()).LibraryReviewQueueSummary(count)
+}
+
+// LibraryReviewQueueSummary says "本机待回顾（{count} 项 · 仅本地记录，无后台外发或推送）"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewQueueSummary(count any) string {
+	return Catalog.Format(msgs.locale, "library_reviewQueueSummary", map[string]any{"count": count})
+}
+
+// LibraryReviewQueueRefresh says "刷新"
+// in the language the app shows.
+func LibraryReviewQueueRefresh() string { return In(i18n.Locale()).LibraryReviewQueueRefresh() }
+
+// LibraryReviewQueueRefresh says "刷新"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewQueueRefresh() string {
+	return Catalog.Format(msgs.locale, "library_reviewQueueRefresh", nil)
+}
+
+// LibraryReviewOpenSource says "查看来源"
+// in the language the app shows.
+func LibraryReviewOpenSource() string { return In(i18n.Locale()).LibraryReviewOpenSource() }
+
+// LibraryReviewOpenSource says "查看来源"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewOpenSource() string {
+	return Catalog.Format(msgs.locale, "library_reviewOpenSource", nil)
+}
+
+// LibraryReviewMarkHandled says "已处理"
+// in the language the app shows.
+func LibraryReviewMarkHandled() string { return In(i18n.Locale()).LibraryReviewMarkHandled() }
+
+// LibraryReviewMarkHandled says "已处理"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewMarkHandled() string {
+	return Catalog.Format(msgs.locale, "library_reviewMarkHandled", nil)
+}
+
+// LibraryReviewWhySurfaced says "出现原因：{reason}"
+// in the language the app shows.
+func LibraryReviewWhySurfaced(reason any) string {
+	return In(i18n.Locale()).LibraryReviewWhySurfaced(reason)
+}
+
+// LibraryReviewWhySurfaced says "出现原因：{reason}"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewWhySurfaced(reason any) string {
+	return Catalog.Format(msgs.locale, "library_reviewWhySurfaced", map[string]any{"reason": reason})
+}
+
+// LibraryReviewLastChange says "上次变化：{summary}"
+// in the language the app shows.
+func LibraryReviewLastChange(summary any) string {
+	return In(i18n.Locale()).LibraryReviewLastChange(summary)
+}
+
+// LibraryReviewLastChange says "上次变化：{summary}"
+// in the language of msgs.
+func (msgs Messages) LibraryReviewLastChange(summary any) string {
+	return Catalog.Format(msgs.locale, "library_reviewLastChange", map[string]any{"summary": summary})
+}
+
+// LibraryTriageLoadAction says "本地整理建议"
+// in the language the app shows.
+func LibraryTriageLoadAction() string { return In(i18n.Locale()).LibraryTriageLoadAction() }
+
+// LibraryTriageLoadAction says "本地整理建议"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageLoadAction() string {
+	return Catalog.Format(msgs.locale, "library_triageLoadAction", nil)
+}
+
+// LibraryTriageDismissAction says "忽略整理建议"
+// in the language the app shows.
+func LibraryTriageDismissAction() string { return In(i18n.Locale()).LibraryTriageDismissAction() }
+
+// LibraryTriageDismissAction says "忽略整理建议"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageDismissAction() string {
+	return Catalog.Format(msgs.locale, "library_triageDismissAction", nil)
+}
+
+// LibraryTriageItemFailed says "失败"
+// in the language the app shows.
+func LibraryTriageItemFailed() string { return In(i18n.Locale()).LibraryTriageItemFailed() }
+
+// LibraryTriageItemFailed says "失败"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageItemFailed() string {
+	return Catalog.Format(msgs.locale, "library_triageItemFailed", nil)
+}
+
+// LibraryTriageApplyPartialSummary says "整理建议采纳：成功 {succeeded} 条，失败 {failed} 条"
+// in the language the app shows.
+func LibraryTriageApplyPartialSummary(succeeded any, failed any) string {
+	return In(i18n.Locale()).LibraryTriageApplyPartialSummary(succeeded, failed)
+}
+
+// LibraryTriageApplyPartialSummary says "整理建议采纳：成功 {succeeded} 条，失败 {failed} 条"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageApplyPartialSummary(succeeded any, failed any) string {
+	return Catalog.Format(msgs.locale, "library_triageApplyPartialSummary", map[string]any{"succeeded": succeeded, "failed": failed})
+}
+
+// LibraryTriageApplyAction says "采纳整理建议"
+// in the language the app shows.
+func LibraryTriageApplyAction() string { return In(i18n.Locale()).LibraryTriageApplyAction() }
+
+// LibraryTriageApplyAction says "采纳整理建议"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageApplyAction() string {
+	return Catalog.Format(msgs.locale, "library_triageApplyAction", nil)
+}
+
+// LibraryTriageLoading says "正在基于本地证据核对重复与归类建议…"
+// in the language the app shows.
+func LibraryTriageLoading() string { return In(i18n.Locale()).LibraryTriageLoading() }
+
+// LibraryTriageLoading says "正在基于本地证据核对重复与归类建议…"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageLoading() string {
+	return Catalog.Format(msgs.locale, "library_triageLoading", nil)
+}
+
+// LibraryTriageBatchSummary says "已处理 {total} 条 · 成功 {succeeded} 条 · 失败 {failed} 条"
+// in the language the app shows.
+func LibraryTriageBatchSummary(total any, succeeded any, failed any) string {
+	return In(i18n.Locale()).LibraryTriageBatchSummary(total, succeeded, failed)
+}
+
+// LibraryTriageBatchSummary says "已处理 {total} 条 · 成功 {succeeded} 条 · 失败 {failed} 条"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageBatchSummary(total any, succeeded any, failed any) string {
+	return Catalog.Format(msgs.locale, "library_triageBatchSummary", map[string]any{"total": total, "succeeded": succeeded, "failed": failed})
+}
+
+// LibraryTriageEmpty says "当前没有需要人工确认的本地整理建议。"
+// in the language the app shows.
+func LibraryTriageEmpty() string { return In(i18n.Locale()).LibraryTriageEmpty() }
+
+// LibraryTriageEmpty says "当前没有需要人工确认的本地整理建议。"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageEmpty() string {
+	return Catalog.Format(msgs.locale, "library_triageEmpty", nil)
+}
+
+// LibraryTriageRegionLabel says "人工确认的本地整理建议"
+// in the language the app shows.
+func LibraryTriageRegionLabel() string { return In(i18n.Locale()).LibraryTriageRegionLabel() }
+
+// LibraryTriageRegionLabel says "人工确认的本地整理建议"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageRegionLabel() string {
+	return Catalog.Format(msgs.locale, "library_triageRegionLabel", nil)
+}
+
+// LibraryTriageBanner says "仅基于本地证据的整理建议（不自动删改或合并）"
+// in the language the app shows.
+func LibraryTriageBanner() string { return In(i18n.Locale()).LibraryTriageBanner() }
+
+// LibraryTriageBanner says "仅基于本地证据的整理建议（不自动删改或合并）"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageBanner() string {
+	return Catalog.Format(msgs.locale, "library_triageBanner", nil)
+}
+
+// LibraryTriageApplyAll says "确认采纳 {count} 条归类建议"
+// in the language the app shows.
+func LibraryTriageApplyAll(count any) string { return In(i18n.Locale()).LibraryTriageApplyAll(count) }
+
+// LibraryTriageApplyAll says "确认采纳 {count} 条归类建议"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageApplyAll(count any) string {
+	return Catalog.Format(msgs.locale, "library_triageApplyAll", map[string]any{"count": count})
+}
+
+// LibraryTriageCompareTarget says "对比对象："
+// in the language the app shows.
+func LibraryTriageCompareTarget() string { return In(i18n.Locale()).LibraryTriageCompareTarget() }
+
+// LibraryTriageCompareTarget says "对比对象："
+// in the language of msgs.
+func (msgs Messages) LibraryTriageCompareTarget() string {
+	return Catalog.Format(msgs.locale, "library_triageCompareTarget", nil)
+}
+
+// LibraryTriageApproxBadge says "近似不等于重复"
+// in the language the app shows.
+func LibraryTriageApproxBadge() string { return In(i18n.Locale()).LibraryTriageApproxBadge() }
+
+// LibraryTriageApproxBadge says "近似不等于重复"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageApproxBadge() string {
+	return Catalog.Format(msgs.locale, "library_triageApproxBadge", nil)
+}
+
+// LibraryTriageCompareTwo says "对比两篇"
+// in the language the app shows.
+func LibraryTriageCompareTwo() string { return In(i18n.Locale()).LibraryTriageCompareTwo() }
+
+// LibraryTriageCompareTwo says "对比两篇"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageCompareTwo() string {
+	return Catalog.Format(msgs.locale, "library_triageCompareTwo", nil)
+}
+
+// LibraryTriageDismiss says "忽略"
+// in the language the app shows.
+func LibraryTriageDismiss() string { return In(i18n.Locale()).LibraryTriageDismiss() }
+
+// LibraryTriageDismiss says "忽略"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageDismiss() string {
+	return Catalog.Format(msgs.locale, "library_triageDismiss", nil)
+}
+
+// LibraryTriageSuggestedCollection says "建议合集："
+// in the language the app shows.
+func LibraryTriageSuggestedCollection() string {
+	return In(i18n.Locale()).LibraryTriageSuggestedCollection()
+}
+
+// LibraryTriageSuggestedCollection says "建议合集："
+// in the language of msgs.
+func (msgs Messages) LibraryTriageSuggestedCollection() string {
+	return Catalog.Format(msgs.locale, "library_triageSuggestedCollection", nil)
+}
+
+// LibraryTriageSuggestedTags says "建议存量标签："
+// in the language the app shows.
+func LibraryTriageSuggestedTags() string { return In(i18n.Locale()).LibraryTriageSuggestedTags() }
+
+// LibraryTriageSuggestedTags says "建议存量标签："
+// in the language of msgs.
+func (msgs Messages) LibraryTriageSuggestedTags() string {
+	return Catalog.Format(msgs.locale, "library_triageSuggestedTags", nil)
+}
+
+// LibraryTriageApplyOne says "采纳此条"
+// in the language the app shows.
+func LibraryTriageApplyOne() string { return In(i18n.Locale()).LibraryTriageApplyOne() }
+
+// LibraryTriageApplyOne says "采纳此条"
+// in the language of msgs.
+func (msgs Messages) LibraryTriageApplyOne() string {
+	return Catalog.Format(msgs.locale, "library_triageApplyOne", nil)
+}
+
 // MigrationTitle says "发现旧版归知数据"
 // in the language the app shows.
 func MigrationTitle() string { return In(i18n.Locale()).MigrationTitle() }
@@ -15266,13 +18366,13 @@ func (msgs Messages) WikiLinkNotFound(target any) string {
 	return Catalog.Format(msgs.locale, "wiki_linkNotFound", map[string]any{"target": target})
 }
 
-// WikiStatusLine says "{pages} 页 · 已编译 {compiled}/{eligible} 条"
+// WikiStatusLine says "{pages} 页 · 全文已编译 {compiled}/{eligible} 条"
 // in the language the app shows.
 func WikiStatusLine(pages any, compiled any, eligible any) string {
 	return In(i18n.Locale()).WikiStatusLine(pages, compiled, eligible)
 }
 
-// WikiStatusLine says "{pages} 页 · 已编译 {compiled}/{eligible} 条"
+// WikiStatusLine says "{pages} 页 · 全文已编译 {compiled}/{eligible} 条"
 // in the language of msgs.
 func (msgs Messages) WikiStatusLine(pages any, compiled any, eligible any) string {
 	return Catalog.Format(msgs.locale, "wiki_statusLine", map[string]any{"pages": pages, "compiled": compiled, "eligible": eligible})
@@ -15356,6 +18456,218 @@ func WikiCompilingShort() string { return In(i18n.Locale()).WikiCompilingShort()
 // in the language of msgs.
 func (msgs Messages) WikiCompilingShort() string {
 	return Catalog.Format(msgs.locale, "wiki_compilingShort", nil)
+}
+
+// WikiCheckNotes says "核对 Wiki 笔记来源"
+// in the language the app shows.
+func WikiCheckNotes() string { return In(i18n.Locale()).WikiCheckNotes() }
+
+// WikiCheckNotes says "核对 Wiki 笔记来源"
+// in the language of msgs.
+func (msgs Messages) WikiCheckNotes() string {
+	return Catalog.Format(msgs.locale, "wiki_checkNotes", nil)
+}
+
+// WikiNoteStale says "待核对"
+// in the language the app shows.
+func WikiNoteStale() string { return In(i18n.Locale()).WikiNoteStale() }
+
+// WikiNoteStale says "待核对"
+// in the language of msgs.
+func (msgs Messages) WikiNoteStale() string {
+	return Catalog.Format(msgs.locale, "wiki_noteStale", nil)
+}
+
+// WikiNoteWarning says "{count} 篇笔记的补充有变化，本页内容可能已过时"
+// in the language the app shows.
+func WikiNoteWarning(count any) string { return In(i18n.Locale()).WikiNoteWarning(count) }
+
+// WikiNoteWarning says "{count} 篇笔记的补充有变化，本页内容可能已过时"
+// in the language of msgs.
+func (msgs Messages) WikiNoteWarning(count any) string {
+	return Catalog.Format(msgs.locale, "wiki_noteWarning", map[string]any{"count": count})
+}
+
+// WikiNotePreview says "预览更新"
+// in the language the app shows.
+func WikiNotePreview() string { return In(i18n.Locale()).WikiNotePreview() }
+
+// WikiNotePreview says "预览更新"
+// in the language of msgs.
+func (msgs Messages) WikiNotePreview() string {
+	return Catalog.Format(msgs.locale, "wiki_notePreview", nil)
+}
+
+// WikiNoteBefore says "编译时的补充"
+// in the language the app shows.
+func WikiNoteBefore() string { return In(i18n.Locale()).WikiNoteBefore() }
+
+// WikiNoteBefore says "编译时的补充"
+// in the language of msgs.
+func (msgs Messages) WikiNoteBefore() string {
+	return Catalog.Format(msgs.locale, "wiki_noteBefore", nil)
+}
+
+// WikiNoteAfter says "现在的补充"
+// in the language the app shows.
+func WikiNoteAfter() string { return In(i18n.Locale()).WikiNoteAfter() }
+
+// WikiNoteAfter says "现在的补充"
+// in the language of msgs.
+func (msgs Messages) WikiNoteAfter() string {
+	return Catalog.Format(msgs.locale, "wiki_noteAfter", nil)
+}
+
+// WikiNoteBlank says "无人工补充"
+// in the language the app shows.
+func WikiNoteBlank() string { return In(i18n.Locale()).WikiNoteBlank() }
+
+// WikiNoteBlank says "无人工补充"
+// in the language of msgs.
+func (msgs Messages) WikiNoteBlank() string {
+	return Catalog.Format(msgs.locale, "wiki_noteBlank", nil)
+}
+
+// WikiNoteLocal says "此视频仅限本地，无法通过模型更新。"
+// in the language the app shows.
+func WikiNoteLocal() string { return In(i18n.Locale()).WikiNoteLocal() }
+
+// WikiNoteLocal says "此视频仅限本地，无法通过模型更新。"
+// in the language of msgs.
+func (msgs Messages) WikiNoteLocal() string {
+	return Catalog.Format(msgs.locale, "wiki_noteLocal", nil)
+}
+
+// WikiNoteReview says "新建议已生成，请在页末核对并决定是否接受。"
+// in the language the app shows.
+func WikiNoteReview() string { return In(i18n.Locale()).WikiNoteReview() }
+
+// WikiNoteReview says "新建议已生成，请在页末核对并决定是否接受。"
+// in the language of msgs.
+func (msgs Messages) WikiNoteReview() string {
+	return Catalog.Format(msgs.locale, "wiki_noteReview", nil)
+}
+
+// WikiNoteUpdateTitle says "预览 Wiki 笔记更新"
+// in the language the app shows.
+func WikiNoteUpdateTitle() string { return In(i18n.Locale()).WikiNoteUpdateTitle() }
+
+// WikiNoteUpdateTitle says "预览 Wiki 笔记更新"
+// in the language of msgs.
+func (msgs Messages) WikiNoteUpdateTitle() string {
+	return Catalog.Format(msgs.locale, "wiki_noteUpdateTitle", nil)
+}
+
+// WikiNoteReusable says "（复用 {count} 篇）"
+// in the language the app shows.
+func WikiNoteReusable(count any) string { return In(i18n.Locale()).WikiNoteReusable(count) }
+
+// WikiNoteReusable says "（复用 {count} 篇）"
+// in the language of msgs.
+func (msgs Messages) WikiNoteReusable(count any) string {
+	return Catalog.Format(msgs.locale, "wiki_noteReusable", map[string]any{"count": count})
+}
+
+// WikiNoteScope says "仅更新受影响视频的问答笔记，未变化的笔记可复用。"
+// in the language the app shows.
+func WikiNoteScope() string { return In(i18n.Locale()).WikiNoteScope() }
+
+// WikiNoteScope says "仅更新受影响视频的问答笔记，未变化的笔记可复用。"
+// in the language of msgs.
+func (msgs Messages) WikiNoteScope() string {
+	return Catalog.Format(msgs.locale, "wiki_noteScope", nil)
+}
+
+// WikiCompileNotes says "仅编译视频问答笔记"
+// in the language the app shows.
+func WikiCompileNotes() string { return In(i18n.Locale()).WikiCompileNotes() }
+
+// WikiCompileNotes says "仅编译视频问答笔记"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNotes() string {
+	return Catalog.Format(msgs.locale, "wiki_compileNotes", nil)
+}
+
+// WikiCompileNotesHint says "…"
+// in the language the app shows.
+func WikiCompileNotesHint() string { return In(i18n.Locale()).WikiCompileNotesHint() }
+
+// WikiCompileNotesHint says "…"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNotesHint() string {
+	return Catalog.Format(msgs.locale, "wiki_compileNotesHint", nil)
+}
+
+// WikiCompileNotesEmpty says "没有待编译的笔记。已完成、仅本地和附件已更换的笔记不会列出。"
+// in the language the app shows.
+func WikiCompileNotesEmpty() string { return In(i18n.Locale()).WikiCompileNotesEmpty() }
+
+// WikiCompileNotesEmpty says "没有待编译的笔记。已完成、仅本地和附件已更换的笔记不会列出。"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNotesEmpty() string {
+	return Catalog.Format(msgs.locale, "wiki_compileNotesEmpty", nil)
+}
+
+// WikiCompileNoteCount says "{count} 篇笔记"
+// in the language the app shows.
+func WikiCompileNoteCount(count any) string { return In(i18n.Locale()).WikiCompileNoteCount(count) }
+
+// WikiCompileNoteCount says "{count} 篇笔记"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNoteCount(count any) string {
+	return Catalog.Format(msgs.locale, "wiki_compileNoteCount", map[string]any{"count": count})
+}
+
+// WikiCompileNoteStart says "编译所选笔记"
+// in the language the app shows.
+func WikiCompileNoteStart() string { return In(i18n.Locale()).WikiCompileNoteStart() }
+
+// WikiCompileNoteStart says "编译所选笔记"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNoteStart() string {
+	return Catalog.Format(msgs.locale, "wiki_compileNoteStart", nil)
+}
+
+// WikiCompileNoteJob says "视频问答笔记"
+// in the language the app shows.
+func WikiCompileNoteJob() string { return In(i18n.Locale()).WikiCompileNoteJob() }
+
+// WikiCompileNoteJob says "视频问答笔记"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNoteJob() string {
+	return Catalog.Format(msgs.locale, "wiki_compileNoteJob", nil)
+}
+
+// WikiCompileNoteResume says "继续编译笔记"
+// in the language the app shows.
+func WikiCompileNoteResume() string { return In(i18n.Locale()).WikiCompileNoteResume() }
+
+// WikiCompileNoteResume says "继续编译笔记"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNoteResume() string {
+	return Catalog.Format(msgs.locale, "wiki_compileNoteResume", nil)
+}
+
+// WikiCompileNotesEstimate says "{items} 个视频 · {blocks} 篇笔记 · 预计调用模型 {min}–{max} 次（每篇最多重试一次）。"
+// in the language the app shows.
+func WikiCompileNotesEstimate(items any, blocks any, min any, max any) string {
+	return In(i18n.Locale()).WikiCompileNotesEstimate(items, blocks, min, max)
+}
+
+// WikiCompileNotesEstimate says "{items} 个视频 · {blocks} 篇笔记 · 预计调用模型 {min}–{max} 次（每篇最多重试一次）。"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNotesEstimate(items any, blocks any, min any, max any) string {
+	return Catalog.Format(msgs.locale, "wiki_compileNotesEstimate", map[string]any{"items": items, "blocks": blocks, "min": min, "max": max})
+}
+
+// WikiCompileNotesDone says "笔记编译完成"
+// in the language the app shows.
+func WikiCompileNotesDone() string { return In(i18n.Locale()).WikiCompileNotesDone() }
+
+// WikiCompileNotesDone says "笔记编译完成"
+// in the language of msgs.
+func (msgs Messages) WikiCompileNotesDone() string {
+	return Catalog.Format(msgs.locale, "wiki_compileNotesDone", nil)
 }
 
 // WikiCompileDialog says "全文编译与历史升级"
@@ -15838,6 +19150,134 @@ func (msgs Messages) WikiSourcesNeedReview() string {
 	return Catalog.Format(msgs.locale, "wiki_sourcesNeedReview", nil)
 }
 
+// WikiCompileScopeLoadAction says "读取 Wiki 编译范围"
+// in the language the app shows.
+func WikiCompileScopeLoadAction() string { return In(i18n.Locale()).WikiCompileScopeLoadAction() }
+
+// WikiCompileScopeLoadAction says "读取 Wiki 编译范围"
+// in the language of msgs.
+func (msgs Messages) WikiCompileScopeLoadAction() string {
+	return Catalog.Format(msgs.locale, "wiki_compileScopeLoadAction", nil)
+}
+
+// WikiCheckNotesAction says "核对 Wiki 笔记来源"
+// in the language the app shows.
+func WikiCheckNotesAction() string { return In(i18n.Locale()).WikiCheckNotesAction() }
+
+// WikiCheckNotesAction says "核对 Wiki 笔记来源"
+// in the language of msgs.
+func (msgs Messages) WikiCheckNotesAction() string {
+	return Catalog.Format(msgs.locale, "wiki_checkNotesAction", nil)
+}
+
+// WikiClaimReviewRegionLabel says "Wiki 结论溯源与冲突复核"
+// in the language the app shows.
+func WikiClaimReviewRegionLabel() string { return In(i18n.Locale()).WikiClaimReviewRegionLabel() }
+
+// WikiClaimReviewRegionLabel says "Wiki 结论溯源与冲突复核"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewRegionLabel() string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewRegionLabel", nil)
+}
+
+// WikiClaimReviewMixedLocalNotice says "包含仅本地来源：此 Wiki 页面已被隔离，不会进入云端问答、追问历史或 MCP…"
+// in the language the app shows.
+func WikiClaimReviewMixedLocalNotice() string {
+	return In(i18n.Locale()).WikiClaimReviewMixedLocalNotice()
+}
+
+// WikiClaimReviewMixedLocalNotice says "包含仅本地来源：此 Wiki 页面已被隔离，不会进入云端问答、追问历史或 MCP…"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewMixedLocalNotice() string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewMixedLocalNotice", nil)
+}
+
+// WikiClaimReviewNeedsReview says "来源已变更，建议重新复核本页结论"
+// in the language the app shows.
+func WikiClaimReviewNeedsReview() string { return In(i18n.Locale()).WikiClaimReviewNeedsReview() }
+
+// WikiClaimReviewNeedsReview says "来源已变更，建议重新复核本页结论"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewNeedsReview() string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewNeedsReview", nil)
+}
+
+// WikiClaimReviewField says "结论字段：{field}"
+// in the language the app shows.
+func WikiClaimReviewField(field any) string { return In(i18n.Locale()).WikiClaimReviewField(field) }
+
+// WikiClaimReviewField says "结论字段：{field}"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewField(field any) string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewField", map[string]any{"field": field})
+}
+
+// WikiClaimReviewNoAutoDecide says "不自动裁决"
+// in the language the app shows.
+func WikiClaimReviewNoAutoDecide() string { return In(i18n.Locale()).WikiClaimReviewNoAutoDecide() }
+
+// WikiClaimReviewNoAutoDecide says "不自动裁决"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewNoAutoDecide() string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewNoAutoDecide", nil)
+}
+
+// WikiClaimReviewHumanAuthority says "人工校正 · {tier}"
+// in the language the app shows.
+func WikiClaimReviewHumanAuthority(tier any) string {
+	return In(i18n.Locale()).WikiClaimReviewHumanAuthority(tier)
+}
+
+// WikiClaimReviewHumanAuthority says "人工校正 · {tier}"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewHumanAuthority(tier any) string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewHumanAuthority", map[string]any{"tier": tier})
+}
+
+// WikiClaimReviewSourceAuthority says "原资料 · {tier}"
+// in the language the app shows.
+func WikiClaimReviewSourceAuthority(tier any) string {
+	return In(i18n.Locale()).WikiClaimReviewSourceAuthority(tier)
+}
+
+// WikiClaimReviewSourceAuthority says "原资料 · {tier}"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewSourceAuthority(tier any) string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewSourceAuthority", map[string]any{"tier": tier})
+}
+
+// WikiClaimReviewCondition says "适用条件：{condition}"
+// in the language the app shows.
+func WikiClaimReviewCondition(condition any) string {
+	return In(i18n.Locale()).WikiClaimReviewCondition(condition)
+}
+
+// WikiClaimReviewCondition says "适用条件：{condition}"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewCondition(condition any) string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewCondition", map[string]any{"condition": condition})
+}
+
+// WikiClaimReviewQuote says "原句：{quote}"
+// in the language the app shows.
+func WikiClaimReviewQuote(quote any) string { return In(i18n.Locale()).WikiClaimReviewQuote(quote) }
+
+// WikiClaimReviewQuote says "原句：{quote}"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewQuote(quote any) string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewQuote", map[string]any{"quote": quote})
+}
+
+// WikiClaimReviewWordingOnly says "仅标题或表述不同，不自动裁决"
+// in the language the app shows.
+func WikiClaimReviewWordingOnly() string { return In(i18n.Locale()).WikiClaimReviewWordingOnly() }
+
+// WikiClaimReviewWordingOnly says "仅标题或表述不同，不自动裁决"
+// in the language of msgs.
+func (msgs Messages) WikiClaimReviewWordingOnly() string {
+	return Catalog.Format(msgs.locale, "wiki_claimReviewWordingOnly", nil)
+}
+
 // AskTitle says "AI 问答"
 // in the language the app shows.
 func AskTitle() string { return In(i18n.Locale()).AskTitle() }
@@ -15976,6 +19416,426 @@ func AskCopied() string { return In(i18n.Locale()).AskCopied() }
 // in the language of msgs.
 func (msgs Messages) AskCopied() string {
 	return Catalog.Format(msgs.locale, "ask_copied", nil)
+}
+
+// AskHistorySkipped says "本次追问已排除引用过期或不可用的历史问答，原记录仍保留。"
+// in the language the app shows.
+func AskHistorySkipped() string { return In(i18n.Locale()).AskHistorySkipped() }
+
+// AskHistorySkipped says "本次追问已排除引用过期或不可用的历史问答，原记录仍保留。"
+// in the language of msgs.
+func (msgs Messages) AskHistorySkipped() string {
+	return Catalog.Format(msgs.locale, "ask_historySkipped", nil)
+}
+
+// AskNoteHistorySkipped says "已跳过本轮未授权或无法核对的视频笔记问答，原记录仍保留。"
+// in the language the app shows.
+func AskNoteHistorySkipped() string { return In(i18n.Locale()).AskNoteHistorySkipped() }
+
+// AskNoteHistorySkipped says "已跳过本轮未授权或无法核对的视频笔记问答，原记录仍保留。"
+// in the language of msgs.
+func (msgs Messages) AskNoteHistorySkipped() string {
+	return Catalog.Format(msgs.locale, "ask_noteHistorySkipped", nil)
+}
+
+// AskScreenHistorySkipped says "已跳过使用画面文字的历史问答，原记录仍保留。"
+// in the language the app shows.
+func AskScreenHistorySkipped() string { return In(i18n.Locale()).AskScreenHistorySkipped() }
+
+// AskScreenHistorySkipped says "已跳过使用画面文字的历史问答，原记录仍保留。"
+// in the language of msgs.
+func (msgs Messages) AskScreenHistorySkipped() string {
+	return Catalog.Format(msgs.locale, "ask_screenHistorySkipped", nil)
+}
+
+// AskHistoryCheckFailed says "无法核对追问引用，请重试"
+// in the language the app shows.
+func AskHistoryCheckFailed() string { return In(i18n.Locale()).AskHistoryCheckFailed() }
+
+// AskHistoryCheckFailed says "无法核对追问引用，请重试"
+// in the language of msgs.
+func (msgs Messages) AskHistoryCheckFailed() string {
+	return Catalog.Format(msgs.locale, "ask_historyCheckFailed", nil)
+}
+
+// AskGuardCheckFailed says "无法核对资料权限"
+// in the language the app shows.
+func AskGuardCheckFailed() string { return In(i18n.Locale()).AskGuardCheckFailed() }
+
+// AskGuardCheckFailed says "无法核对资料权限"
+// in the language of msgs.
+func (msgs Messages) AskGuardCheckFailed() string {
+	return Catalog.Format(msgs.locale, "ask_guardCheckFailed", nil)
+}
+
+// AskGuardSession says "请先保存问答会话"
+// in the language the app shows.
+func AskGuardSession() string { return In(i18n.Locale()).AskGuardSession() }
+
+// AskGuardSession says "请先保存问答会话"
+// in the language of msgs.
+func (msgs Messages) AskGuardSession() string {
+	return Catalog.Format(msgs.locale, "ask_guardSession", nil)
+}
+
+// AskGuardNote says "已启用隐私规则，暂不支持单条视频笔记复核。"
+// in the language the app shows.
+func AskGuardNote() string { return In(i18n.Locale()).AskGuardNote() }
+
+// AskGuardNote says "已启用隐私规则，暂不支持单条视频笔记复核。"
+// in the language of msgs.
+func (msgs Messages) AskGuardNote() string {
+	return Catalog.Format(msgs.locale, "ask_guardNote", nil)
+}
+
+// AskGuardBody says "已启用隐私规则，请切换到正文后提问。"
+// in the language the app shows.
+func AskGuardBody() string { return In(i18n.Locale()).AskGuardBody() }
+
+// AskGuardBody says "已启用隐私规则，请切换到正文后提问。"
+// in the language of msgs.
+func (msgs Messages) AskGuardBody() string {
+	return Catalog.Format(msgs.locale, "ask_guardBody", nil)
+}
+
+// AskGuardServer says "服务端问答失败"
+// in the language the app shows.
+func AskGuardServer() string { return In(i18n.Locale()).AskGuardServer() }
+
+// AskGuardServer says "服务端问答失败"
+// in the language of msgs.
+func (msgs Messages) AskGuardServer() string {
+	return Catalog.Format(msgs.locale, "ask_guardServer", nil)
+}
+
+// AskGuardEvidence says "服务端未返回本文依据"
+// in the language the app shows.
+func AskGuardEvidence() string { return In(i18n.Locale()).AskGuardEvidence() }
+
+// AskGuardEvidence says "服务端未返回本文依据"
+// in the language of msgs.
+func (msgs Messages) AskGuardEvidence() string {
+	return Catalog.Format(msgs.locale, "ask_guardEvidence", nil)
+}
+
+// AskGuardOffline says "已启用隐私规则，本轮仅使用当前正文，未联网搜索。"
+// in the language the app shows.
+func AskGuardOffline() string { return In(i18n.Locale()).AskGuardOffline() }
+
+// AskGuardOffline says "已启用隐私规则，本轮仅使用当前正文，未联网搜索。"
+// in the language of msgs.
+func (msgs Messages) AskGuardOffline() string {
+	return Catalog.Format(msgs.locale, "ask_guardOffline", nil)
+}
+
+// AskNoteCheck says "核对历史回答引用"
+// in the language the app shows.
+func AskNoteCheck() string { return In(i18n.Locale()).AskNoteCheck() }
+
+// AskNoteCheck says "核对历史回答引用"
+// in the language of msgs.
+func (msgs Messages) AskNoteCheck() string {
+	return Catalog.Format(msgs.locale, "ask_noteCheck", nil)
+}
+
+// AskNoteStale says "追问时将跳过这条回答，原记录保留。"
+// in the language the app shows.
+func AskNoteStale() string { return In(i18n.Locale()).AskNoteStale() }
+
+// AskNoteStale says "追问时将跳过这条回答，原记录保留。"
+// in the language of msgs.
+func (msgs Messages) AskNoteStale() string {
+	return Catalog.Format(msgs.locale, "ask_noteStale", nil)
+}
+
+// AskNoteThen says "回答时的引用"
+// in the language the app shows.
+func AskNoteThen() string { return In(i18n.Locale()).AskNoteThen() }
+
+// AskNoteThen says "回答时的引用"
+// in the language of msgs.
+func (msgs Messages) AskNoteThen() string {
+	return Catalog.Format(msgs.locale, "ask_noteThen", nil)
+}
+
+// AskNoteNow says "现在的补充"
+// in the language the app shows.
+func AskNoteNow() string { return In(i18n.Locale()).AskNoteNow() }
+
+// AskNoteNow says "现在的补充"
+// in the language of msgs.
+func (msgs Messages) AskNoteNow() string {
+	return Catalog.Format(msgs.locale, "ask_noteNow", nil)
+}
+
+// AskNoteReasonChanged says "笔记补充已变化"
+// in the language the app shows.
+func AskNoteReasonChanged() string { return In(i18n.Locale()).AskNoteReasonChanged() }
+
+// AskNoteReasonChanged says "笔记补充已变化"
+// in the language of msgs.
+func (msgs Messages) AskNoteReasonChanged() string {
+	return Catalog.Format(msgs.locale, "ask_noteReason_changed", nil)
+}
+
+// AskNoteReasonUnknown says "旧摘录不完整，无法核对补充"
+// in the language the app shows.
+func AskNoteReasonUnknown() string { return In(i18n.Locale()).AskNoteReasonUnknown() }
+
+// AskNoteReasonUnknown says "旧摘录不完整，无法核对补充"
+// in the language of msgs.
+func (msgs Messages) AskNoteReasonUnknown() string {
+	return Catalog.Format(msgs.locale, "ask_noteReason_unknown", nil)
+}
+
+// AskNoteReasonUnavailable says "原笔记或视频已不可用，无法复核"
+// in the language the app shows.
+func AskNoteReasonUnavailable() string { return In(i18n.Locale()).AskNoteReasonUnavailable() }
+
+// AskNoteReasonUnavailable says "原笔记或视频已不可用，无法复核"
+// in the language of msgs.
+func (msgs Messages) AskNoteReasonUnavailable() string {
+	return Catalog.Format(msgs.locale, "ask_noteReason_unavailable", nil)
+}
+
+// AskNoteReasonLocal says "此笔记仅限本地，无法发送给模型"
+// in the language the app shows.
+func AskNoteReasonLocal() string { return In(i18n.Locale()).AskNoteReasonLocal() }
+
+// AskNoteReasonLocal says "此笔记仅限本地，无法发送给模型"
+// in the language of msgs.
+func (msgs Messages) AskNoteReasonLocal() string {
+	return Catalog.Format(msgs.locale, "ask_noteReason_local", nil)
+}
+
+// AskNoteRecheck says "用这篇笔记复核"
+// in the language the app shows.
+func AskNoteRecheck() string { return In(i18n.Locale()).AskNoteRecheck() }
+
+// AskNoteRecheck says "用这篇笔记复核"
+// in the language of msgs.
+func (msgs Messages) AskNoteRecheck() string {
+	return Catalog.Format(msgs.locale, "ask_noteRecheck", nil)
+}
+
+// AskNoteConfirmHint says "将原问题、视频标题和这篇笔记的问题、最新补充及原 AI …"
+// in the language the app shows.
+func AskNoteConfirmHint() string { return In(i18n.Locale()).AskNoteConfirmHint() }
+
+// AskNoteConfirmHint says "将原问题、视频标题和这篇笔记的问题、最新补充及原 AI …"
+// in the language of msgs.
+func (msgs Messages) AskNoteConfirmHint() string {
+	return Catalog.Format(msgs.locale, "ask_noteConfirmHint", nil)
+}
+
+// AskNoteAppend says "确认并追加回答"
+// in the language the app shows.
+func AskNoteAppend() string { return In(i18n.Locale()).AskNoteAppend() }
+
+// AskNoteAppend says "确认并追加回答"
+// in the language of msgs.
+func (msgs Messages) AskNoteAppend() string {
+	return Catalog.Format(msgs.locale, "ask_noteAppend", nil)
+}
+
+// AskDiffTitle says "对比原回答与复核结果"
+// in the language the app shows.
+func AskDiffTitle() string { return In(i18n.Locale()).AskDiffTitle() }
+
+// AskDiffTitle says "对比原回答与复核结果"
+// in the language of msgs.
+func (msgs Messages) AskDiffTitle() string {
+	return Catalog.Format(msgs.locale, "ask_diff_title", nil)
+}
+
+// AskDiffHint says "按句对照文字，忽略引用编号。下方列出两次回答各自引用的摘录，文字相同也需核实。"
+// in the language the app shows.
+func AskDiffHint() string { return In(i18n.Locale()).AskDiffHint() }
+
+// AskDiffHint says "按句对照文字，忽略引用编号。下方列出两次回答各自引用的摘录，文字相同也需核实。"
+// in the language of msgs.
+func (msgs Messages) AskDiffHint() string {
+	return Catalog.Format(msgs.locale, "ask_diff_hint", nil)
+}
+
+// AskDiffBefore says "仅原回答出现"
+// in the language the app shows.
+func AskDiffBefore() string { return In(i18n.Locale()).AskDiffBefore() }
+
+// AskDiffBefore says "仅原回答出现"
+// in the language of msgs.
+func (msgs Messages) AskDiffBefore() string {
+	return Catalog.Format(msgs.locale, "ask_diff_before", nil)
+}
+
+// AskDiffAfter says "仅复核回答出现"
+// in the language the app shows.
+func AskDiffAfter() string { return In(i18n.Locale()).AskDiffAfter() }
+
+// AskDiffAfter says "仅复核回答出现"
+// in the language of msgs.
+func (msgs Messages) AskDiffAfter() string {
+	return Catalog.Format(msgs.locale, "ask_diff_after", nil)
+}
+
+// AskDiffShared says "两次都有的句子（{count}）"
+// in the language the app shows.
+func AskDiffShared(count any) string { return In(i18n.Locale()).AskDiffShared(count) }
+
+// AskDiffShared says "两次都有的句子（{count}）"
+// in the language of msgs.
+func (msgs Messages) AskDiffShared(count any) string {
+	return Catalog.Format(msgs.locale, "ask_diff_shared", map[string]any{"count": count})
+}
+
+// AskDiffNone says "没有独有的句子"
+// in the language the app shows.
+func AskDiffNone() string { return In(i18n.Locale()).AskDiffNone() }
+
+// AskDiffNone says "没有独有的句子"
+// in the language of msgs.
+func (msgs Messages) AskDiffNone() string {
+	return Catalog.Format(msgs.locale, "ask_diff_none", nil)
+}
+
+// AskDiffMissing says "原回答已不在此会话中，无法对比。"
+// in the language the app shows.
+func AskDiffMissing() string { return In(i18n.Locale()).AskDiffMissing() }
+
+// AskDiffMissing says "原回答已不在此会话中，无法对比。"
+// in the language of msgs.
+func (msgs Messages) AskDiffMissing() string {
+	return Catalog.Format(msgs.locale, "ask_diff_missing", nil)
+}
+
+// AskDiffTruncated says "有回答被截断，仅对比已保存的部分。"
+// in the language the app shows.
+func AskDiffTruncated() string { return In(i18n.Locale()).AskDiffTruncated() }
+
+// AskDiffTruncated says "有回答被截断，仅对比已保存的部分。"
+// in the language of msgs.
+func (msgs Messages) AskDiffTruncated() string {
+	return Catalog.Format(msgs.locale, "ask_diff_truncated", nil)
+}
+
+// AskDiffNoCitation says "回答中未标明引用。"
+// in the language the app shows.
+func AskDiffNoCitation() string { return In(i18n.Locale()).AskDiffNoCitation() }
+
+// AskDiffNoCitation says "回答中未标明引用。"
+// in the language of msgs.
+func (msgs Messages) AskDiffNoCitation() string {
+	return Catalog.Format(msgs.locale, "ask_diff_noCitation", nil)
+}
+
+// AskNewerStale says "新版回答也需复核 · 跳转查看"
+// in the language the app shows.
+func AskNewerStale() string { return In(i18n.Locale()).AskNewerStale() }
+
+// AskNewerStale says "新版回答也需复核 · 跳转查看"
+// in the language of msgs.
+func (msgs Messages) AskNewerStale() string {
+	return Catalog.Format(msgs.locale, "ask_newerStale", nil)
+}
+
+// AskNewerAnswer says "已有新版回答 · 跳转查看"
+// in the language the app shows.
+func AskNewerAnswer() string { return In(i18n.Locale()).AskNewerAnswer() }
+
+// AskNewerAnswer says "已有新版回答 · 跳转查看"
+// in the language of msgs.
+func (msgs Messages) AskNewerAnswer() string {
+	return Catalog.Format(msgs.locale, "ask_newerAnswer", nil)
+}
+
+// AskCheckCount says "{count} 条历史回答需核对 · 查看"
+// in the language the app shows.
+func AskCheckCount(count any) string { return In(i18n.Locale()).AskCheckCount(count) }
+
+// AskCheckCount says "{count} 条历史回答需核对 · 查看"
+// in the language of msgs.
+func (msgs Messages) AskCheckCount(count any) string {
+	return Catalog.Format(msgs.locale, "ask_checkCount", map[string]any{"count": count})
+}
+
+// AskCheckReasonChanged says "引用来源已更新，这条回答可能已过时。"
+// in the language the app shows.
+func AskCheckReasonChanged() string { return In(i18n.Locale()).AskCheckReasonChanged() }
+
+// AskCheckReasonChanged says "引用来源已更新，这条回答可能已过时。"
+// in the language of msgs.
+func (msgs Messages) AskCheckReasonChanged() string {
+	return Catalog.Format(msgs.locale, "ask_checkReason_changed", nil)
+}
+
+// AskCheckReasonUnknown says "旧记录没有来源版本，无法确认回答是否仍适用。"
+// in the language the app shows.
+func AskCheckReasonUnknown() string { return In(i18n.Locale()).AskCheckReasonUnknown() }
+
+// AskCheckReasonUnknown says "旧记录没有来源版本，无法确认回答是否仍适用。"
+// in the language of msgs.
+func (msgs Messages) AskCheckReasonUnknown() string {
+	return Catalog.Format(msgs.locale, "ask_checkReason_unknown", nil)
+}
+
+// AskCheckReasonUnavailable says "部分引用已清除或不可用，无法复核这条回答。"
+// in the language the app shows.
+func AskCheckReasonUnavailable() string { return In(i18n.Locale()).AskCheckReasonUnavailable() }
+
+// AskCheckReasonUnavailable says "部分引用已清除或不可用，无法复核这条回答。"
+// in the language of msgs.
+func (msgs Messages) AskCheckReasonUnavailable() string {
+	return Catalog.Format(msgs.locale, "ask_checkReason_unavailable", nil)
+}
+
+// AskCheckHint says "只用原问题重新检索知识库，新回答会追加到末尾。"
+// in the language the app shows.
+func AskCheckHint() string { return In(i18n.Locale()).AskCheckHint() }
+
+// AskCheckHint says "只用原问题重新检索知识库，新回答会追加到末尾。"
+// in the language of msgs.
+func (msgs Messages) AskCheckHint() string {
+	return Catalog.Format(msgs.locale, "ask_checkHint", nil)
+}
+
+// AskArticleCheckHint says "只用原问题和当前文章复核，不联网搜索。新回答会追加到末尾。"
+// in the language the app shows.
+func AskArticleCheckHint() string { return In(i18n.Locale()).AskArticleCheckHint() }
+
+// AskArticleCheckHint says "只用原问题和当前文章复核，不联网搜索。新回答会追加到末尾。"
+// in the language of msgs.
+func (msgs Messages) AskArticleCheckHint() string {
+	return Catalog.Format(msgs.locale, "ask_articleCheckHint", nil)
+}
+
+// AskArticleRecheck says "用当前文章复核"
+// in the language the app shows.
+func AskArticleRecheck() string { return In(i18n.Locale()).AskArticleRecheck() }
+
+// AskArticleRecheck says "用当前文章复核"
+// in the language of msgs.
+func (msgs Messages) AskArticleRecheck() string {
+	return Catalog.Format(msgs.locale, "ask_articleRecheck", nil)
+}
+
+// AskRecheck says "重新检索并复核"
+// in the language the app shows.
+func AskRecheck() string { return In(i18n.Locale()).AskRecheck() }
+
+// AskRecheck says "重新检索并复核"
+// in the language of msgs.
+func (msgs Messages) AskRecheck() string {
+	return Catalog.Format(msgs.locale, "ask_recheck", nil)
+}
+
+// AskNoteReviewResult says "笔记复核 · 仅依据所选笔记"
+// in the language the app shows.
+func AskNoteReviewResult() string { return In(i18n.Locale()).AskNoteReviewResult() }
+
+// AskNoteReviewResult says "笔记复核 · 仅依据所选笔记"
+// in the language of msgs.
+func (msgs Messages) AskNoteReviewResult() string {
+	return Catalog.Format(msgs.locale, "ask_noteReviewResult", nil)
 }
 
 // AskRetryTurn says "重新回答"
@@ -16534,6 +20394,26 @@ func AskActionUpdateSession() string { return In(i18n.Locale()).AskActionUpdateS
 // in the language of msgs.
 func (msgs Messages) AskActionUpdateSession() string {
 	return Catalog.Format(msgs.locale, "ask_actionUpdateSession", nil)
+}
+
+// AskHistoryCheckAction says "核对历史回答引用"
+// in the language the app shows.
+func AskHistoryCheckAction() string { return In(i18n.Locale()).AskHistoryCheckAction() }
+
+// AskHistoryCheckAction says "核对历史回答引用"
+// in the language of msgs.
+func (msgs Messages) AskHistoryCheckAction() string {
+	return Catalog.Format(msgs.locale, "ask_historyCheckAction", nil)
+}
+
+// AskArticleReadFailed says "本文读取失败"
+// in the language the app shows.
+func AskArticleReadFailed() string { return In(i18n.Locale()).AskArticleReadFailed() }
+
+// AskArticleReadFailed says "本文读取失败"
+// in the language of msgs.
+func (msgs Messages) AskArticleReadFailed() string {
+	return Catalog.Format(msgs.locale, "ask_articleReadFailed", nil)
 }
 
 // CaptureTitle says "快速采集"
@@ -20196,6 +24076,46 @@ func InboxDismissWarning() string { return In(i18n.Locale()).InboxDismissWarning
 // in the language of msgs.
 func (msgs Messages) InboxDismissWarning() string {
 	return Catalog.Format(msgs.locale, "inbox_dismissWarning", nil)
+}
+
+// InboxWebLocalWorkspaceLabel says "处理中心本地工作区"
+// in the language the app shows.
+func InboxWebLocalWorkspaceLabel() string { return In(i18n.Locale()).InboxWebLocalWorkspaceLabel() }
+
+// InboxWebLocalWorkspaceLabel says "处理中心本地工作区"
+// in the language of msgs.
+func (msgs Messages) InboxWebLocalWorkspaceLabel() string {
+	return Catalog.Format(msgs.locale, "inbox_webLocalWorkspaceLabel", nil)
+}
+
+// InboxWebTabPending says "待处理列表"
+// in the language the app shows.
+func InboxWebTabPending() string { return In(i18n.Locale()).InboxWebTabPending() }
+
+// InboxWebTabPending says "待处理列表"
+// in the language of msgs.
+func (msgs Messages) InboxWebTabPending() string {
+	return Catalog.Format(msgs.locale, "inbox_webTabPending", nil)
+}
+
+// InboxWebTabTriage says "本地整理建议"
+// in the language the app shows.
+func InboxWebTabTriage() string { return In(i18n.Locale()).InboxWebTabTriage() }
+
+// InboxWebTabTriage says "本地整理建议"
+// in the language of msgs.
+func (msgs Messages) InboxWebTabTriage() string {
+	return Catalog.Format(msgs.locale, "inbox_webTabTriage", nil)
+}
+
+// InboxWebTabReview says "本机回顾队列"
+// in the language the app shows.
+func InboxWebTabReview() string { return In(i18n.Locale()).InboxWebTabReview() }
+
+// InboxWebTabReview says "本机回顾队列"
+// in the language of msgs.
+func (msgs Messages) InboxWebTabReview() string {
+	return Catalog.Format(msgs.locale, "inbox_webTabReview", nil)
 }
 
 // CommandPaletteSettingsAi says "AI 模型服务"

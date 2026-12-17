@@ -598,6 +598,13 @@
       }
     }
   },
+  "settings_passwordStored": "已保存，留空保留原密码",
+  "settings_clearProxyPassword": "清除代理密码",
+  "settings_clearProxyPasswordMessage": "清除后，需要密码的代理将无法连接。",
+  "settings_credentialMigrationNotice": "浏览器旧凭据已清理。如果密钥或代理密码只存在这台浏览器里，请在设置中重新填写。",
+  "settings_apiKeyStored": "已保存，留空保留原密钥",
+  "settings_clearApiKey": "清除密钥",
+  "settings_clearApiKeyMessage": "清除后，该端点及其模型需要重新填写密钥才能使用。",
   "settings_apiKeyPlaceholder": "输入 API Key",
   "settings_apiUrlPlaceholder": "https://api.example.com/v1",
   "settings_saveChanges": "保存修改",
@@ -1179,6 +1186,173 @@
   "settings_backupKindPreUpdate": "升级前",
   "settings_backupKindPreRestore": "恢复前",
   "settings_mcp": "MCP 接入",
+  "settings_aiPrivacy": "AI 隐私与预算",
+  "settings_aiPolicyScope": "资料外发权限",
+  "settings_aiPolicyExplain": "仅本地会阻止云端 AI 和外部 MCP 读取。合集与条目有冲突时，仅本地优先。继承且无上级授权时，不参与新增的后台云端任务。设置任一规则后，Web 全库问答和本文正文问答由服务端核对来源，追问会跳过无法核实的历史。本文问答不联网，通用模型代理仍受限。",
+  "settings_aiPolicyWarning": "存在规则时，将暂停无法核实来源的 Web AI 请求，包括旧版模型测试、自由问答和手动向量写入。服务端问答仍可使用获准原文。已发送的内容无法撤回。",
+  "settings_aiCollections": "合集",
+  "settings_aiItems": "条目",
+  "settings_aiFind": "按名称查找，最多显示 100 条",
+  "settings_aiInherit": "继承",
+  "settings_aiLocal": "仅本地",
+  "settings_aiCloud": "允许云端",
+  "settings_aiEffective": "实际生效",
+  "settings_aiPreview": "确认更改资料权限",
+  "settings_aiImpact": "涉及 {count} 条资料，其中 {blocked} 条仍受其他仅本地规则限制。",
+  "@settings_aiImpact": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "blocked": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_aiTokens": "范围涉及的 MCP 授权",
+  "settings_vectorPreview": "混合试搜",
+  "settings_vectorReadError": "打开收藏失败",
+  "settings_vectorKeyword": "关键词",
+  "settings_vectorImage": "原图",
+  "settings_vectorBody": "正文",
+  "settings_vectorTranscript": "转写",
+  "settings_vectorNote": "批注",
+  "settings_vectorConsent": "仅本次允许向 Google gemini-embedding-2 发送上方查询词（不发送资料正文或图片）。每次尝试最高预留 $0.001639（计入后台 AI 所选项目预算，限流最多重试 2 次）。未启用向量、预算不足或服务不可用时保留本地全文结果。",
+  "settings_vectorRun": "允许并试搜",
+  "settings_vectorBusy": "检索中…",
+  "settings_vectorImagesOnly": "只看原图",
+  "settings_vectorAllResults": "全部结果",
+  "settings_vectorImageCount": "当前结果中有 {count} 张原图，按图片相似度排序",
+  "@settings_vectorImageCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_vectorBack": "返回结果",
+  "settings_vectorUntitled": "无标题",
+  "settings_vectorCount": "去重候选 {count} 条 · 显示 {shown} 条",
+  "@settings_vectorCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "shown": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_vectorIndex": "候选索引与试搜",
+  "settings_vectorQueued": "已加入后台队列，请在后台任务中查看状态",
+  "settings_vectorProgress": "已完成 {ready} / {total} 条",
+  "@settings_vectorProgress": {
+    "placeholders": {
+      "ready": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_vectorGuide": "在知识库搜索框输入关键词后选择「混合试搜」。普通搜索保持不变。历史资料须按合集单独授权，每次最多 50 条。预览数量不会发送资料。",
+  "settings_vectorCollection": "选择获准的合集",
+  "settings_vectorEstimate": "预览数量",
+  "settings_vectorDisabled": "请先启用 Google 原生向量并设置预算，才能加入队列。",
+  "settings_vectorTokens": "允许 MCP 外发查询词",
+  "settings_vectorPermission": "此授权允许该 Token 使用混合模式，将查询词发送给 Google 并消耗预算。可见合集范围不变。",
+  "settings_vectorEstimateCount": "本批 {items} 条收藏 · {texts} 个文本块 · {images} 张图片",
+  "@settings_vectorEstimateCount": {
+    "placeholders": {
+      "items": {
+        "type": "Object"
+      },
+      "texts": {
+        "type": "Object"
+      },
+      "images": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_vectorConfirm": "确认历史资料范围",
+  "settings_vectorQueue": "授权并加入队列",
+  "settings_vectorBill": "后台会按项目预算将标题、正文、转写和已选内容发送给 Google，可能产生费用。",
+  "settings_aiSchedule": "服务端后台 AI",
+  "settings_aiScheduleHint": "默认关闭。只处理开启后新建且明确允许云端处理的资料。关闭浏览器后仍会执行。候选向量仅用于明确授权的试搜。关闭开关并保存即可暂停。",
+  "settings_aiChooseNative": "请在嵌入路由中指定 Google 官方 Gemini 协议的 gemini-embedding-2",
+  "settings_aiChooseWiki": "请先配置 Wiki 文本模型",
+  "settings_aiSelectBudget": "选择有可用预算的项目",
+  "settings_aiNativeJob": "生成 Google 原生向量",
+  "settings_aiWikiJob": "自动编译 Wiki",
+  "settings_aiJobImages": "包含本地 PNG、JPEG 原图",
+  "settings_aiJobNotes": "包含私人批注",
+  "settings_aiMissingImages": "有 {count} 张图片缺失、受限或不支持。补齐后可手动重试。",
+  "@settings_aiMissingImages": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_aiInputRate": "输入单价（美元 / 百万 Token）",
+  "settings_aiOutputRate": "输出单价（美元 / 百万 Token）",
+  "settings_aiJobBlocked": "已暂停，请核对预算和模型后重新保存",
+  "settings_aiJobRunning": "运行中",
+  "settings_aiJobFailed": "已暂停，请检查用量和素材",
+  "settings_aiJobScheduled": "已排期",
+  "settings_aiJobLast": "上次成功",
+  "settings_aiRunNow": "立即执行",
+  "settings_aiReviewPaused": "待核对费用，已暂停自动重试",
+  "settings_aiReviewResume": "核对费用并恢复",
+  "settings_aiResumeConfirmed": "已核对，继续执行",
+  "settings_aiReceived": "已收到响应，尚未确认保存",
+  "settings_aiReviewWiki": "这里恢复后台排期。已中断的分块不会自动重跑，请在 Wiki 的「编译任务」中单独核对。",
+  "settings_aiReviewWarning": "请先核对服务商用量。以下请求可能已计费，显示金额包含预留额。继续执行可能重复计费，原有金额会保留。取消将保持暂停。",
+  "settings_aiSaveSchedule": "保存后台设置",
+  "settings_aiRefreshJobs": "刷新状态",
+  "settings_aiScheduleConfirm": "会向以上服务发送获准资料的标题、正文、转写和所选附件，可能产生费用。单价用于估算，请核实后确认。",
+  "settings_aiBudget": "新增云端任务预算",
+  "settings_aiBudgetExplain": "以美元计，按 UTC 日、月重置。未设置或任一上限为零时暂停。只统计归知新增的计费任务，不包含原有手动调用或其他应用。恢复预算可能恢复已启用任务。",
+  "settings_aiCoverageTitle": "计费与数据离机口径",
+  "settings_aiCoverageBudgeted": "受本项目预算约束（预留上限、异常暂停）",
+  "settings_aiCoverageBudgetedDesc": "后台原生向量索引、后台 Wiki 编译、混合试搜查询词向量、视频问答笔记选帧索引。",
+  "settings_aiCoverageUsageOnly": "仅计入调用用量统计（无项目预算上限）",
+  "settings_aiCoverageUsageOnlyDesc": "服务端全库与本文问答、视频单/双帧视觉提问、图片 OCR、云端语音转写、文字稿排版/总结、主题阅读及未启用隐私规则时的通用模型代理。",
+  "settings_aiCoverageLocalOnly": "本机处理（零云端外发、零费用）",
+  "settings_aiCoverageLocalOnlyDesc": "全文检索、转写检索、FFmpeg 抽帧、本地画面文字 OCR、已登记的自托管本地 ASR、离线导出与双篇对比。",
+  "settings_aiJobLabelSemantic": "向量/帧索引",
+  "settings_aiJobLabelWiki": "Wiki 编译",
+  "settings_aiJobLabelQuery": "混合试搜查询",
+  "settings_aiReservedLabel": "预留",
+  "settings_aiReviewedBadge": "已核对",
+  "settings_aiProject": "项目 ID",
+  "settings_aiDaily": "每日上限",
+  "settings_aiMonthly": "每月上限",
+  "settings_aiEmpty": "没有匹配的资料",
+  "settings_aiNoAttempts": "暂无计费记录",
+  "settings_aiAttempts": "最近 50 次请求",
+  "settings_aiUsage": "今日 / 本月已占用（含待核对）",
+  "settings_aiUnknown": "待核对",
+  "settings_aiSuccess": "成功",
+  "settings_aiPaused": "暂停",
+  "settings_aiFailed": "失败",
+  "settings_aiTry": "第 {attempt} 次 · {units} 单位",
+  "@settings_aiTry": {
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "units": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings_aiSaved": "设置已保存",
+  "settings_aiNone": "无",
+  "settings_aiStatus": "仅本地规则优先，来源校验已启用",
+  "settings_aiOff": "未设置规则，新增云端任务默认关闭",
   "settings_devices": "移动设备",
   "settings_devicesDesc": "为鸿蒙 NEXT 客户端签发独立设备访问令牌（gzt_…），扫码即可直连服务端并同步知识库与 Wiki；支持单设备随时吊销。",
   "settings_devicesNeverUsed": "尚未使用",
@@ -1718,6 +1892,10 @@
   },
   "settings_readingSearchSessionOnly": "当前系统仅支持本次运行保存",
   "settings_readingSearchClearKey": "清除密钥",
+  "settings_networkProxySavePasswordAction": "保存代理密码",
+  "settings_saveAction": "保存设置",
+  "settings_saveModelAction": "保存模型设置",
+  "settings_reloadServerAction": "读取服务端设置",
   "common_confirm": "确认",
   "common_cancel": "取消",
   "common_save": "保存",
@@ -1929,6 +2107,305 @@
   },
   "library_emptyTrash": "清空回收站",
   "library_emptyTrashConfirm": "回收站中的所有条目将被永久删除，无法恢复。",
+  "library_textMatches": "常规结果 {count}",
+  "@library_textMatches": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_openOriginalVideo": "打开原视频",
+  "library_openOriginalAt": "打开原视频《{title}》，从 {time} 开始（新标签页）",
+  "@library_openOriginalAt": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_exportVideoNotes": "导出 Markdown",
+  "library_videoNotesZip": "下载当前笔记、画面和识别文字。图片可能含敏感信息，分享前请检查。关闭笔记会取消导出。",
+  "library_notesIncomplete": "共 {total} 张，成功 {success} 张，失败 {count} 张。未生成 ZIP，重试时只补取缺图。",
+  "@library_notesIncomplete": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_readScreen": "识别画面文字",
+  "library_readingScreen": "正在识别…",
+  "library_screenText": "画面文字",
+  "library_askFrame": "询问当前画面",
+  "library_framePairStart": "对比两帧",
+  "library_frameMarked": "已标记 {time}。播放或拖到另一个位置，再预览对比。",
+  "@library_frameMarked": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_framePairPreview": "与当前画面对比",
+  "library_frameReselect": "返回重选另一帧",
+  "library_frameCancelPair": "取消对比",
+  "library_framePairTitle": "对比两帧画面",
+  "library_frameEarlier": "前帧",
+  "library_frameLater": "后帧",
+  "library_framePairQuestion": "关于两帧画面的问题",
+  "library_framePairExample": "例如，哪些设置发生了变化？",
+  "library_framePairShare": "仅发送这两张图和本次问题给 {model}（{host}），不附带标题、正文或文件名。可能产生费用，本次仅计入调用用量统计（不占项目预算上限，保存后选帧索引另按预算计费）。请先检查敏感信息。",
+  "@library_framePairShare": {
+    "placeholders": {
+      "model": {
+        "type": "Object"
+      },
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_framePairSend": "发送这两帧",
+  "library_framePairRetry": "重新发送这两帧",
+  "library_framePairUnsupported": "服务端未返回两张画面，请检查服务端版本。",
+  "library_framePreview": "正在本地提取画面…",
+  "library_frameReturn": "返回视频 {time}",
+  "@library_frameReturn": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_frameQuestion": "关于这张画面的问题",
+  "library_frameExample": "例如，这张图表说明了什么？",
+  "library_frameSend": "发送这一帧",
+  "library_frameSending": "正在分析画面…",
+  "library_frameShare": "仅发送上图和本次问题给 {model}（{host}），不附带标题、正文或文件名。可能产生费用，本次仅计入调用用量统计（不占项目预算上限，保存后选帧索引另按预算计费）。请先检查敏感信息。",
+  "@library_frameShare": {
+    "placeholders": {
+      "model": {
+        "type": "Object"
+      },
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_noteQuestion": "问题",
+  "library_noteAnswer": "回答",
+  "library_noteVideoCount": "{count} 个视频",
+  "@library_noteVideoCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_noteMatchCount": "{count} 篇",
+  "@library_noteMatchCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_moreNoteMatches": "加载更多问答笔记",
+  "library_noteCorrection": "我的补充",
+  "library_addNoteCorrection": "补充或纠错",
+  "library_editNoteCorrection": "编辑补充",
+  "library_clearNoteCorrection": "确认清空补充",
+  "library_noteCorrectionPlaceholder": "写下你的理解，或指出回答中需要纠正的地方…",
+  "library_noteCorrectionHint": "保留原回答。补充内容可搜索，导出时会一起保存。",
+  "library_frameNotes": "问答笔记",
+  "library_frameNoteSave": "保存为图文笔记",
+  "library_frameExportOne": "导出本篇",
+  "library_frameExportAll": "导出本视频全部 {count} 篇",
+  "@library_frameExportAll": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_frameExportHint": "Markdown 和截图将打包为 ZIP。分享前请检查截图中的敏感信息。",
+  "library_frameExportChanged": "视频或笔记列表已变化，请重新打开笔记后导出。",
+  "library_frameExportImage": "截图缺失或格式错误",
+  "library_frameExportIncomplete": "共 {total} 篇，成功 {success} 篇，失败 {count} 篇。未生成 ZIP。",
+  "@library_frameExportIncomplete": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_frameNoteSaving": "正在保存…",
+  "library_frameNoteSaved": "已保存到本视频的问答笔记",
+  "library_frameNotesEmpty": "还没有问答笔记。在画面回答下点击「保存为图文笔记」即可保留。",
+  "library_frameNoteNewer": "较新一篇",
+  "library_frameNoteOlder": "较早一篇",
+  "library_frameIndex": "管理 {time} 的画面索引",
+  "@library_frameIndex": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_frameIncluded": "已加入混合试搜",
+  "library_frameExcluded": "已从混合试搜移除",
+  "library_frameSendIndex": "确认发送这一帧",
+  "library_frameRemove": "确认移除索引",
+  "library_frameRemoveHint": "移除 {time} 的画面索引，保留视频和笔记。重新加入需再次发送。",
+  "@library_frameRemoveHint": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_frameIndexHint": "仅将 {time} 这一张截图发送给 Google gemini-embedding-2。使用 {project} 预算，每次尝试预留 0.003687 美元，限流最多重试两次。",
+  "@library_frameIndexHint": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      },
+      "project": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_frameHit": "回看画面",
+  "library_compareSources": "对比两篇资料",
+  "library_sourceUnavailable": "来源已删除或不可用，请重新选择。",
+  "library_sourceChanged": "Wiki 或来源已变化，请复制草稿后重新打开复核。",
+  "library_sourceReview": "来源冲突复核",
+  "library_compareScope": "仅在本地比较已保存的正文和转写，按分句列出不同内容。顺序、图片和语义差异请核对原文。",
+  "library_sameSources": "正文和转写完全相同，可能是重复资料。两篇原件均会保留。",
+  "library_fieldConflicts": "同名字段取值不同，请核对适用版本",
+  "library_uniquePassages": "仅此来源有的片段 · {count}",
+  "@library_uniquePassages": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_compareOriginal": "查看原文和转写",
+  "library_reviewConclusion": "复核结论",
+  "library_reviewExample": "两份资料分别适用于哪个版本？还有哪些内容需要核实？",
+  "library_reviewAppend": "确认后将结论、两篇来源的标题、版本时间和编号追加到当前 Wiki。保留原文与上一版，标记为手动编辑。",
+  "library_confirmReview": "确认追加到 Wiki",
+  "library_chooseSources": "勾选两篇来源",
+  "library_frameNoteChanged": "原视频附件已更换，仍可查看保存的截图和问答。",
+  "library_frameTemporary": "未保存的回答将在关闭窗口后清除。",
+  "library_frameAgain": "重新预览",
+  "library_frameRetry": "重新发送这一帧",
+  "library_askFrameNotes": "本次参考视频问答笔记",
+  "library_askFrameNotesHint": "仅本轮允许模型参考匹配的笔记问题、原回答、我的补充、通过核对的笔记问答和含笔记的 Wiki。未勾选时会跳过整篇含笔记的 Wiki 和使用过笔记的历史问答。过期页面优先核对最新补充。不发送截图或视频。",
+  "library_askScreen": "本次参考视频画面文字",
+  "library_askScreenHint": "匹配的识别或校正文字只用于本轮，不发送图片或视频。后续追问会跳过使用画面文字的问答。",
+  "library_correctScreen": "校正文字",
+  "library_screenCorrected": "已校正",
+  "library_restoreScreen": "恢复识别原文",
+  "library_sceneNumber": "画面 {count}",
+  "@library_sceneNumber": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_screenHint": "每章在本地识别一张画面，文字存入搜索索引。关闭笔记可暂停。",
+  "library_sceneUnsupported": "服务端未返回场景扫描进度，请检查版本。",
+  "library_scanScenes": "补扫场景变化",
+  "library_scanningScenes": "正在补扫…",
+  "library_sceneHint": "章节画面已可搜索。补扫会在本地识别章内换页和界面变化，关闭可暂停。已新增 {count} 处。",
+  "@library_sceneHint": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_sceneComplete": "补扫完成，新增 {count} 处可搜索的画面文字。点击时间可定位。",
+  "@library_sceneComplete": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_sceneFailures": "本次补扫完成 {success} 章，失败 {count} 章。已保存进度，可继续补扫。",
+  "@library_sceneFailures": {
+    "placeholders": {
+      "success": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_screenFailures": "本次识别成功 {success} 张，失败 {count} 张。重试时仅处理未完成的画面。",
+  "@library_screenFailures": {
+    "placeholders": {
+      "success": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_screenEmpty": "这张画面未识别到文字。",
+  "library_narrationMissing": "本段无旁白文字稿。",
+  "library_moreScreen": "加载更多画面结果",
+  "library_videoNotes": "图文笔记",
+  "library_jumpToChapter": "跳转到 {time} · {title}",
+  "@library_jumpToChapter": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      },
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_chapterPreview": "章节画面",
+  "library_retryChapterFrame": "重试画面",
+  "library_transcriptChapters": "章节目录",
+  "library_transcriptTimeIndex": "时间索引",
+  "library_transcriptSeekFailed": "无法定位到这段音视频，请检查媒体文件。文字稿仍可阅读。",
+  "library_transcriptMatches": "转写命中",
+  "library_passageCount": "{count} 处",
+  "@library_passageCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_morePassages": "加载更多片段",
+  "library_moreTranscripts": "加载更多转写结果",
+  "library_noTextMatches": "标题、正文、批注和标签中没有匹配项",
   "library_listEmpty": "暂无条目，点击右上角「新建」开始",
   "library_trashEmpty": "回收站是空的",
   "library_noSelection": "在左侧选择一个条目，或新建一个开始记录",
@@ -2550,6 +3027,266 @@
   "library_sourceAnnotatedTip": "外部采集的资料，附有你的个人批注，检索时按个人真知对待",
   "library_sourceExternal": "外部剪藏",
   "library_sourceExternalTip": "外部采集且没有个人批注，未经人工核实",
+  "library_videoNotesRedacted": "[已隐藏]",
+  "library_videoNotesScreenText": "画面文字",
+  "library_postImagesLoadAction": "读取多图清单",
+  "library_postImageCorrectAction": "保存图片校正",
+  "library_postImagesLoading": "正在核对多图原序与原件…",
+  "library_postImagesRegionLabel": "多图整帖原序与出处",
+  "library_postImagesSummary": "共 {total} 张图 · 可用 {valid} 张",
+  "@library_postImagesSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "valid": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImagesMissingCount": " · 异常 {count} 张",
+  "@library_postImagesMissingCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImagesLongCount": " · 长图 {count} 张",
+  "@library_postImagesLongCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImagesPartialUnavailable": "部分原图不可用（序号保持原帖不变）：",
+  "library_postImageOrdinal": "图 #{index}",
+  "@library_postImageOrdinal": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImageLongHint": "长图 · 建议分 {segments} 段审阅",
+  "@library_postImageLongHint": {
+    "placeholders": {
+      "segments": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImageDuplicateOf": "与图 #{index} 共用原图",
+  "@library_postImageDuplicateOf": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImageViewOriginal": "查看原图 #{index}",
+  "@library_postImageViewOriginal": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImageContextBefore": "原文上下文：{text}",
+  "@library_postImageContextBefore": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImageCorrectLabel": "校正图 #{index}",
+  "@library_postImageCorrectLabel": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_postImageSaveCorrection": "保存校正",
+  "library_postImageEmptyText": "（离线审阅：暂无识别或校正文字）",
+  "library_pdfStatusOk": "本机已解析全部文字页",
+  "library_pdfStatusPartial": "部分页面可检索（含扫描页或未支持编码）",
+  "library_pdfStatusScannedOnly": "纯扫描图像 PDF（需 OCR，未提取文字）",
+  "library_pdfStatusEncrypted": "已加密 PDF（未解锁，未直传云端）",
+  "library_pdfStatusCorrupted": "PDF 文件损坏或格式无效",
+  "library_pdfKindText": "文字页",
+  "library_pdfKindScannedOcr": "扫描页 · 本机 OCR",
+  "library_pdfKindScannedImage": "扫描图像页",
+  "library_pdfKindBlank": "空白页",
+  "library_pdfKindUnsupported": "未支持编码",
+  "library_pdfFileAndPrintedPage": "文件第 {filePage} 页（印刷页 {printedPage}）",
+  "@library_pdfFileAndPrintedPage": {
+    "placeholders": {
+      "filePage": {
+        "type": "Object"
+      },
+      "printedPage": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_pdfFilePageOnly": "第 {filePage} 页",
+  "@library_pdfFilePageOnly": {
+    "placeholders": {
+      "filePage": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_pdfPagesLoadAction": "读取 PDF 页级索引",
+  "library_pdfSearchAction": "PDF 页内搜索",
+  "library_pdfLoading": "正在读取 PDF 原件页级索引…",
+  "library_pdfRegionLabel": "PDF 原件与页级定位",
+  "library_pdfTotalPages": "· 共 {count} 页",
+  "@library_pdfTotalPages": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_pdfOpenOriginal": "打开原件",
+  "library_pdfSearchInputLabel": "在 PDF 页内搜索",
+  "library_pdfSearchPlaceholder": "搜索正文或跨页表格关键词…",
+  "library_pdfSearching": "检索中…",
+  "library_pdfSearchSubmit": "页内搜索",
+  "library_pdfSearchHitCount": "命中 {count} 页",
+  "@library_pdfSearchHitCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_pdfSearchNoHits": "未在已解析的文字页中找到匹配内容。",
+  "library_pdfJumpBackPage": "翻回第 {page} 页",
+  "@library_pdfJumpBackPage": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_pdfTableContinuedFromFilePage": "续自文件第 {page} 页表头：{header}",
+  "@library_pdfTableContinuedFromFilePage": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "header": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_pdfLocatePage": "定位 #page={page}",
+  "@library_pdfLocatePage": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_pdfTableContinuedFromPage": "续自第 {page} 页表头：{header}",
+  "@library_pdfTableContinuedFromPage": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "header": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_reviewKindSourceReview": "待复核资料",
+  "library_reviewKindSourceChange": "来源变化",
+  "library_reviewKindWikiReview": "Wiki 待复核",
+  "library_reviewKindAskReview": "待复核问答",
+  "library_reviewQueueTitle": "本机回顾队列",
+  "library_reviewHandleAction": "标记回顾已处理",
+  "library_reviewQueueLoading": "正在汇总本机待回顾的变化与复核项…",
+  "library_reviewQueueEmpty": "当前没有待回顾的变化或待复核内容（仅本机读取，无后台付费或定时推送）。",
+  "library_reviewQueueSummary": "本机待回顾（{count} 项 · 仅本地记录，无后台外发或推送）",
+  "@library_reviewQueueSummary": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_reviewQueueRefresh": "刷新",
+  "library_reviewOpenSource": "查看来源",
+  "library_reviewMarkHandled": "已处理",
+  "library_reviewWhySurfaced": "出现原因：{reason}",
+  "@library_reviewWhySurfaced": {
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_reviewLastChange": "上次变化：{summary}",
+  "@library_reviewLastChange": {
+    "placeholders": {
+      "summary": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_triageLoadAction": "本地整理建议",
+  "library_triageDismissAction": "忽略整理建议",
+  "library_triageItemFailed": "失败",
+  "library_triageApplyPartialSummary": "整理建议采纳：成功 {succeeded} 条，失败 {failed} 条",
+  "@library_triageApplyPartialSummary": {
+    "placeholders": {
+      "succeeded": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_triageApplyAction": "采纳整理建议",
+  "library_triageLoading": "正在基于本地证据核对重复与归类建议…",
+  "library_triageBatchSummary": "已处理 {total} 条 · 成功 {succeeded} 条 · 失败 {failed} 条",
+  "@library_triageBatchSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "succeeded": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_triageEmpty": "当前没有需要人工确认的本地整理建议。",
+  "library_triageRegionLabel": "人工确认的本地整理建议",
+  "library_triageBanner": "仅基于本地证据的整理建议（不自动删改或合并）",
+  "library_triageApplyAll": "确认采纳 {count} 条归类建议",
+  "@library_triageApplyAll": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "library_triageCompareTarget": "对比对象：",
+  "library_triageApproxBadge": "近似不等于重复",
+  "library_triageCompareTwo": "对比两篇",
+  "library_triageDismiss": "忽略",
+  "library_triageSuggestedCollection": "建议合集：",
+  "library_triageSuggestedTags": "建议存量标签：",
+  "library_triageApplyOne": "采纳此条",
   "migration_title": "发现旧版归知数据",
   "migration_detected": "检测到旧版归知的数据库（{count} 条知识条目）。",
   "@migration_detected": {
@@ -2695,7 +3432,7 @@
       }
     }
   },
-  "wiki_statusLine": "{pages} 页 · 已编译 {compiled}/{eligible} 条",
+  "wiki_statusLine": "{pages} 页 · 全文已编译 {compiled}/{eligible} 条",
   "@wiki_statusLine": {
     "placeholders": {
       "pages": {
@@ -2717,6 +3454,64 @@
   "wiki_compileNow": "立即编译",
   "wiki_stopCompile": "停止编译",
   "wiki_compilingShort": "编译中…",
+  "wiki_checkNotes": "核对 Wiki 笔记来源",
+  "wiki_noteStale": "待核对",
+  "wiki_noteWarning": "{count} 篇笔记的补充有变化，本页内容可能已过时",
+  "@wiki_noteWarning": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_notePreview": "预览更新",
+  "wiki_noteBefore": "编译时的补充",
+  "wiki_noteAfter": "现在的补充",
+  "wiki_noteBlank": "无人工补充",
+  "wiki_noteLocal": "此视频仅限本地，无法通过模型更新。",
+  "wiki_noteReview": "新建议已生成，请在页末核对并决定是否接受。",
+  "wiki_noteUpdateTitle": "预览 Wiki 笔记更新",
+  "wiki_noteReusable": "（复用 {count} 篇）",
+  "@wiki_noteReusable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_noteScope": "仅更新受影响视频的问答笔记，未变化的笔记可复用。",
+  "wiki_compileNotes": "仅编译视频问答笔记",
+  "wiki_compileNotesHint": "按视频选择，每篇笔记单独编译。将视频标题、问题、人工补充和原回答的文字摘录发给模型，不发送截图、视频或文字稿。生成的内容会进入 Wiki。",
+  "wiki_compileNotesEmpty": "没有待编译的笔记。已完成、仅本地和附件已更换的笔记不会列出。",
+  "wiki_compileNoteCount": "{count} 篇笔记",
+  "@wiki_compileNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_compileNoteStart": "编译所选笔记",
+  "wiki_compileNoteJob": "视频问答笔记",
+  "wiki_compileNoteResume": "继续编译笔记",
+  "wiki_compileNotesEstimate": "{items} 个视频 · {blocks} 篇笔记 · 预计调用模型 {min}–{max} 次（每篇最多重试一次）。",
+  "@wiki_compileNotesEstimate": {
+    "placeholders": {
+      "items": {
+        "type": "Object"
+      },
+      "blocks": {
+        "type": "Object"
+      },
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_compileNotesDone": "笔记编译完成",
   "wiki_compileDialog": "全文编译与历史升级",
   "wiki_empty": "Wiki 还是空的",
   "wiki_emptyHint": "AI 会把知识条目编译成互相链接的 Wiki 页面。点击「立即编译」开始，或在「设置 → 应用设置 → Wiki」里打开自动编译，让它在后台持续更新。",
@@ -2851,6 +3646,53 @@
   "wiki_compileCancel": "取消任务",
   "wiki_compileResume": "继续未完成分块",
   "wiki_sourcesNeedReview": "此页包含待复核来源，相关结论可能受内容缺失影响。",
+  "wiki_compileScopeLoadAction": "读取 Wiki 编译范围",
+  "wiki_checkNotesAction": "核对 Wiki 笔记来源",
+  "wiki_claimReviewRegionLabel": "Wiki 结论溯源与冲突复核",
+  "wiki_claimReviewMixedLocalNotice": "包含仅本地来源：此 Wiki 页面已被隔离，不会进入云端问答、追问历史或 MCP，仅限管理员本机查看。",
+  "wiki_claimReviewNeedsReview": "来源已变更，建议重新复核本页结论",
+  "wiki_claimReviewField": "结论字段：{field}",
+  "@wiki_claimReviewField": {
+    "placeholders": {
+      "field": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_claimReviewNoAutoDecide": "不自动裁决",
+  "wiki_claimReviewHumanAuthority": "人工校正 · {tier}",
+  "@wiki_claimReviewHumanAuthority": {
+    "placeholders": {
+      "tier": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_claimReviewSourceAuthority": "原资料 · {tier}",
+  "@wiki_claimReviewSourceAuthority": {
+    "placeholders": {
+      "tier": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_claimReviewCondition": "适用条件：{condition}",
+  "@wiki_claimReviewCondition": {
+    "placeholders": {
+      "condition": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_claimReviewQuote": "原句：{quote}",
+  "@wiki_claimReviewQuote": {
+    "placeholders": {
+      "quote": {
+        "type": "Object"
+      }
+    }
+  },
+  "wiki_claimReviewWordingOnly": "仅标题或表述不同，不自动裁决",
   "ask_title": "AI 问答",
   "ask_empty": "向你的知识库提问",
   "ask_emptyHint": "AI 会检索相关条目并给出带引用的回答，点击引用可跳回原文",
@@ -2872,6 +3714,62 @@
   "ask_scrollToLatest": "回到最新",
   "ask_copyAnswer": "复制",
   "ask_copied": "已复制",
+  "ask_historySkipped": "本次追问已排除引用过期或不可用的历史问答，原记录仍保留。",
+  "ask_noteHistorySkipped": "已跳过本轮未授权或无法核对的视频笔记问答，原记录仍保留。",
+  "ask_screenHistorySkipped": "已跳过使用画面文字的历史问答，原记录仍保留。",
+  "ask_historyCheckFailed": "无法核对追问引用，请重试",
+  "ask_guardCheckFailed": "无法核对资料权限",
+  "ask_guardSession": "请先保存问答会话",
+  "ask_guardNote": "已启用隐私规则，暂不支持单条视频笔记复核。",
+  "ask_guardBody": "已启用隐私规则，请切换到正文后提问。",
+  "ask_guardServer": "服务端问答失败",
+  "ask_guardEvidence": "服务端未返回本文依据",
+  "ask_guardOffline": "已启用隐私规则，本轮仅使用当前正文，未联网搜索。",
+  "ask_noteCheck": "核对历史回答引用",
+  "ask_noteStale": "追问时将跳过这条回答，原记录保留。",
+  "ask_noteThen": "回答时的引用",
+  "ask_noteNow": "现在的补充",
+  "ask_noteReason_changed": "笔记补充已变化",
+  "ask_noteReason_unknown": "旧摘录不完整，无法核对补充",
+  "ask_noteReason_unavailable": "原笔记或视频已不可用，无法复核",
+  "ask_noteReason_local": "此笔记仅限本地，无法发送给模型",
+  "ask_noteRecheck": "用这篇笔记复核",
+  "ask_noteConfirmHint": "将原问题、视频标题和这篇笔记的问题、最新补充及原 AI 回答摘录发给问答模型。不发送历史对话、截图或视频。可能产生模型费用。复核结果会追加到会话末尾，保留原回答。",
+  "ask_noteAppend": "确认并追加回答",
+  "ask_diff_title": "对比原回答与复核结果",
+  "ask_diff_hint": "按句对照文字，忽略引用编号。下方列出两次回答各自引用的摘录，文字相同也需核实。",
+  "ask_diff_before": "仅原回答出现",
+  "ask_diff_after": "仅复核回答出现",
+  "ask_diff_shared": "两次都有的句子（{count}）",
+  "@ask_diff_shared": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "ask_diff_none": "没有独有的句子",
+  "ask_diff_missing": "原回答已不在此会话中，无法对比。",
+  "ask_diff_truncated": "有回答被截断，仅对比已保存的部分。",
+  "ask_diff_noCitation": "回答中未标明引用。",
+  "ask_newerStale": "新版回答也需复核 · 跳转查看",
+  "ask_newerAnswer": "已有新版回答 · 跳转查看",
+  "ask_checkCount": "{count} 条历史回答需核对 · 查看",
+  "@ask_checkCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "ask_checkReason_changed": "引用来源已更新，这条回答可能已过时。",
+  "ask_checkReason_unknown": "旧记录没有来源版本，无法确认回答是否仍适用。",
+  "ask_checkReason_unavailable": "部分引用已清除或不可用，无法复核这条回答。",
+  "ask_checkHint": "只用原问题重新检索知识库，新回答会追加到末尾。",
+  "ask_articleCheckHint": "只用原问题和当前文章复核，不联网搜索。新回答会追加到末尾。",
+  "ask_articleRecheck": "用当前文章复核",
+  "ask_recheck": "重新检索并复核",
+  "ask_noteReviewResult": "笔记复核 · 仅依据所选笔记",
   "ask_retryTurn": "重新回答",
   "ask_fallbackBadge": "简易检索",
   "ask_fallbackHint": "本轮未能走通 Agent 检索协议，改用一次性检索作答",
@@ -3020,6 +3918,8 @@
   "ask_sessionInterrupted": "会话在完成前被中断",
   "ask_stopped": "已停止",
   "ask_actionUpdateSession": "更新会话",
+  "ask_historyCheckAction": "核对历史回答引用",
+  "ask_articleReadFailed": "本文读取失败",
   "capture_title": "快速采集",
   "capture_placeholder": "粘贴文本、链接或分享口令，或将文本 / 图片 / 音视频文件拖到这里…",
   "capture_hint": "支持文本、链接、图片与音视频；常见视频平台和论坛链接自动解析，分享口令可整段粘贴",
@@ -3820,6 +4720,10 @@
   "inbox_viewItem": "查看条目",
   "inbox_processing": "处理中…",
   "inbox_dismissWarning": "不再提醒",
+  "inbox_webLocalWorkspaceLabel": "处理中心本地工作区",
+  "inbox_webTabPending": "待处理列表",
+  "inbox_webTabTriage": "本地整理建议",
+  "inbox_webTabReview": "本机回顾队列",
   "commandPalette_settingsAi": "AI 模型服务",
   "commandPalette_settingsData": "数据与备份",
   "commandPalette_settingsAppearance": "外观",

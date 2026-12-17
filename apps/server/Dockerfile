@@ -3,7 +3,7 @@
 #   docker build -f apps/server/Dockerfile -t guizhi-server:local .
 # 可选：--build-arg VERSION=2.0.0 写入 /healthz 与 `guizhi-server version`。
 # 镜像已内置 /app/web 与 /app/reading_libraries.json，开箱即用；也可通过卷挂载覆盖自定义前端产物。
-# 镜像同时内置系统级 yt-dlp 与 ffmpeg（运行阶段为 debian:bookworm-slim，非 root、兼容只读根文件系统）。
+# 镜像同时内置系统级 yt-dlp、ffmpeg、tesseract-ocr 与 poppler-utils（运行阶段为 debian:bookworm-slim，非 root、兼容只读根文件系统）。
 
 FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS web-build
 WORKDIR /src
@@ -57,7 +57,7 @@ LABEL org.opencontainers.image.title="guizhi-server" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${VERSION}"
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates tzdata ffmpeg python3 tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata ffmpeg python3 tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim poppler-utils \
  && rm -rf /var/lib/apt/lists/*
 # Debian 的 python3 只搜索 dist-packages，需要 PYTHONPATH 才能找到 /usr/local 下的 site-packages。
 ENV PYTHONPATH=/usr/local/lib/python3.11/site-packages
@@ -68,6 +68,8 @@ RUN printf '#!/bin/sh\nexec /usr/bin/python3 -m yt_dlp "$@"\n' > /usr/local/bin/
  && /usr/local/bin/yt-dlp --version \
  && tesseract --list-langs | grep -qx chi_sim \
  && tesseract --list-langs | grep -qx eng \
+ && pdftotext -v \
+ && pdftoppm -v \
  && ffmpeg -version
 COPY --from=go-build /out/guizhi-server /app/guizhi-server
 COPY --from=web-build /src/apps/desktop-go/dist/web /app/web

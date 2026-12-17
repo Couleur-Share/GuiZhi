@@ -50,7 +50,7 @@ services:
       start_period: 20s
 
   # ── 可选：本地语音转写 Sidecar（SenseVoice，纯 CPU，独立容器）──────────────────────────
-  # guizhi-server 镜像本身不含 Python / ffmpeg；音视频转写由本容器完成（镜像内自带 ffmpeg，会先转 16kHz 单声道 WAV）。
+  # guizhi-server 镜像不含本地 Python ASR 推理权重与 PyTorch；离线语音转写由本容器完成（镜像内自带 ffmpeg，会先转 16kHz 单声道 WAV）。
   # 默认不启动（profiles）；启用步骤：
   #   1. 在仓库根目录构建镜像：docker build -f apps/server/asr/Dockerfile -t guizhi-asr:local .
   #   2. 取消上方 guizhi-server 的 GUIZHI_LOCAL_ASR_URL 注释

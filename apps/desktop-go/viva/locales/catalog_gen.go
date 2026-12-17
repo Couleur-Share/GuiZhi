@@ -2883,6 +2883,62 @@ func SettingsDeselectModel(model any) string {
 	return "取消选择模型 " + fmtArg(model)
 }
 
+// SettingsPasswordStored 是 settings.passwordStored：已保存，留空保留原密码
+func SettingsPasswordStored() string {
+	if useEn() {
+		return "Saved. Leave blank to keep the password."
+	}
+	return "已保存，留空保留原密码"
+}
+
+// SettingsClearProxyPassword 是 settings.clearProxyPassword：清除代理密码
+func SettingsClearProxyPassword() string {
+	if useEn() {
+		return "Clear proxy password"
+	}
+	return "清除代理密码"
+}
+
+// SettingsClearProxyPasswordMessage 是 settings.clearProxyPasswordMessage：清除后，需要密码的代理将无法连接。
+func SettingsClearProxyPasswordMessage() string {
+	if useEn() {
+		return "The proxy will stop working if it requires a password."
+	}
+	return "清除后，需要密码的代理将无法连接。"
+}
+
+// SettingsCredentialMigrationNotice 是 settings.credentialMigrationNotice：浏览器旧凭据已清理。如果密钥或代理密码只存在这台浏览器里，请在设置中重新填写。
+func SettingsCredentialMigrationNotice() string {
+	if useEn() {
+		return "Old browser credentials were cleared. Re-enter any API keys or proxy passwords saved only in this browser in Settings."
+	}
+	return "浏览器旧凭据已清理。如果密钥或代理密码只存在这台浏览器里，请在设置中重新填写。"
+}
+
+// SettingsApiKeyStored 是 settings.apiKeyStored：已保存，留空保留原密钥
+func SettingsApiKeyStored() string {
+	if useEn() {
+		return "Saved. Leave blank to keep the key."
+	}
+	return "已保存，留空保留原密钥"
+}
+
+// SettingsClearApiKey 是 settings.clearApiKey：清除密钥
+func SettingsClearApiKey() string {
+	if useEn() {
+		return "Clear key"
+	}
+	return "清除密钥"
+}
+
+// SettingsClearApiKeyMessage 是 settings.clearApiKeyMessage：清除后，该端点及其模型需要重新填写密钥才能使用。
+func SettingsClearApiKeyMessage() string {
+	if useEn() {
+		return "This endpoint and its models will need a new key before they can be used."
+	}
+	return "清除后，该端点及其模型需要重新填写密钥才能使用。"
+}
+
 // SettingsApiKeyPlaceholder 是 settings.apiKeyPlaceholder：输入 API Key
 func SettingsApiKeyPlaceholder() string {
 	if useEn() {
@@ -5419,6 +5475,806 @@ func SettingsMcp() string {
 	return "MCP 接入"
 }
 
+// SettingsAiPrivacy 是 settings.aiPrivacy：AI 隐私与预算
+func SettingsAiPrivacy() string {
+	if useEn() {
+		return "AI privacy & budget"
+	}
+	return "AI 隐私与预算"
+}
+
+// SettingsAiPolicyScope 是 settings.aiPolicyScope：资料外发权限
+func SettingsAiPolicyScope() string {
+	if useEn() {
+		return "Source permissions"
+	}
+	return "资料外发权限"
+}
+
+// SettingsAiPolicyExplain 是 settings.aiPolicyExplain：仅本地会阻止云端 AI 和外部 MCP 读取。合集与条目有冲突时，仅本地优先。继承且无上级授权时，不参与新增的后台云端任务。设置任一规则后，Web 全库问答和本
+func SettingsAiPolicyExplain() string {
+	if useEn() {
+		return "Local only blocks cloud AI and remote MCP access. A local-only rule always wins. New cloud jobs require explicit permission. With any rule set, the server checks sources for Web library and article body questions. Follow-ups skip unverifiable history. Article questions do not search the web and the general model proxy stays restricted."
+	}
+	return "仅本地会阻止云端 AI 和外部 MCP 读取。合集与条目有冲突时，仅本地优先。继承且无上级授权时，不参与新增的后台云端任务。设置任一规则后，Web 全库问答和本文正文问答由服务端核对来源，追问会跳过无法核实的历史。本文问答不联网，通用模型代理仍受限。"
+}
+
+// SettingsAiPolicyWarning 是 settings.aiPolicyWarning：存在规则时，将暂停无法核实来源的 Web AI 请求，包括旧版模型测试、自由问答和手动向量写入。服务端问答仍可使用获准原文。已发送的内容无法撤回。
+func SettingsAiPolicyWarning() string {
+	if useEn() {
+		return "While rules exist, unverified Web AI requests including legacy model tests, free-form chat and manual vector writes are blocked. Server Q&A can use permitted sources. Sent data cannot be recalled."
+	}
+	return "存在规则时，将暂停无法核实来源的 Web AI 请求，包括旧版模型测试、自由问答和手动向量写入。服务端问答仍可使用获准原文。已发送的内容无法撤回。"
+}
+
+// SettingsAiCollections 是 settings.aiCollections：合集
+func SettingsAiCollections() string {
+	if useEn() {
+		return "Collections"
+	}
+	return "合集"
+}
+
+// SettingsAiItems 是 settings.aiItems：条目
+func SettingsAiItems() string {
+	if useEn() {
+		return "Items"
+	}
+	return "条目"
+}
+
+// SettingsAiFind 是 settings.aiFind：按名称查找，最多显示 100 条
+func SettingsAiFind() string {
+	if useEn() {
+		return "Search by name, up to 100 results"
+	}
+	return "按名称查找，最多显示 100 条"
+}
+
+// SettingsAiInherit 是 settings.aiInherit：继承
+func SettingsAiInherit() string {
+	if useEn() {
+		return "Inherit"
+	}
+	return "继承"
+}
+
+// SettingsAiLocal 是 settings.aiLocal：仅本地
+func SettingsAiLocal() string {
+	if useEn() {
+		return "Local only"
+	}
+	return "仅本地"
+}
+
+// SettingsAiCloud 是 settings.aiCloud：允许云端
+func SettingsAiCloud() string {
+	if useEn() {
+		return "Allow cloud"
+	}
+	return "允许云端"
+}
+
+// SettingsAiEffective 是 settings.aiEffective：实际生效
+func SettingsAiEffective() string {
+	if useEn() {
+		return "Effective"
+	}
+	return "实际生效"
+}
+
+// SettingsAiPreview 是 settings.aiPreview：确认更改资料权限
+func SettingsAiPreview() string {
+	if useEn() {
+		return "Confirm permission change"
+	}
+	return "确认更改资料权限"
+}
+
+// SettingsAiImpact 是 settings.aiImpact：涉及 {{count}} 条资料，其中 {{blocked}} 条仍受其他仅本地规则限制。
+func SettingsAiImpact(count, blocked any) string {
+	if useEn() {
+		return "Covers " + fmtArg(count) + " items. Other local-only rules apply to " + fmtArg(blocked) + " of them."
+	}
+	return "涉及 " + fmtArg(count) + " 条资料，其中 " + fmtArg(blocked) + " 条仍受其他仅本地规则限制。"
+}
+
+// SettingsAiTokens 是 settings.aiTokens：范围涉及的 MCP 授权
+func SettingsAiTokens() string {
+	if useEn() {
+		return "MCP grants in scope"
+	}
+	return "范围涉及的 MCP 授权"
+}
+
+// SettingsVectorPreview 是 settings.vectorPreview：混合试搜
+func SettingsVectorPreview() string {
+	if useEn() {
+		return "Hybrid preview"
+	}
+	return "混合试搜"
+}
+
+// SettingsVectorReadError 是 settings.vectorReadError：打开收藏失败
+func SettingsVectorReadError() string {
+	if useEn() {
+		return "Unable to open item"
+	}
+	return "打开收藏失败"
+}
+
+// SettingsVectorKeyword 是 settings.vectorKeyword：关键词
+func SettingsVectorKeyword() string {
+	if useEn() {
+		return "Keyword"
+	}
+	return "关键词"
+}
+
+// SettingsVectorImage 是 settings.vectorImage：原图
+func SettingsVectorImage() string {
+	if useEn() {
+		return "Image"
+	}
+	return "原图"
+}
+
+// SettingsVectorBody 是 settings.vectorBody：正文
+func SettingsVectorBody() string {
+	if useEn() {
+		return "Body"
+	}
+	return "正文"
+}
+
+// SettingsVectorTranscript 是 settings.vectorTranscript：转写
+func SettingsVectorTranscript() string {
+	if useEn() {
+		return "Transcript"
+	}
+	return "转写"
+}
+
+// SettingsVectorNote 是 settings.vectorNote：批注
+func SettingsVectorNote() string {
+	if useEn() {
+		return "Note"
+	}
+	return "批注"
+}
+
+// SettingsVectorConsent 是 settings.vectorConsent：仅本次允许向 Google gemini-embedding-2 发送上方查询词（不发送资料正文或图片）。每次尝试最高预留 $0.001639（计入后台 AI
+func SettingsVectorConsent() string {
+	if useEn() {
+		return "Allow Google gemini-embedding-2 to receive only this query text once (no document body or images sent). Up to $0.001639 is reserved per attempt against the selected background AI project budget (max 2 retries on 429). Falls back to local full-text search when disabled, out of budget, or unavailable."
+	}
+	return "仅本次允许向 Google gemini-embedding-2 发送上方查询词（不发送资料正文或图片）。每次尝试最高预留 $0.001639（计入后台 AI 所选项目预算，限流最多重试 2 次）。未启用向量、预算不足或服务不可用时保留本地全文结果。"
+}
+
+// SettingsVectorRun 是 settings.vectorRun：允许并试搜
+func SettingsVectorRun() string {
+	if useEn() {
+		return "Allow and search"
+	}
+	return "允许并试搜"
+}
+
+// SettingsVectorBusy 是 settings.vectorBusy：检索中…
+func SettingsVectorBusy() string {
+	if useEn() {
+		return "Searching…"
+	}
+	return "检索中…"
+}
+
+// SettingsVectorImagesOnly 是 settings.vectorImagesOnly：只看原图
+func SettingsVectorImagesOnly() string {
+	if useEn() {
+		return "Images only"
+	}
+	return "只看原图"
+}
+
+// SettingsVectorAllResults 是 settings.vectorAllResults：全部结果
+func SettingsVectorAllResults() string {
+	if useEn() {
+		return "All results"
+	}
+	return "全部结果"
+}
+
+// SettingsVectorImageCount 是 settings.vectorImageCount：当前结果中有 {{count}} 张原图，按图片相似度排序
+func SettingsVectorImageCount(count any) string {
+	if useEn() {
+		return fmtArg(count) + " images in these results, sorted by image similarity"
+	}
+	return "当前结果中有 " + fmtArg(count) + " 张原图，按图片相似度排序"
+}
+
+// SettingsVectorBack 是 settings.vectorBack：返回结果
+func SettingsVectorBack() string {
+	if useEn() {
+		return "Back to results"
+	}
+	return "返回结果"
+}
+
+// SettingsVectorUntitled 是 settings.vectorUntitled：无标题
+func SettingsVectorUntitled() string {
+	if useEn() {
+		return "Untitled"
+	}
+	return "无标题"
+}
+
+// SettingsVectorCount 是 settings.vectorCount：去重候选 {{count}} 条 · 显示 {{shown}} 条
+func SettingsVectorCount(count, shown any) string {
+	if useEn() {
+		return fmtArg(count) + " unique candidates · " + fmtArg(shown) + " shown"
+	}
+	return "去重候选 " + fmtArg(count) + " 条 · 显示 " + fmtArg(shown) + " 条"
+}
+
+// SettingsVectorIndex 是 settings.vectorIndex：候选索引与试搜
+func SettingsVectorIndex() string {
+	if useEn() {
+		return "Candidate index and search preview"
+	}
+	return "候选索引与试搜"
+}
+
+// SettingsVectorQueued 是 settings.vectorQueued：已加入后台队列，请在后台任务中查看状态
+func SettingsVectorQueued() string {
+	if useEn() {
+		return "Queued. Check server AI jobs for status."
+	}
+	return "已加入后台队列，请在后台任务中查看状态"
+}
+
+// SettingsVectorProgress 是 settings.vectorProgress：已完成 {{ready}} / {{total}} 条
+func SettingsVectorProgress(ready, total any) string {
+	if useEn() {
+		return fmtArg(ready) + " / " + fmtArg(total) + " items ready"
+	}
+	return "已完成 " + fmtArg(ready) + " / " + fmtArg(total) + " 条"
+}
+
+// SettingsVectorGuide 是 settings.vectorGuide：在知识库搜索框输入关键词后选择「混合试搜」。普通搜索保持不变。历史资料须按合集单独授权，每次最多 50 条。预览数量不会发送资料。
+func SettingsVectorGuide() string {
+	if useEn() {
+		return "Enter a query in the library and choose Hybrid preview. Default search stays unchanged. Approve older items by collection, up to 50 at once. Counts are local."
+	}
+	return "在知识库搜索框输入关键词后选择「混合试搜」。普通搜索保持不变。历史资料须按合集单独授权，每次最多 50 条。预览数量不会发送资料。"
+}
+
+// SettingsVectorCollection 是 settings.vectorCollection：选择获准的合集
+func SettingsVectorCollection() string {
+	if useEn() {
+		return "Select an approved collection"
+	}
+	return "选择获准的合集"
+}
+
+// SettingsVectorEstimate 是 settings.vectorEstimate：预览数量
+func SettingsVectorEstimate() string {
+	if useEn() {
+		return "Preview counts"
+	}
+	return "预览数量"
+}
+
+// SettingsVectorDisabled 是 settings.vectorDisabled：请先启用 Google 原生向量并设置预算，才能加入队列。
+func SettingsVectorDisabled() string {
+	if useEn() {
+		return "Enable native Google embeddings and a budget before queuing."
+	}
+	return "请先启用 Google 原生向量并设置预算，才能加入队列。"
+}
+
+// SettingsVectorTokens 是 settings.vectorTokens：允许 MCP 外发查询词
+func SettingsVectorTokens() string {
+	if useEn() {
+		return "MCP cloud query access"
+	}
+	return "允许 MCP 外发查询词"
+}
+
+// SettingsVectorPermission 是 settings.vectorPermission：此授权允许该 Token 使用混合模式，将查询词发送给 Google 并消耗预算。可见合集范围不变。
+func SettingsVectorPermission() string {
+	if useEn() {
+		return "Allow this token to send queries to Google in hybrid mode and consume budget. Collection permissions are unchanged."
+	}
+	return "此授权允许该 Token 使用混合模式，将查询词发送给 Google 并消耗预算。可见合集范围不变。"
+}
+
+// SettingsVectorEstimateCount 是 settings.vectorEstimateCount：本批 {{items}} 条收藏 · {{texts}} 个文本块 · {{images}} 张图片
+func SettingsVectorEstimateCount(items, texts, images any) string {
+	if useEn() {
+		return "This batch has " + fmtArg(items) + " items, " + fmtArg(texts) + " text chunks and " + fmtArg(images) + " images."
+	}
+	return "本批 " + fmtArg(items) + " 条收藏 · " + fmtArg(texts) + " 个文本块 · " + fmtArg(images) + " 张图片"
+}
+
+// SettingsVectorConfirm 是 settings.vectorConfirm：确认历史资料范围
+func SettingsVectorConfirm() string {
+	if useEn() {
+		return "Confirm historical items"
+	}
+	return "确认历史资料范围"
+}
+
+// SettingsVectorQueue 是 settings.vectorQueue：授权并加入队列
+func SettingsVectorQueue() string {
+	if useEn() {
+		return "Approve and queue"
+	}
+	return "授权并加入队列"
+}
+
+// SettingsVectorBill 是 settings.vectorBill：后台会按项目预算将标题、正文、转写和已选内容发送给 Google，可能产生费用。
+func SettingsVectorBill() string {
+	if useEn() {
+		return "The server may bill this project for sending titles, content, transcripts and the selected extras to Google."
+	}
+	return "后台会按项目预算将标题、正文、转写和已选内容发送给 Google，可能产生费用。"
+}
+
+// SettingsAiSchedule 是 settings.aiSchedule：服务端后台 AI
+func SettingsAiSchedule() string {
+	if useEn() {
+		return "Server AI jobs"
+	}
+	return "服务端后台 AI"
+}
+
+// SettingsAiScheduleHint 是 settings.aiScheduleHint：默认关闭。只处理开启后新建且明确允许云端处理的资料。关闭浏览器后仍会执行。候选向量仅用于明确授权的试搜。关闭开关并保存即可暂停。
+func SettingsAiScheduleHint() string {
+	if useEn() {
+		return "Off by default. Only new items explicitly approved for cloud use are eligible. Jobs continue with the browser closed. Candidate vectors are used only for approved search previews. Turn off and save to pause."
+	}
+	return "默认关闭。只处理开启后新建且明确允许云端处理的资料。关闭浏览器后仍会执行。候选向量仅用于明确授权的试搜。关闭开关并保存即可暂停。"
+}
+
+// SettingsAiChooseNative 是 settings.aiChooseNative：请在嵌入路由中指定 Google 官方 Gemini 协议的 gemini-embedding-2
+func SettingsAiChooseNative() string {
+	if useEn() {
+		return "Select gemini-embedding-2 with the official Google Gemini endpoint for embeddings."
+	}
+	return "请在嵌入路由中指定 Google 官方 Gemini 协议的 gemini-embedding-2"
+}
+
+// SettingsAiChooseWiki 是 settings.aiChooseWiki：请先配置 Wiki 文本模型
+func SettingsAiChooseWiki() string {
+	if useEn() {
+		return "Configure the Wiki text model first."
+	}
+	return "请先配置 Wiki 文本模型"
+}
+
+// SettingsAiSelectBudget 是 settings.aiSelectBudget：选择有可用预算的项目
+func SettingsAiSelectBudget() string {
+	if useEn() {
+		return "Select a budget project"
+	}
+	return "选择有可用预算的项目"
+}
+
+// SettingsAiNativeJob 是 settings.aiNativeJob：生成 Google 原生向量
+func SettingsAiNativeJob() string {
+	if useEn() {
+		return "Generate native Google embeddings"
+	}
+	return "生成 Google 原生向量"
+}
+
+// SettingsAiWikiJob 是 settings.aiWikiJob：自动编译 Wiki
+func SettingsAiWikiJob() string {
+	if useEn() {
+		return "Compile Wiki automatically"
+	}
+	return "自动编译 Wiki"
+}
+
+// SettingsAiJobImages 是 settings.aiJobImages：包含本地 PNG、JPEG 原图
+func SettingsAiJobImages() string {
+	if useEn() {
+		return "Include local PNG and JPEG originals"
+	}
+	return "包含本地 PNG、JPEG 原图"
+}
+
+// SettingsAiJobNotes 是 settings.aiJobNotes：包含私人批注
+func SettingsAiJobNotes() string {
+	if useEn() {
+		return "Include private notes"
+	}
+	return "包含私人批注"
+}
+
+// SettingsAiMissingImages 是 settings.aiMissingImages：有 {{count}} 张图片缺失、受限或不支持。补齐后可手动重试。
+func SettingsAiMissingImages(count any) string {
+	if useEn() {
+		return fmtArg(count) + " missing, restricted or unsupported images. Retry after fixing them."
+	}
+	return "有 " + fmtArg(count) + " 张图片缺失、受限或不支持。补齐后可手动重试。"
+}
+
+// SettingsAiInputRate 是 settings.aiInputRate：输入单价（美元 / 百万 Token）
+func SettingsAiInputRate() string {
+	if useEn() {
+		return "Input USD per million tokens"
+	}
+	return "输入单价（美元 / 百万 Token）"
+}
+
+// SettingsAiOutputRate 是 settings.aiOutputRate：输出单价（美元 / 百万 Token）
+func SettingsAiOutputRate() string {
+	if useEn() {
+		return "Output USD per million tokens"
+	}
+	return "输出单价（美元 / 百万 Token）"
+}
+
+// SettingsAiJobBlocked 是 settings.aiJobBlocked：已暂停，请核对预算和模型后重新保存
+func SettingsAiJobBlocked() string {
+	if useEn() {
+		return "Paused. Check budget and model, then save again."
+	}
+	return "已暂停，请核对预算和模型后重新保存"
+}
+
+// SettingsAiJobRunning 是 settings.aiJobRunning：运行中
+func SettingsAiJobRunning() string {
+	if useEn() {
+		return "Running"
+	}
+	return "运行中"
+}
+
+// SettingsAiJobFailed 是 settings.aiJobFailed：已暂停，请检查用量和素材
+func SettingsAiJobFailed() string {
+	if useEn() {
+		return "Paused. Check usage and assets."
+	}
+	return "已暂停，请检查用量和素材"
+}
+
+// SettingsAiJobScheduled 是 settings.aiJobScheduled：已排期
+func SettingsAiJobScheduled() string {
+	if useEn() {
+		return "Scheduled"
+	}
+	return "已排期"
+}
+
+// SettingsAiJobLast 是 settings.aiJobLast：上次成功
+func SettingsAiJobLast() string {
+	if useEn() {
+		return "Last success"
+	}
+	return "上次成功"
+}
+
+// SettingsAiRunNow 是 settings.aiRunNow：立即执行
+func SettingsAiRunNow() string {
+	if useEn() {
+		return "Run now"
+	}
+	return "立即执行"
+}
+
+// SettingsAiReviewPaused 是 settings.aiReviewPaused：待核对费用，已暂停自动重试
+func SettingsAiReviewPaused() string {
+	if useEn() {
+		return "Automatic retries paused for cost review"
+	}
+	return "待核对费用，已暂停自动重试"
+}
+
+// SettingsAiReviewResume 是 settings.aiReviewResume：核对费用并恢复
+func SettingsAiReviewResume() string {
+	if useEn() {
+		return "Review costs and resume"
+	}
+	return "核对费用并恢复"
+}
+
+// SettingsAiResumeConfirmed 是 settings.aiResumeConfirmed：已核对，继续执行
+func SettingsAiResumeConfirmed() string {
+	if useEn() {
+		return "Confirm & resume"
+	}
+	return "已核对，继续执行"
+}
+
+// SettingsAiReceived 是 settings.aiReceived：已收到响应，尚未确认保存
+func SettingsAiReceived() string {
+	if useEn() {
+		return "Response received, save unconfirmed"
+	}
+	return "已收到响应，尚未确认保存"
+}
+
+// SettingsAiReviewWiki 是 settings.aiReviewWiki：这里恢复后台排期。已中断的分块不会自动重跑，请在 Wiki 的「编译任务」中单独核对。
+func SettingsAiReviewWiki() string {
+	if useEn() {
+		return "This resumes the background schedule. Review interrupted blocks separately in Wiki compilation jobs. They won’t restart automatically."
+	}
+	return "这里恢复后台排期。已中断的分块不会自动重跑，请在 Wiki 的「编译任务」中单独核对。"
+}
+
+// SettingsAiReviewWarning 是 settings.aiReviewWarning：请先核对服务商用量。以下请求可能已计费，显示金额包含预留额。继续执行可能重复计费，原有金额会保留。取消将保持暂停。
+func SettingsAiReviewWarning() string {
+	if useEn() {
+		return "Check provider usage first. These requests may have been billed. Amounts include reserved funds. Resuming may incur duplicate charges and keeps the original amounts. Cancel to stay paused."
+	}
+	return "请先核对服务商用量。以下请求可能已计费，显示金额包含预留额。继续执行可能重复计费，原有金额会保留。取消将保持暂停。"
+}
+
+// SettingsAiSaveSchedule 是 settings.aiSaveSchedule：保存后台设置
+func SettingsAiSaveSchedule() string {
+	if useEn() {
+		return "Save job settings"
+	}
+	return "保存后台设置"
+}
+
+// SettingsAiRefreshJobs 是 settings.aiRefreshJobs：刷新状态
+func SettingsAiRefreshJobs() string {
+	if useEn() {
+		return "Refresh status"
+	}
+	return "刷新状态"
+}
+
+// SettingsAiScheduleConfirm 是 settings.aiScheduleConfirm：会向以上服务发送获准资料的标题、正文、转写和所选附件，可能产生费用。单价用于估算，请核实后确认。
+func SettingsAiScheduleConfirm() string {
+	if useEn() {
+		return "Approved titles, content, transcripts and selected extras may be sent to the services above and incur charges. Verify estimated rates before confirming."
+	}
+	return "会向以上服务发送获准资料的标题、正文、转写和所选附件，可能产生费用。单价用于估算，请核实后确认。"
+}
+
+// SettingsAiBudget 是 settings.aiBudget：新增云端任务预算
+func SettingsAiBudget() string {
+	if useEn() {
+		return "Budget for new cloud jobs"
+	}
+	return "新增云端任务预算"
+}
+
+// SettingsAiBudgetExplain 是 settings.aiBudgetExplain：以美元计，按 UTC 日、月重置。未设置或任一上限为零时暂停。只统计归知新增的计费任务，不包含原有手动调用或其他应用。恢复预算可能恢复已启用任务。
+func SettingsAiBudgetExplain() string {
+	if useEn() {
+		return "USD, reset daily and monthly in UTC. Missing or zero limits pause new jobs. Existing manual calls and other apps are excluded. Restoring a budget can resume enabled jobs."
+	}
+	return "以美元计，按 UTC 日、月重置。未设置或任一上限为零时暂停。只统计归知新增的计费任务，不包含原有手动调用或其他应用。恢复预算可能恢复已启用任务。"
+}
+
+// SettingsAiCoverageTitle 是 settings.aiCoverageTitle：计费与数据离机口径
+func SettingsAiCoverageTitle() string {
+	if useEn() {
+		return "Billing & Egress Boundaries"
+	}
+	return "计费与数据离机口径"
+}
+
+// SettingsAiCoverageBudgeted 是 settings.aiCoverageBudgeted：受本项目预算约束（预留上限、异常暂停）
+func SettingsAiCoverageBudgeted() string {
+	if useEn() {
+		return "Enforced by project budget (reserved cap, pause on anomaly)"
+	}
+	return "受本项目预算约束（预留上限、异常暂停）"
+}
+
+// SettingsAiCoverageBudgetedDesc 是 settings.aiCoverageBudgetedDesc：后台原生向量索引、后台 Wiki 编译、混合试搜查询词向量、视频问答笔记选帧索引。
+func SettingsAiCoverageBudgetedDesc() string {
+	if useEn() {
+		return "Background native vector indexing, background Wiki compile, hybrid preview query embeddings, and saved video-frame indexing."
+	}
+	return "后台原生向量索引、后台 Wiki 编译、混合试搜查询词向量、视频问答笔记选帧索引。"
+}
+
+// SettingsAiCoverageUsageOnly 是 settings.aiCoverageUsageOnly：仅计入调用用量统计（无项目预算上限）
+func SettingsAiCoverageUsageOnly() string {
+	if useEn() {
+		return "Recorded in usage stats only (no project budget cap)"
+	}
+	return "仅计入调用用量统计（无项目预算上限）"
+}
+
+// SettingsAiCoverageUsageOnlyDesc 是 settings.aiCoverageUsageOnlyDesc：服务端全库与本文问答、视频单/双帧视觉提问、图片 OCR、云端语音转写、文字稿排版/总结、主题阅读及未启用隐私规则时的通用模型代理。
+func SettingsAiCoverageUsageOnlyDesc() string {
+	if useEn() {
+		return "Server Q&A, single/pair video frame Q&A, image OCR, cloud ASR, transcript formatting/summary, themed reading, and legacy web proxy when no privacy rules are active."
+	}
+	return "服务端全库与本文问答、视频单/双帧视觉提问、图片 OCR、云端语音转写、文字稿排版/总结、主题阅读及未启用隐私规则时的通用模型代理。"
+}
+
+// SettingsAiCoverageLocalOnly 是 settings.aiCoverageLocalOnly：本机处理（零云端外发、零费用）
+func SettingsAiCoverageLocalOnly() string {
+	if useEn() {
+		return "Local only (zero cloud egress, zero cost)"
+	}
+	return "本机处理（零云端外发、零费用）"
+}
+
+// SettingsAiCoverageLocalOnlyDesc 是 settings.aiCoverageLocalOnlyDesc：全文检索、转写检索、FFmpeg 抽帧、本地画面文字 OCR、已登记的自托管本地 ASR、离线导出与双篇对比。
+func SettingsAiCoverageLocalOnlyDesc() string {
+	if useEn() {
+		return "Full-text search, transcript search, FFmpeg frame capture, local screen OCR, registered local ASR, offline export, and side-by-side comparison."
+	}
+	return "全文检索、转写检索、FFmpeg 抽帧、本地画面文字 OCR、已登记的自托管本地 ASR、离线导出与双篇对比。"
+}
+
+// SettingsAiJobLabelSemantic 是 settings.aiJobLabelSemantic：向量/帧索引
+func SettingsAiJobLabelSemantic() string {
+	if useEn() {
+		return "Vector / Frame Index"
+	}
+	return "向量/帧索引"
+}
+
+// SettingsAiJobLabelWiki 是 settings.aiJobLabelWiki：Wiki 编译
+func SettingsAiJobLabelWiki() string {
+	if useEn() {
+		return "Wiki Compile"
+	}
+	return "Wiki 编译"
+}
+
+// SettingsAiJobLabelQuery 是 settings.aiJobLabelQuery：混合试搜查询
+func SettingsAiJobLabelQuery() string {
+	if useEn() {
+		return "Hybrid Query"
+	}
+	return "混合试搜查询"
+}
+
+// SettingsAiReservedLabel 是 settings.aiReservedLabel：预留
+func SettingsAiReservedLabel() string {
+	if useEn() {
+		return "Reserved"
+	}
+	return "预留"
+}
+
+// SettingsAiReviewedBadge 是 settings.aiReviewedBadge：已核对
+func SettingsAiReviewedBadge() string {
+	if useEn() {
+		return "Reviewed"
+	}
+	return "已核对"
+}
+
+// SettingsAiProject 是 settings.aiProject：项目 ID
+func SettingsAiProject() string {
+	if useEn() {
+		return "Project ID"
+	}
+	return "项目 ID"
+}
+
+// SettingsAiDaily 是 settings.aiDaily：每日上限
+func SettingsAiDaily() string {
+	if useEn() {
+		return "Daily limit"
+	}
+	return "每日上限"
+}
+
+// SettingsAiMonthly 是 settings.aiMonthly：每月上限
+func SettingsAiMonthly() string {
+	if useEn() {
+		return "Monthly limit"
+	}
+	return "每月上限"
+}
+
+// SettingsAiEmpty 是 settings.aiEmpty：没有匹配的资料
+func SettingsAiEmpty() string {
+	if useEn() {
+		return "No matching sources"
+	}
+	return "没有匹配的资料"
+}
+
+// SettingsAiNoAttempts 是 settings.aiNoAttempts：暂无计费记录
+func SettingsAiNoAttempts() string {
+	if useEn() {
+		return "No billable attempts"
+	}
+	return "暂无计费记录"
+}
+
+// SettingsAiAttempts 是 settings.aiAttempts：最近 50 次请求
+func SettingsAiAttempts() string {
+	if useEn() {
+		return "Last 50 attempts"
+	}
+	return "最近 50 次请求"
+}
+
+// SettingsAiUsage 是 settings.aiUsage：今日 / 本月已占用（含待核对）
+func SettingsAiUsage() string {
+	if useEn() {
+		return "Reserved and spent today / this month"
+	}
+	return "今日 / 本月已占用（含待核对）"
+}
+
+// SettingsAiUnknown 是 settings.aiUnknown：待核对
+func SettingsAiUnknown() string {
+	if useEn() {
+		return "Pending review"
+	}
+	return "待核对"
+}
+
+// SettingsAiSuccess 是 settings.aiSuccess：成功
+func SettingsAiSuccess() string {
+	if useEn() {
+		return "Success"
+	}
+	return "成功"
+}
+
+// SettingsAiPaused 是 settings.aiPaused：暂停
+func SettingsAiPaused() string {
+	if useEn() {
+		return "Paused"
+	}
+	return "暂停"
+}
+
+// SettingsAiFailed 是 settings.aiFailed：失败
+func SettingsAiFailed() string {
+	if useEn() {
+		return "Failed"
+	}
+	return "失败"
+}
+
+// SettingsAiTry 是 settings.aiTry：第 {{attempt}} 次 · {{units}} 单位
+func SettingsAiTry(attempt, units any) string {
+	if useEn() {
+		return "Attempt " + fmtArg(attempt) + " · " + fmtArg(units) + " units"
+	}
+	return "第 " + fmtArg(attempt) + " 次 · " + fmtArg(units) + " 单位"
+}
+
+// SettingsAiSaved 是 settings.aiSaved：设置已保存
+func SettingsAiSaved() string {
+	if useEn() {
+		return "Settings saved"
+	}
+	return "设置已保存"
+}
+
+// SettingsAiNone 是 settings.aiNone：无
+func SettingsAiNone() string {
+	if useEn() {
+		return "None"
+	}
+	return "无"
+}
+
+// SettingsAiStatus 是 settings.aiStatus：仅本地规则优先，来源校验已启用
+func SettingsAiStatus() string {
+	if useEn() {
+		return "Source checks active. Local-only rules take priority."
+	}
+	return "仅本地规则优先，来源校验已启用"
+}
+
+// SettingsAiOff 是 settings.aiOff：未设置规则，新增云端任务默认关闭
+func SettingsAiOff() string {
+	if useEn() {
+		return "No rules set. New cloud jobs are off by default."
+	}
+	return "未设置规则，新增云端任务默认关闭"
+}
+
 // SettingsDevices 是 settings.devices：移动设备
 func SettingsDevices() string {
 	if useEn() {
@@ -7531,6 +8387,38 @@ func SettingsReadingSearchClearKey() string {
 	return "清除密钥"
 }
 
+// SettingsNetworkProxySavePasswordAction 是 settings.networkProxySavePasswordAction：保存代理密码
+func SettingsNetworkProxySavePasswordAction() string {
+	if useEn() {
+		return "Save proxy password"
+	}
+	return "保存代理密码"
+}
+
+// SettingsSaveAction 是 settings.saveAction：保存设置
+func SettingsSaveAction() string {
+	if useEn() {
+		return "Save settings"
+	}
+	return "保存设置"
+}
+
+// SettingsSaveModelAction 是 settings.saveModelAction：保存模型设置
+func SettingsSaveModelAction() string {
+	if useEn() {
+		return "Save model settings"
+	}
+	return "保存模型设置"
+}
+
+// SettingsReloadServerAction 是 settings.reloadServerAction：读取服务端设置
+func SettingsReloadServerAction() string {
+	if useEn() {
+		return "Load server settings"
+	}
+	return "读取服务端设置"
+}
+
 // CommonConfirm 是 common.confirm：确认
 func CommonConfirm() string {
 	if useEn() {
@@ -8665,6 +9553,902 @@ func LibraryEmptyTrashConfirm() string {
 		return "All items in the trash will be permanently deleted and cannot be recovered."
 	}
 	return "回收站中的所有条目将被永久删除，无法恢复。"
+}
+
+// LibraryTextMatches 是 library.textMatches：常规结果 {{count}}
+func LibraryTextMatches(count any) string {
+	if useEn() {
+		return "Regular results " + fmtArg(count)
+	}
+	return "常规结果 " + fmtArg(count)
+}
+
+// LibraryOpenOriginalVideo 是 library.openOriginalVideo：打开原视频
+func LibraryOpenOriginalVideo() string {
+	if useEn() {
+		return "Open video"
+	}
+	return "打开原视频"
+}
+
+// LibraryOpenOriginalAt 是 library.openOriginalAt：打开原视频《{{title}}》，从 {{time}} 开始（新标签页）
+func LibraryOpenOriginalAt(title, time any) string {
+	if useEn() {
+		return "Open " + fmtArg(title) + " at " + fmtArg(time) + " in a new tab"
+	}
+	return "打开原视频《" + fmtArg(title) + "》，从 " + fmtArg(time) + " 开始（新标签页）"
+}
+
+// LibraryExportVideoNotes 是 library.exportVideoNotes：导出 Markdown
+func LibraryExportVideoNotes() string {
+	if useEn() {
+		return "Export Markdown"
+	}
+	return "导出 Markdown"
+}
+
+// LibraryVideoNotesZip 是 library.videoNotesZip：下载当前笔记、画面和识别文字。图片可能含敏感信息，分享前请检查。关闭笔记会取消导出。
+func LibraryVideoNotesZip() string {
+	if useEn() {
+		return "Download current notes, images and on-screen text. Check images for sensitive information before sharing. Closing notes cancels the export."
+	}
+	return "下载当前笔记、画面和识别文字。图片可能含敏感信息，分享前请检查。关闭笔记会取消导出。"
+}
+
+// LibraryNotesIncomplete 是 library.notesIncomplete：共 {{total}} 张，成功 {{success}} 张，失败 {{count}} 张。未生成 ZIP，重试时只补取缺图。
+func LibraryNotesIncomplete(total, success, count any) string {
+	if useEn() {
+		return fmtArg(success) + " of " + fmtArg(total) + " frames ready, " + fmtArg(count) + " failed. No ZIP was created. Retry to fetch missing frames."
+	}
+	return "共 " + fmtArg(total) + " 张，成功 " + fmtArg(success) + " 张，失败 " + fmtArg(count) + " 张。未生成 ZIP，重试时只补取缺图。"
+}
+
+// LibraryReadScreen 是 library.readScreen：识别画面文字
+func LibraryReadScreen() string {
+	if useEn() {
+		return "Read screen text"
+	}
+	return "识别画面文字"
+}
+
+// LibraryReadingScreen 是 library.readingScreen：正在识别…
+func LibraryReadingScreen() string {
+	if useEn() {
+		return "Recognizing…"
+	}
+	return "正在识别…"
+}
+
+// LibraryScreenText 是 library.screenText：画面文字
+func LibraryScreenText() string {
+	if useEn() {
+		return "On-screen text"
+	}
+	return "画面文字"
+}
+
+// LibraryAskFrame 是 library.askFrame：询问当前画面
+func LibraryAskFrame() string {
+	if useEn() {
+		return "Ask about this frame"
+	}
+	return "询问当前画面"
+}
+
+// LibraryFramePairStart 是 library.framePairStart：对比两帧
+func LibraryFramePairStart() string {
+	if useEn() {
+		return "Compare two frames"
+	}
+	return "对比两帧"
+}
+
+// LibraryFrameMarked 是 library.frameMarked：已标记 {{time}}。播放或拖到另一个位置，再预览对比。
+func LibraryFrameMarked(time any) string {
+	if useEn() {
+		return "Marked " + fmtArg(time) + ". Play or seek to another point, then preview the comparison."
+	}
+	return "已标记 " + fmtArg(time) + "。播放或拖到另一个位置，再预览对比。"
+}
+
+// LibraryFramePairPreview 是 library.framePairPreview：与当前画面对比
+func LibraryFramePairPreview() string {
+	if useEn() {
+		return "Compare with this frame"
+	}
+	return "与当前画面对比"
+}
+
+// LibraryFrameReselect 是 library.frameReselect：返回重选另一帧
+func LibraryFrameReselect() string {
+	if useEn() {
+		return "Select another frame"
+	}
+	return "返回重选另一帧"
+}
+
+// LibraryFrameCancelPair 是 library.frameCancelPair：取消对比
+func LibraryFrameCancelPair() string {
+	if useEn() {
+		return "Cancel comparison"
+	}
+	return "取消对比"
+}
+
+// LibraryFramePairTitle 是 library.framePairTitle：对比两帧画面
+func LibraryFramePairTitle() string {
+	if useEn() {
+		return "Compare video frames"
+	}
+	return "对比两帧画面"
+}
+
+// LibraryFrameEarlier 是 library.frameEarlier：前帧
+func LibraryFrameEarlier() string {
+	if useEn() {
+		return "Earlier"
+	}
+	return "前帧"
+}
+
+// LibraryFrameLater 是 library.frameLater：后帧
+func LibraryFrameLater() string {
+	if useEn() {
+		return "Later"
+	}
+	return "后帧"
+}
+
+// LibraryFramePairQuestion 是 library.framePairQuestion：关于两帧画面的问题
+func LibraryFramePairQuestion() string {
+	if useEn() {
+		return "Question about both frames"
+	}
+	return "关于两帧画面的问题"
+}
+
+// LibraryFramePairExample 是 library.framePairExample：例如，哪些设置发生了变化？
+func LibraryFramePairExample() string {
+	if useEn() {
+		return "For example, which settings changed?"
+	}
+	return "例如，哪些设置发生了变化？"
+}
+
+// LibraryFramePairShare 是 library.framePairShare：仅发送这两张图和本次问题给 {{model}}（{{host}}），不附带标题、正文或文件名。可能产生费用，本次仅计入调用用量统计（不占项目预算上限，保存后选帧
+func LibraryFramePairShare(model, host any) string {
+	if useEn() {
+		return "Only these two images and your question will go to " + fmtArg(model) + " (" + fmtArg(host) + "), without title, body, or filename. Charges may apply; counted in usage stats only (not capped by project budget; indexing a saved frame uses project budget separately). Check for sensitive information first."
+	}
+	return "仅发送这两张图和本次问题给 " + fmtArg(model) + "（" + fmtArg(host) + "），不附带标题、正文或文件名。可能产生费用，本次仅计入调用用量统计（不占项目预算上限，保存后选帧索引另按预算计费）。请先检查敏感信息。"
+}
+
+// LibraryFramePairSend 是 library.framePairSend：发送这两帧
+func LibraryFramePairSend() string {
+	if useEn() {
+		return "Send both frames"
+	}
+	return "发送这两帧"
+}
+
+// LibraryFramePairRetry 是 library.framePairRetry：重新发送这两帧
+func LibraryFramePairRetry() string {
+	if useEn() {
+		return "Resend both frames"
+	}
+	return "重新发送这两帧"
+}
+
+// LibraryFramePairUnsupported 是 library.framePairUnsupported：服务端未返回两张画面，请检查服务端版本。
+func LibraryFramePairUnsupported() string {
+	if useEn() {
+		return "Two frames were expected. Check the server version."
+	}
+	return "服务端未返回两张画面，请检查服务端版本。"
+}
+
+// LibraryFramePreview 是 library.framePreview：正在本地提取画面…
+func LibraryFramePreview() string {
+	if useEn() {
+		return "Extracting frame locally…"
+	}
+	return "正在本地提取画面…"
+}
+
+// LibraryFrameReturn 是 library.frameReturn：返回视频 {{time}}
+func LibraryFrameReturn(time any) string {
+	if useEn() {
+		return "Return to video at " + fmtArg(time)
+	}
+	return "返回视频 " + fmtArg(time)
+}
+
+// LibraryFrameQuestion 是 library.frameQuestion：关于这张画面的问题
+func LibraryFrameQuestion() string {
+	if useEn() {
+		return "Question about this frame"
+	}
+	return "关于这张画面的问题"
+}
+
+// LibraryFrameExample 是 library.frameExample：例如，这张图表说明了什么？
+func LibraryFrameExample() string {
+	if useEn() {
+		return "For example, what does this chart show?"
+	}
+	return "例如，这张图表说明了什么？"
+}
+
+// LibraryFrameSend 是 library.frameSend：发送这一帧
+func LibraryFrameSend() string {
+	if useEn() {
+		return "Send this frame"
+	}
+	return "发送这一帧"
+}
+
+// LibraryFrameSending 是 library.frameSending：正在分析画面…
+func LibraryFrameSending() string {
+	if useEn() {
+		return "Analyzing frame…"
+	}
+	return "正在分析画面…"
+}
+
+// LibraryFrameShare 是 library.frameShare：仅发送上图和本次问题给 {{model}}（{{host}}），不附带标题、正文或文件名。可能产生费用，本次仅计入调用用量统计（不占项目预算上限，保存后选帧索引
+func LibraryFrameShare(model, host any) string {
+	if useEn() {
+		return "Only this image and your question will go to " + fmtArg(model) + " (" + fmtArg(host) + "), without title, body, or filename. Charges may apply; counted in usage stats only (not capped by project budget; indexing a saved frame uses project budget separately). Check for sensitive information first."
+	}
+	return "仅发送上图和本次问题给 " + fmtArg(model) + "（" + fmtArg(host) + "），不附带标题、正文或文件名。可能产生费用，本次仅计入调用用量统计（不占项目预算上限，保存后选帧索引另按预算计费）。请先检查敏感信息。"
+}
+
+// LibraryNoteQuestion 是 library.noteQuestion：问题
+func LibraryNoteQuestion() string {
+	if useEn() {
+		return "Question"
+	}
+	return "问题"
+}
+
+// LibraryNoteAnswer 是 library.noteAnswer：回答
+func LibraryNoteAnswer() string {
+	if useEn() {
+		return "Answer"
+	}
+	return "回答"
+}
+
+// LibraryNoteVideoCount 是 library.noteVideoCount：{{count}} 个视频
+func LibraryNoteVideoCount(count any) string {
+	if useEn() {
+		return "Videos · " + fmtArg(count)
+	}
+	return fmtArg(count) + " 个视频"
+}
+
+// LibraryNoteMatchCount 是 library.noteMatchCount：{{count}} 篇
+func LibraryNoteMatchCount(count any) string {
+	if useEn() {
+		return fmtArg(count) + " notes"
+	}
+	return fmtArg(count) + " 篇"
+}
+
+// LibraryMoreNoteMatches 是 library.moreNoteMatches：加载更多问答笔记
+func LibraryMoreNoteMatches() string {
+	if useEn() {
+		return "Load more Q&A notes"
+	}
+	return "加载更多问答笔记"
+}
+
+// LibraryNoteCorrection 是 library.noteCorrection：我的补充
+func LibraryNoteCorrection() string {
+	if useEn() {
+		return "My notes"
+	}
+	return "我的补充"
+}
+
+// LibraryAddNoteCorrection 是 library.addNoteCorrection：补充或纠错
+func LibraryAddNoteCorrection() string {
+	if useEn() {
+		return "Add a note or correction"
+	}
+	return "补充或纠错"
+}
+
+// LibraryEditNoteCorrection 是 library.editNoteCorrection：编辑补充
+func LibraryEditNoteCorrection() string {
+	if useEn() {
+		return "Edit note"
+	}
+	return "编辑补充"
+}
+
+// LibraryClearNoteCorrection 是 library.clearNoteCorrection：确认清空补充
+func LibraryClearNoteCorrection() string {
+	if useEn() {
+		return "Confirm removal"
+	}
+	return "确认清空补充"
+}
+
+// LibraryNoteCorrectionPlaceholder 是 library.noteCorrectionPlaceholder：写下你的理解，或指出回答中需要纠正的地方…
+func LibraryNoteCorrectionPlaceholder() string {
+	if useEn() {
+		return "Add your thoughts or correct the original answer…"
+	}
+	return "写下你的理解，或指出回答中需要纠正的地方…"
+}
+
+// LibraryNoteCorrectionHint 是 library.noteCorrectionHint：保留原回答。补充内容可搜索，导出时会一起保存。
+func LibraryNoteCorrectionHint() string {
+	if useEn() {
+		return "The original answer stays intact. Your note is searchable and included in exports."
+	}
+	return "保留原回答。补充内容可搜索，导出时会一起保存。"
+}
+
+// LibraryFrameNotes 是 library.frameNotes：问答笔记
+func LibraryFrameNotes() string {
+	if useEn() {
+		return "Q&A notes"
+	}
+	return "问答笔记"
+}
+
+// LibraryFrameNoteSave 是 library.frameNoteSave：保存为图文笔记
+func LibraryFrameNoteSave() string {
+	if useEn() {
+		return "Save illustrated note"
+	}
+	return "保存为图文笔记"
+}
+
+// LibraryFrameExportOne 是 library.frameExportOne：导出本篇
+func LibraryFrameExportOne() string {
+	if useEn() {
+		return "Export this note"
+	}
+	return "导出本篇"
+}
+
+// LibraryFrameExportAll 是 library.frameExportAll：导出本视频全部 {{count}} 篇
+func LibraryFrameExportAll(count any) string {
+	if useEn() {
+		return "Export all " + fmtArg(count) + " notes for this video"
+	}
+	return "导出本视频全部 " + fmtArg(count) + " 篇"
+}
+
+// LibraryFrameExportHint 是 library.frameExportHint：Markdown 和截图将打包为 ZIP。分享前请检查截图中的敏感信息。
+func LibraryFrameExportHint() string {
+	if useEn() {
+		return "Download Markdown and images as a ZIP. Check images for sensitive information before sharing."
+	}
+	return "Markdown 和截图将打包为 ZIP。分享前请检查截图中的敏感信息。"
+}
+
+// LibraryFrameExportChanged 是 library.frameExportChanged：视频或笔记列表已变化，请重新打开笔记后导出。
+func LibraryFrameExportChanged() string {
+	if useEn() {
+		return "The video or notes changed. Reopen the notes before exporting."
+	}
+	return "视频或笔记列表已变化，请重新打开笔记后导出。"
+}
+
+// LibraryFrameExportImage 是 library.frameExportImage：截图缺失或格式错误
+func LibraryFrameExportImage() string {
+	if useEn() {
+		return "Missing or invalid image"
+	}
+	return "截图缺失或格式错误"
+}
+
+// LibraryFrameExportIncomplete 是 library.frameExportIncomplete：共 {{total}} 篇，成功 {{success}} 篇，失败 {{count}} 篇。未生成 ZIP。
+func LibraryFrameExportIncomplete(total, success, count any) string {
+	if useEn() {
+		return fmtArg(success) + " of " + fmtArg(total) + " notes ready, " + fmtArg(count) + " failed. No ZIP was created."
+	}
+	return "共 " + fmtArg(total) + " 篇，成功 " + fmtArg(success) + " 篇，失败 " + fmtArg(count) + " 篇。未生成 ZIP。"
+}
+
+// LibraryFrameNoteSaving 是 library.frameNoteSaving：正在保存…
+func LibraryFrameNoteSaving() string {
+	if useEn() {
+		return "Saving…"
+	}
+	return "正在保存…"
+}
+
+// LibraryFrameNoteSaved 是 library.frameNoteSaved：已保存到本视频的问答笔记
+func LibraryFrameNoteSaved() string {
+	if useEn() {
+		return "Saved to this video’s Q&A notes"
+	}
+	return "已保存到本视频的问答笔记"
+}
+
+// LibraryFrameNotesEmpty 是 library.frameNotesEmpty：还没有问答笔记。在画面回答下点击「保存为图文笔记」即可保留。
+func LibraryFrameNotesEmpty() string {
+	if useEn() {
+		return "No notes yet. Use “Save illustrated note” below a frame answer to keep it."
+	}
+	return "还没有问答笔记。在画面回答下点击「保存为图文笔记」即可保留。"
+}
+
+// LibraryFrameNoteNewer 是 library.frameNoteNewer：较新一篇
+func LibraryFrameNoteNewer() string {
+	if useEn() {
+		return "Newer"
+	}
+	return "较新一篇"
+}
+
+// LibraryFrameNoteOlder 是 library.frameNoteOlder：较早一篇
+func LibraryFrameNoteOlder() string {
+	if useEn() {
+		return "Older"
+	}
+	return "较早一篇"
+}
+
+// LibraryFrameIndex 是 library.frameIndex：管理 {{time}} 的画面索引
+func LibraryFrameIndex(time any) string {
+	if useEn() {
+		return "Manage search index at " + fmtArg(time)
+	}
+	return "管理 " + fmtArg(time) + " 的画面索引"
+}
+
+// LibraryFrameIncluded 是 library.frameIncluded：已加入混合试搜
+func LibraryFrameIncluded() string {
+	if useEn() {
+		return "Added to hybrid preview"
+	}
+	return "已加入混合试搜"
+}
+
+// LibraryFrameExcluded 是 library.frameExcluded：已从混合试搜移除
+func LibraryFrameExcluded() string {
+	if useEn() {
+		return "Removed from hybrid preview"
+	}
+	return "已从混合试搜移除"
+}
+
+// LibraryFrameSendIndex 是 library.frameSendIndex：确认发送这一帧
+func LibraryFrameSendIndex() string {
+	if useEn() {
+		return "Send this frame"
+	}
+	return "确认发送这一帧"
+}
+
+// LibraryFrameRemove 是 library.frameRemove：确认移除索引
+func LibraryFrameRemove() string {
+	if useEn() {
+		return "Remove index"
+	}
+	return "确认移除索引"
+}
+
+// LibraryFrameRemoveHint 是 library.frameRemoveHint：移除 {{time}} 的画面索引，保留视频和笔记。重新加入需再次发送。
+func LibraryFrameRemoveHint(time any) string {
+	if useEn() {
+		return "Remove the index at " + fmtArg(time) + " and keep the video and notes. Adding it again requires sending it again."
+	}
+	return "移除 " + fmtArg(time) + " 的画面索引，保留视频和笔记。重新加入需再次发送。"
+}
+
+// LibraryFrameIndexHint 是 library.frameIndexHint：仅将 {{time}} 这一张截图发送给 Google gemini-embedding-2。使用 {{project}} 预算，每次尝试预留 0.003687
+func LibraryFrameIndexHint(time, project any) string {
+	if useEn() {
+		return "Send only this image at " + fmtArg(time) + " to Google gemini-embedding-2. Each attempt reserves $0.003687 from " + fmtArg(project) + ", with up to two retries on rate limits."
+	}
+	return "仅将 " + fmtArg(time) + " 这一张截图发送给 Google gemini-embedding-2。使用 " + fmtArg(project) + " 预算，每次尝试预留 0.003687 美元，限流最多重试两次。"
+}
+
+// LibraryFrameHit 是 library.frameHit：回看画面
+func LibraryFrameHit() string {
+	if useEn() {
+		return "Replay frame"
+	}
+	return "回看画面"
+}
+
+// LibraryCompareSources 是 library.compareSources：对比两篇资料
+func LibraryCompareSources() string {
+	if useEn() {
+		return "Compare two items"
+	}
+	return "对比两篇资料"
+}
+
+// LibrarySourceUnavailable 是 library.sourceUnavailable：来源已删除或不可用，请重新选择。
+func LibrarySourceUnavailable() string {
+	if useEn() {
+		return "A source was deleted or is unavailable. Select the items again."
+	}
+	return "来源已删除或不可用，请重新选择。"
+}
+
+// LibrarySourceChanged 是 library.sourceChanged：Wiki 或来源已变化，请复制草稿后重新打开复核。
+func LibrarySourceChanged() string {
+	if useEn() {
+		return "The page or its sources changed. Copy your draft and reopen the review."
+	}
+	return "Wiki 或来源已变化，请复制草稿后重新打开复核。"
+}
+
+// LibrarySourceReview 是 library.sourceReview：来源冲突复核
+func LibrarySourceReview() string {
+	if useEn() {
+		return "Review source conflicts"
+	}
+	return "来源冲突复核"
+}
+
+// LibraryCompareScope 是 library.compareScope：仅在本地比较已保存的正文和转写，按分句列出不同内容。顺序、图片和语义差异请核对原文。
+func LibraryCompareScope() string {
+	if useEn() {
+		return "Local comparison of saved text and transcript by sentence. Check the originals for order, images and meaning."
+	}
+	return "仅在本地比较已保存的正文和转写，按分句列出不同内容。顺序、图片和语义差异请核对原文。"
+}
+
+// LibrarySameSources 是 library.sameSources：正文和转写完全相同，可能是重复资料。两篇原件均会保留。
+func LibrarySameSources() string {
+	if useEn() {
+		return "The body and transcript are identical. These may be duplicates. Both originals will be kept."
+	}
+	return "正文和转写完全相同，可能是重复资料。两篇原件均会保留。"
+}
+
+// LibraryFieldConflicts 是 library.fieldConflicts：同名字段取值不同，请核对适用版本
+func LibraryFieldConflicts() string {
+	if useEn() {
+		return "Different values for the same field. Check which versions apply."
+	}
+	return "同名字段取值不同，请核对适用版本"
+}
+
+// LibraryUniquePassages 是 library.uniquePassages：仅此来源有的片段 · {{count}}
+func LibraryUniquePassages(count any) string {
+	if useEn() {
+		return "Passages unique to this source · " + fmtArg(count)
+	}
+	return "仅此来源有的片段 · " + fmtArg(count)
+}
+
+// LibraryCompareOriginal 是 library.compareOriginal：查看原文和转写
+func LibraryCompareOriginal() string {
+	if useEn() {
+		return "Read original and transcript"
+	}
+	return "查看原文和转写"
+}
+
+// LibraryReviewConclusion 是 library.reviewConclusion：复核结论
+func LibraryReviewConclusion() string {
+	if useEn() {
+		return "Review conclusion"
+	}
+	return "复核结论"
+}
+
+// LibraryReviewExample 是 library.reviewExample：两份资料分别适用于哪个版本？还有哪些内容需要核实？
+func LibraryReviewExample() string {
+	if useEn() {
+		return "Which versions do these sources apply to? What still needs verification?"
+	}
+	return "两份资料分别适用于哪个版本？还有哪些内容需要核实？"
+}
+
+// LibraryReviewAppend 是 library.reviewAppend：确认后将结论、两篇来源的标题、版本时间和编号追加到当前 Wiki。保留原文与上一版，标记为手动编辑。
+func LibraryReviewAppend() string {
+	if useEn() {
+		return "Append your conclusion with both titles, version dates and IDs. Keep the original text and previous revision, marking the page as manually edited."
+	}
+	return "确认后将结论、两篇来源的标题、版本时间和编号追加到当前 Wiki。保留原文与上一版，标记为手动编辑。"
+}
+
+// LibraryConfirmReview 是 library.confirmReview：确认追加到 Wiki
+func LibraryConfirmReview() string {
+	if useEn() {
+		return "Confirm and append to Wiki"
+	}
+	return "确认追加到 Wiki"
+}
+
+// LibraryChooseSources 是 library.chooseSources：勾选两篇来源
+func LibraryChooseSources() string {
+	if useEn() {
+		return "Select two sources"
+	}
+	return "勾选两篇来源"
+}
+
+// LibraryFrameNoteChanged 是 library.frameNoteChanged：原视频附件已更换，仍可查看保存的截图和问答。
+func LibraryFrameNoteChanged() string {
+	if useEn() {
+		return "The video attachment has changed. The saved images and answer are still available."
+	}
+	return "原视频附件已更换，仍可查看保存的截图和问答。"
+}
+
+// LibraryFrameTemporary 是 library.frameTemporary：未保存的回答将在关闭窗口后清除。
+func LibraryFrameTemporary() string {
+	if useEn() {
+		return "Unsaved answers are discarded when you close this window."
+	}
+	return "未保存的回答将在关闭窗口后清除。"
+}
+
+// LibraryFrameAgain 是 library.frameAgain：重新预览
+func LibraryFrameAgain() string {
+	if useEn() {
+		return "Refresh preview"
+	}
+	return "重新预览"
+}
+
+// LibraryFrameRetry 是 library.frameRetry：重新发送这一帧
+func LibraryFrameRetry() string {
+	if useEn() {
+		return "Resend this frame"
+	}
+	return "重新发送这一帧"
+}
+
+// LibraryAskFrameNotes 是 library.askFrameNotes：本次参考视频问答笔记
+func LibraryAskFrameNotes() string {
+	if useEn() {
+		return "Use video Q&A notes for this question"
+	}
+	return "本次参考视频问答笔记"
+}
+
+// LibraryAskFrameNotesHint 是 library.askFrameNotesHint：仅本轮允许模型参考匹配的笔记问题、原回答、我的补充、通过核对的笔记问答和含笔记的 Wiki。未勾选时会跳过整篇含笔记的 Wiki 和使用过笔记的历史问答。过期页
+func LibraryAskFrameNotesHint() string {
+	if useEn() {
+		return "For this turn, the model may use matching note questions, original answers, corrections, verified past exchanges and Wiki pages built from notes. With this off, entire pages and earlier turns that used notes are skipped. The latest corrections take priority over outdated pages. Images and videos stay private."
+	}
+	return "仅本轮允许模型参考匹配的笔记问题、原回答、我的补充、通过核对的笔记问答和含笔记的 Wiki。未勾选时会跳过整篇含笔记的 Wiki 和使用过笔记的历史问答。过期页面优先核对最新补充。不发送截图或视频。"
+}
+
+// LibraryAskScreen 是 library.askScreen：本次参考视频画面文字
+func LibraryAskScreen() string {
+	if useEn() {
+		return "Use on-screen text for this question"
+	}
+	return "本次参考视频画面文字"
+}
+
+// LibraryAskScreenHint 是 library.askScreenHint：匹配的识别或校正文字只用于本轮，不发送图片或视频。后续追问会跳过使用画面文字的问答。
+func LibraryAskScreenHint() string {
+	if useEn() {
+		return "Matching OCR or corrected text is sent for this turn only. Images and videos stay local. Follow-ups skip turns that used on-screen text."
+	}
+	return "匹配的识别或校正文字只用于本轮，不发送图片或视频。后续追问会跳过使用画面文字的问答。"
+}
+
+// LibraryCorrectScreen 是 library.correctScreen：校正文字
+func LibraryCorrectScreen() string {
+	if useEn() {
+		return "Correct text"
+	}
+	return "校正文字"
+}
+
+// LibraryScreenCorrected 是 library.screenCorrected：已校正
+func LibraryScreenCorrected() string {
+	if useEn() {
+		return "Corrected"
+	}
+	return "已校正"
+}
+
+// LibraryRestoreScreen 是 library.restoreScreen：恢复识别原文
+func LibraryRestoreScreen() string {
+	if useEn() {
+		return "Restore OCR text"
+	}
+	return "恢复识别原文"
+}
+
+// LibrarySceneNumber 是 library.sceneNumber：画面 {{count}}
+func LibrarySceneNumber(count any) string {
+	if useEn() {
+		return "Scene " + fmtArg(count)
+	}
+	return "画面 " + fmtArg(count)
+}
+
+// LibraryScreenHint 是 library.screenHint：每章在本地识别一张画面，文字存入搜索索引。关闭笔记可暂停。
+func LibraryScreenHint() string {
+	if useEn() {
+		return "Index text from one frame per chapter locally. Close notes to pause."
+	}
+	return "每章在本地识别一张画面，文字存入搜索索引。关闭笔记可暂停。"
+}
+
+// LibrarySceneUnsupported 是 library.sceneUnsupported：服务端未返回场景扫描进度，请检查版本。
+func LibrarySceneUnsupported() string {
+	if useEn() {
+		return "The server did not return scan progress. Check the server version."
+	}
+	return "服务端未返回场景扫描进度，请检查版本。"
+}
+
+// LibraryScanScenes 是 library.scanScenes：补扫场景变化
+func LibraryScanScenes() string {
+	if useEn() {
+		return "Scan scene changes"
+	}
+	return "补扫场景变化"
+}
+
+// LibraryScanningScenes 是 library.scanningScenes：正在补扫…
+func LibraryScanningScenes() string {
+	if useEn() {
+		return "Scanning…"
+	}
+	return "正在补扫…"
+}
+
+// LibrarySceneHint 是 library.sceneHint：章节画面已可搜索。补扫会在本地识别章内换页和界面变化，关闭可暂停。已新增 {{count}} 处。
+func LibrarySceneHint(count any) string {
+	if useEn() {
+		return "Chapter frames are searchable. Scan locally for slide and interface changes. Close to pause. Added " + fmtArg(count) + "."
+	}
+	return "章节画面已可搜索。补扫会在本地识别章内换页和界面变化，关闭可暂停。已新增 " + fmtArg(count) + " 处。"
+}
+
+// LibrarySceneComplete 是 library.sceneComplete：补扫完成，新增 {{count}} 处可搜索的画面文字。点击时间可定位。
+func LibrarySceneComplete(count any) string {
+	if useEn() {
+		return "Scan complete. Added " + fmtArg(count) + " searchable frames. Select a timestamp to jump."
+	}
+	return "补扫完成，新增 " + fmtArg(count) + " 处可搜索的画面文字。点击时间可定位。"
+}
+
+// LibrarySceneFailures 是 library.sceneFailures：本次补扫完成 {{success}} 章，失败 {{count}} 章。已保存进度，可继续补扫。
+func LibrarySceneFailures(success, count any) string {
+	if useEn() {
+		return fmtArg(success) + " chapters scanned, " + fmtArg(count) + " failed. Progress saved. Retry to resume."
+	}
+	return "本次补扫完成 " + fmtArg(success) + " 章，失败 " + fmtArg(count) + " 章。已保存进度，可继续补扫。"
+}
+
+// LibraryScreenFailures 是 library.screenFailures：本次识别成功 {{success}} 张，失败 {{count}} 张。重试时仅处理未完成的画面。
+func LibraryScreenFailures(success, count any) string {
+	if useEn() {
+		return fmtArg(success) + " frames processed, " + fmtArg(count) + " failed. Retry to process unfinished frames."
+	}
+	return "本次识别成功 " + fmtArg(success) + " 张，失败 " + fmtArg(count) + " 张。重试时仅处理未完成的画面。"
+}
+
+// LibraryScreenEmpty 是 library.screenEmpty：这张画面未识别到文字。
+func LibraryScreenEmpty() string {
+	if useEn() {
+		return "No text detected in this frame."
+	}
+	return "这张画面未识别到文字。"
+}
+
+// LibraryNarrationMissing 是 library.narrationMissing：本段无旁白文字稿。
+func LibraryNarrationMissing() string {
+	if useEn() {
+		return "No narration transcript for this segment."
+	}
+	return "本段无旁白文字稿。"
+}
+
+// LibraryMoreScreen 是 library.moreScreen：加载更多画面结果
+func LibraryMoreScreen() string {
+	if useEn() {
+		return "Load more on-screen matches"
+	}
+	return "加载更多画面结果"
+}
+
+// LibraryVideoNotes 是 library.videoNotes：图文笔记
+func LibraryVideoNotes() string {
+	if useEn() {
+		return "Video notes"
+	}
+	return "图文笔记"
+}
+
+// LibraryJumpToChapter 是 library.jumpToChapter：跳转到 {{time}} · {{title}}
+func LibraryJumpToChapter(time, title any) string {
+	if useEn() {
+		return "Jump to " + fmtArg(time) + " · " + fmtArg(title)
+	}
+	return "跳转到 " + fmtArg(time) + " · " + fmtArg(title)
+}
+
+// LibraryChapterPreview 是 library.chapterPreview：章节画面
+func LibraryChapterPreview() string {
+	if useEn() {
+		return "Chapter preview"
+	}
+	return "章节画面"
+}
+
+// LibraryRetryChapterFrame 是 library.retryChapterFrame：重试画面
+func LibraryRetryChapterFrame() string {
+	if useEn() {
+		return "Retry preview"
+	}
+	return "重试画面"
+}
+
+// LibraryTranscriptChapters 是 library.transcriptChapters：章节目录
+func LibraryTranscriptChapters() string {
+	if useEn() {
+		return "Chapters"
+	}
+	return "章节目录"
+}
+
+// LibraryTranscriptTimeIndex 是 library.transcriptTimeIndex：时间索引
+func LibraryTranscriptTimeIndex() string {
+	if useEn() {
+		return "Time index"
+	}
+	return "时间索引"
+}
+
+// LibraryTranscriptSeekFailed 是 library.transcriptSeekFailed：无法定位到这段音视频，请检查媒体文件。文字稿仍可阅读。
+func LibraryTranscriptSeekFailed() string {
+	if useEn() {
+		return "Could not seek to this passage. Check the media file. The transcript is still available."
+	}
+	return "无法定位到这段音视频，请检查媒体文件。文字稿仍可阅读。"
+}
+
+// LibraryTranscriptMatches 是 library.transcriptMatches：转写命中
+func LibraryTranscriptMatches() string {
+	if useEn() {
+		return "Transcript matches"
+	}
+	return "转写命中"
+}
+
+// LibraryPassageCount 是 library.passageCount：{{count}} 处
+func LibraryPassageCount(count any) string {
+	if useEn() {
+		return fmtArg(count) + " passages"
+	}
+	return fmtArg(count) + " 处"
+}
+
+// LibraryMorePassages 是 library.morePassages：加载更多片段
+func LibraryMorePassages() string {
+	if useEn() {
+		return "Load more passages"
+	}
+	return "加载更多片段"
+}
+
+// LibraryMoreTranscripts 是 library.moreTranscripts：加载更多转写结果
+func LibraryMoreTranscripts() string {
+	if useEn() {
+		return "Load more transcript matches"
+	}
+	return "加载更多转写结果"
+}
+
+// LibraryNoTextMatches 是 library.noTextMatches：标题、正文、批注和标签中没有匹配项
+func LibraryNoTextMatches() string {
+	if useEn() {
+		return "No matches in titles, content, notes or tags"
+	}
+	return "标题、正文、批注和标签中没有匹配项"
 }
 
 // LibraryListEmpty 是 library.listEmpty：暂无条目，点击右上角「新建」开始
@@ -11091,6 +12875,630 @@ func LibrarySourceExternalTip() string {
 	return "外部采集且没有个人批注，未经人工核实"
 }
 
+// LibraryVideoNotesRedacted 是 library.videoNotesRedacted：[已隐藏]
+func LibraryVideoNotesRedacted() string {
+	if useEn() {
+		return "[redacted]"
+	}
+	return "[已隐藏]"
+}
+
+// LibraryVideoNotesScreenText 是 library.videoNotesScreenText：画面文字
+func LibraryVideoNotesScreenText() string {
+	if useEn() {
+		return "On-screen text"
+	}
+	return "画面文字"
+}
+
+// LibraryPostImagesLoadAction 是 library.postImagesLoadAction：读取多图清单
+func LibraryPostImagesLoadAction() string {
+	if useEn() {
+		return "Load post image list"
+	}
+	return "读取多图清单"
+}
+
+// LibraryPostImageCorrectAction 是 library.postImageCorrectAction：保存图片校正
+func LibraryPostImageCorrectAction() string {
+	if useEn() {
+		return "Save image correction"
+	}
+	return "保存图片校正"
+}
+
+// LibraryPostImagesLoading 是 library.postImagesLoading：正在核对多图原序与原件…
+func LibraryPostImagesLoading() string {
+	if useEn() {
+		return "Checking original image order and assets…"
+	}
+	return "正在核对多图原序与原件…"
+}
+
+// LibraryPostImagesRegionLabel 是 library.postImagesRegionLabel：多图整帖原序与出处
+func LibraryPostImagesRegionLabel() string {
+	if useEn() {
+		return "Multi-image post order and provenance"
+	}
+	return "多图整帖原序与出处"
+}
+
+// LibraryPostImagesSummary 是 library.postImagesSummary：共 {{total}} 张图 · 可用 {{valid}} 张
+func LibraryPostImagesSummary(total, valid any) string {
+	if useEn() {
+		return fmtArg(total) + " images total · " + fmtArg(valid) + " available"
+	}
+	return "共 " + fmtArg(total) + " 张图 · 可用 " + fmtArg(valid) + " 张"
+}
+
+// LibraryPostImagesMissingCount 是 library.postImagesMissingCount： · 异常 {{count}} 张
+func LibraryPostImagesMissingCount(count any) string {
+	if useEn() {
+		return " · " + fmtArg(count) + " unavailable"
+	}
+	return " · 异常 " + fmtArg(count) + " 张"
+}
+
+// LibraryPostImagesLongCount 是 library.postImagesLongCount： · 长图 {{count}} 张
+func LibraryPostImagesLongCount(count any) string {
+	if useEn() {
+		return " · " + fmtArg(count) + " long"
+	}
+	return " · 长图 " + fmtArg(count) + " 张"
+}
+
+// LibraryPostImagesPartialUnavailable 是 library.postImagesPartialUnavailable：部分原图不可用（序号保持原帖不变）：
+func LibraryPostImagesPartialUnavailable() string {
+	if useEn() {
+		return "Some original images are unavailable (post order preserved):"
+	}
+	return "部分原图不可用（序号保持原帖不变）："
+}
+
+// LibraryPostImageOrdinal 是 library.postImageOrdinal：图 #{{index}}
+func LibraryPostImageOrdinal(index any) string {
+	if useEn() {
+		return "Image #" + fmtArg(index)
+	}
+	return "图 #" + fmtArg(index)
+}
+
+// LibraryPostImageLongHint 是 library.postImageLongHint：长图 · 建议分 {{segments}} 段审阅
+func LibraryPostImageLongHint(segments any) string {
+	if useEn() {
+		return "Long image · review in " + fmtArg(segments) + " segments"
+	}
+	return "长图 · 建议分 " + fmtArg(segments) + " 段审阅"
+}
+
+// LibraryPostImageDuplicateOf 是 library.postImageDuplicateOf：与图 #{{index}} 共用原图
+func LibraryPostImageDuplicateOf(index any) string {
+	if useEn() {
+		return "Shares asset with image #" + fmtArg(index)
+	}
+	return "与图 #" + fmtArg(index) + " 共用原图"
+}
+
+// LibraryPostImageViewOriginal 是 library.postImageViewOriginal：查看原图 #{{index}}
+func LibraryPostImageViewOriginal(index any) string {
+	if useEn() {
+		return "View original #" + fmtArg(index)
+	}
+	return "查看原图 #" + fmtArg(index)
+}
+
+// LibraryPostImageContextBefore 是 library.postImageContextBefore：原文上下文：{{text}}
+func LibraryPostImageContextBefore(text any) string {
+	if useEn() {
+		return "Original context: " + fmtArg(text)
+	}
+	return "原文上下文：" + fmtArg(text)
+}
+
+// LibraryPostImageCorrectLabel 是 library.postImageCorrectLabel：校正图 #{{index}}
+func LibraryPostImageCorrectLabel(index any) string {
+	if useEn() {
+		return "Correct image #" + fmtArg(index)
+	}
+	return "校正图 #" + fmtArg(index)
+}
+
+// LibraryPostImageSaveCorrection 是 library.postImageSaveCorrection：保存校正
+func LibraryPostImageSaveCorrection() string {
+	if useEn() {
+		return "Save correction"
+	}
+	return "保存校正"
+}
+
+// LibraryPostImageEmptyText 是 library.postImageEmptyText：（离线审阅：暂无识别或校正文字）
+func LibraryPostImageEmptyText() string {
+	if useEn() {
+		return "(Offline review: no recognized or corrected text yet)"
+	}
+	return "（离线审阅：暂无识别或校正文字）"
+}
+
+// LibraryPdfStatusOk 是 library.pdfStatusOk：本机已解析全部文字页
+func LibraryPdfStatusOk() string {
+	if useEn() {
+		return "All text pages parsed locally"
+	}
+	return "本机已解析全部文字页"
+}
+
+// LibraryPdfStatusPartial 是 library.pdfStatusPartial：部分页面可检索（含扫描页或未支持编码）
+func LibraryPdfStatusPartial() string {
+	if useEn() {
+		return "Partially searchable (contains scanned or unsupported pages)"
+	}
+	return "部分页面可检索（含扫描页或未支持编码）"
+}
+
+// LibraryPdfStatusScannedOnly 是 library.pdfStatusScannedOnly：纯扫描图像 PDF（需 OCR，未提取文字）
+func LibraryPdfStatusScannedOnly() string {
+	if useEn() {
+		return "Scanned-image PDF (OCR needed, no text extracted)"
+	}
+	return "纯扫描图像 PDF（需 OCR，未提取文字）"
+}
+
+// LibraryPdfStatusEncrypted 是 library.pdfStatusEncrypted：已加密 PDF（未解锁，未直传云端）
+func LibraryPdfStatusEncrypted() string {
+	if useEn() {
+		return "Encrypted PDF (locked, not uploaded to cloud)"
+	}
+	return "已加密 PDF（未解锁，未直传云端）"
+}
+
+// LibraryPdfStatusCorrupted 是 library.pdfStatusCorrupted：PDF 文件损坏或格式无效
+func LibraryPdfStatusCorrupted() string {
+	if useEn() {
+		return "Corrupted or invalid PDF file"
+	}
+	return "PDF 文件损坏或格式无效"
+}
+
+// LibraryPdfKindText 是 library.pdfKindText：文字页
+func LibraryPdfKindText() string {
+	if useEn() {
+		return "Text page"
+	}
+	return "文字页"
+}
+
+// LibraryPdfKindScannedOcr 是 library.pdfKindScannedOcr：扫描页 · 本机 OCR
+func LibraryPdfKindScannedOcr() string {
+	if useEn() {
+		return "Scanned · Local OCR"
+	}
+	return "扫描页 · 本机 OCR"
+}
+
+// LibraryPdfKindScannedImage 是 library.pdfKindScannedImage：扫描图像页
+func LibraryPdfKindScannedImage() string {
+	if useEn() {
+		return "Scanned image page"
+	}
+	return "扫描图像页"
+}
+
+// LibraryPdfKindBlank 是 library.pdfKindBlank：空白页
+func LibraryPdfKindBlank() string {
+	if useEn() {
+		return "Blank page"
+	}
+	return "空白页"
+}
+
+// LibraryPdfKindUnsupported 是 library.pdfKindUnsupported：未支持编码
+func LibraryPdfKindUnsupported() string {
+	if useEn() {
+		return "Unsupported encoding"
+	}
+	return "未支持编码"
+}
+
+// LibraryPdfFileAndPrintedPage 是 library.pdfFileAndPrintedPage：文件第 {{filePage}} 页（印刷页 {{printedPage}}）
+func LibraryPdfFileAndPrintedPage(filePage, printedPage any) string {
+	if useEn() {
+		return "File page " + fmtArg(filePage) + " (printed " + fmtArg(printedPage) + ")"
+	}
+	return "文件第 " + fmtArg(filePage) + " 页（印刷页 " + fmtArg(printedPage) + "）"
+}
+
+// LibraryPdfFilePageOnly 是 library.pdfFilePageOnly：第 {{filePage}} 页
+func LibraryPdfFilePageOnly(filePage any) string {
+	if useEn() {
+		return "Page " + fmtArg(filePage)
+	}
+	return "第 " + fmtArg(filePage) + " 页"
+}
+
+// LibraryPdfPagesLoadAction 是 library.pdfPagesLoadAction：读取 PDF 页级索引
+func LibraryPdfPagesLoadAction() string {
+	if useEn() {
+		return "Load PDF page index"
+	}
+	return "读取 PDF 页级索引"
+}
+
+// LibraryPdfSearchAction 是 library.pdfSearchAction：PDF 页内搜索
+func LibraryPdfSearchAction() string {
+	if useEn() {
+		return "Search inside PDF"
+	}
+	return "PDF 页内搜索"
+}
+
+// LibraryPdfLoading 是 library.pdfLoading：正在读取 PDF 原件页级索引…
+func LibraryPdfLoading() string {
+	if useEn() {
+		return "Loading PDF page index…"
+	}
+	return "正在读取 PDF 原件页级索引…"
+}
+
+// LibraryPdfRegionLabel 是 library.pdfRegionLabel：PDF 原件与页级定位
+func LibraryPdfRegionLabel() string {
+	if useEn() {
+		return "PDF source and page jump"
+	}
+	return "PDF 原件与页级定位"
+}
+
+// LibraryPdfTotalPages 是 library.pdfTotalPages：· 共 {{count}} 页
+func LibraryPdfTotalPages(count any) string {
+	if useEn() {
+		return "· " + fmtArg(count) + " pages"
+	}
+	return "· 共 " + fmtArg(count) + " 页"
+}
+
+// LibraryPdfOpenOriginal 是 library.pdfOpenOriginal：打开原件
+func LibraryPdfOpenOriginal() string {
+	if useEn() {
+		return "Open original"
+	}
+	return "打开原件"
+}
+
+// LibraryPdfSearchInputLabel 是 library.pdfSearchInputLabel：在 PDF 页内搜索
+func LibraryPdfSearchInputLabel() string {
+	if useEn() {
+		return "Search inside PDF"
+	}
+	return "在 PDF 页内搜索"
+}
+
+// LibraryPdfSearchPlaceholder 是 library.pdfSearchPlaceholder：搜索正文或跨页表格关键词…
+func LibraryPdfSearchPlaceholder() string {
+	if useEn() {
+		return "Search body text or continued table keywords…"
+	}
+	return "搜索正文或跨页表格关键词…"
+}
+
+// LibraryPdfSearching 是 library.pdfSearching：检索中…
+func LibraryPdfSearching() string {
+	if useEn() {
+		return "Searching…"
+	}
+	return "检索中…"
+}
+
+// LibraryPdfSearchSubmit 是 library.pdfSearchSubmit：页内搜索
+func LibraryPdfSearchSubmit() string {
+	if useEn() {
+		return "Search pages"
+	}
+	return "页内搜索"
+}
+
+// LibraryPdfSearchHitCount 是 library.pdfSearchHitCount：命中 {{count}} 页
+func LibraryPdfSearchHitCount(count any) string {
+	if useEn() {
+		return fmtArg(count) + " matching pages"
+	}
+	return "命中 " + fmtArg(count) + " 页"
+}
+
+// LibraryPdfSearchNoHits 是 library.pdfSearchNoHits：未在已解析的文字页中找到匹配内容。
+func LibraryPdfSearchNoHits() string {
+	if useEn() {
+		return "No matches found in parsed text pages."
+	}
+	return "未在已解析的文字页中找到匹配内容。"
+}
+
+// LibraryPdfJumpBackPage 是 library.pdfJumpBackPage：翻回第 {{page}} 页
+func LibraryPdfJumpBackPage(page any) string {
+	if useEn() {
+		return "Jump to page " + fmtArg(page)
+	}
+	return "翻回第 " + fmtArg(page) + " 页"
+}
+
+// LibraryPdfTableContinuedFromFilePage 是 library.pdfTableContinuedFromFilePage：续自文件第 {{page}} 页表头：{{header}}
+func LibraryPdfTableContinuedFromFilePage(page, header any) string {
+	if useEn() {
+		return "Continued from file page " + fmtArg(page) + " header: " + fmtArg(header)
+	}
+	return "续自文件第 " + fmtArg(page) + " 页表头：" + fmtArg(header)
+}
+
+// LibraryPdfLocatePage 是 library.pdfLocatePage：定位 #page={{page}}
+func LibraryPdfLocatePage(page any) string {
+	if useEn() {
+		return "Go to #page=" + fmtArg(page)
+	}
+	return "定位 #page=" + fmtArg(page)
+}
+
+// LibraryPdfTableContinuedFromPage 是 library.pdfTableContinuedFromPage：续自第 {{page}} 页表头：{{header}}
+func LibraryPdfTableContinuedFromPage(page, header any) string {
+	if useEn() {
+		return "Continued from page " + fmtArg(page) + " header: " + fmtArg(header)
+	}
+	return "续自第 " + fmtArg(page) + " 页表头：" + fmtArg(header)
+}
+
+// LibraryReviewKindSourceReview 是 library.reviewKindSourceReview：待复核资料
+func LibraryReviewKindSourceReview() string {
+	if useEn() {
+		return "Item needs review"
+	}
+	return "待复核资料"
+}
+
+// LibraryReviewKindSourceChange 是 library.reviewKindSourceChange：来源变化
+func LibraryReviewKindSourceChange() string {
+	if useEn() {
+		return "Source changed"
+	}
+	return "来源变化"
+}
+
+// LibraryReviewKindWikiReview 是 library.reviewKindWikiReview：Wiki 待复核
+func LibraryReviewKindWikiReview() string {
+	if useEn() {
+		return "Wiki needs review"
+	}
+	return "Wiki 待复核"
+}
+
+// LibraryReviewKindAskReview 是 library.reviewKindAskReview：待复核问答
+func LibraryReviewKindAskReview() string {
+	if useEn() {
+		return "Answer needs review"
+	}
+	return "待复核问答"
+}
+
+// LibraryReviewQueueTitle 是 library.reviewQueueTitle：本机回顾队列
+func LibraryReviewQueueTitle() string {
+	if useEn() {
+		return "Local review queue"
+	}
+	return "本机回顾队列"
+}
+
+// LibraryReviewHandleAction 是 library.reviewHandleAction：标记回顾已处理
+func LibraryReviewHandleAction() string {
+	if useEn() {
+		return "Mark review item handled"
+	}
+	return "标记回顾已处理"
+}
+
+// LibraryReviewQueueLoading 是 library.reviewQueueLoading：正在汇总本机待回顾的变化与复核项…
+func LibraryReviewQueueLoading() string {
+	if useEn() {
+		return "Collecting local changes and items to review…"
+	}
+	return "正在汇总本机待回顾的变化与复核项…"
+}
+
+// LibraryReviewQueueEmpty 是 library.reviewQueueEmpty：当前没有待回顾的变化或待复核内容（仅本机读取，无后台付费或定时推送）。
+func LibraryReviewQueueEmpty() string {
+	if useEn() {
+		return "Nothing pending review locally (local-only read, no background billing or scheduled push)."
+	}
+	return "当前没有待回顾的变化或待复核内容（仅本机读取，无后台付费或定时推送）。"
+}
+
+// LibraryReviewQueueSummary 是 library.reviewQueueSummary：本机待回顾（{{count}} 项 · 仅本地记录，无后台外发或推送）
+func LibraryReviewQueueSummary(count any) string {
+	if useEn() {
+		return "Local review queue (" + fmtArg(count) + " items · local only, no outbound push)"
+	}
+	return "本机待回顾（" + fmtArg(count) + " 项 · 仅本地记录，无后台外发或推送）"
+}
+
+// LibraryReviewQueueRefresh 是 library.reviewQueueRefresh：刷新
+func LibraryReviewQueueRefresh() string {
+	if useEn() {
+		return "Refresh"
+	}
+	return "刷新"
+}
+
+// LibraryReviewOpenSource 是 library.reviewOpenSource：查看来源
+func LibraryReviewOpenSource() string {
+	if useEn() {
+		return "Open source"
+	}
+	return "查看来源"
+}
+
+// LibraryReviewMarkHandled 是 library.reviewMarkHandled：已处理
+func LibraryReviewMarkHandled() string {
+	if useEn() {
+		return "Handled"
+	}
+	return "已处理"
+}
+
+// LibraryReviewWhySurfaced 是 library.reviewWhySurfaced：出现原因：{{reason}}
+func LibraryReviewWhySurfaced(reason any) string {
+	if useEn() {
+		return "Reason: " + fmtArg(reason)
+	}
+	return "出现原因：" + fmtArg(reason)
+}
+
+// LibraryReviewLastChange 是 library.reviewLastChange：上次变化：{{summary}}
+func LibraryReviewLastChange(summary any) string {
+	if useEn() {
+		return "Last change: " + fmtArg(summary)
+	}
+	return "上次变化：" + fmtArg(summary)
+}
+
+// LibraryTriageLoadAction 是 library.triageLoadAction：本地整理建议
+func LibraryTriageLoadAction() string {
+	if useEn() {
+		return "Load local triage suggestions"
+	}
+	return "本地整理建议"
+}
+
+// LibraryTriageDismissAction 是 library.triageDismissAction：忽略整理建议
+func LibraryTriageDismissAction() string {
+	if useEn() {
+		return "Dismiss triage suggestion"
+	}
+	return "忽略整理建议"
+}
+
+// LibraryTriageItemFailed 是 library.triageItemFailed：失败
+func LibraryTriageItemFailed() string {
+	if useEn() {
+		return "Failed"
+	}
+	return "失败"
+}
+
+// LibraryTriageApplyPartialSummary 是 library.triageApplyPartialSummary：整理建议采纳：成功 {{succeeded}} 条，失败 {{failed}} 条
+func LibraryTriageApplyPartialSummary(succeeded, failed any) string {
+	if useEn() {
+		return "Triage apply: " + fmtArg(succeeded) + " succeeded, " + fmtArg(failed) + " failed"
+	}
+	return "整理建议采纳：成功 " + fmtArg(succeeded) + " 条，失败 " + fmtArg(failed) + " 条"
+}
+
+// LibraryTriageApplyAction 是 library.triageApplyAction：采纳整理建议
+func LibraryTriageApplyAction() string {
+	if useEn() {
+		return "Apply triage suggestions"
+	}
+	return "采纳整理建议"
+}
+
+// LibraryTriageLoading 是 library.triageLoading：正在基于本地证据核对重复与归类建议…
+func LibraryTriageLoading() string {
+	if useEn() {
+		return "Checking local evidence for duplicates and organization suggestions…"
+	}
+	return "正在基于本地证据核对重复与归类建议…"
+}
+
+// LibraryTriageBatchSummary 是 library.triageBatchSummary：已处理 {{total}} 条 · 成功 {{succeeded}} 条 · 失败 {{failed}} 条
+func LibraryTriageBatchSummary(total, succeeded, failed any) string {
+	if useEn() {
+		return "Processed " + fmtArg(total) + " · Succeeded " + fmtArg(succeeded) + " · Failed " + fmtArg(failed)
+	}
+	return "已处理 " + fmtArg(total) + " 条 · 成功 " + fmtArg(succeeded) + " 条 · 失败 " + fmtArg(failed) + " 条"
+}
+
+// LibraryTriageEmpty 是 library.triageEmpty：当前没有需要人工确认的本地整理建议。
+func LibraryTriageEmpty() string {
+	if useEn() {
+		return "No local triage suggestions awaiting confirmation."
+	}
+	return "当前没有需要人工确认的本地整理建议。"
+}
+
+// LibraryTriageRegionLabel 是 library.triageRegionLabel：人工确认的本地整理建议
+func LibraryTriageRegionLabel() string {
+	if useEn() {
+		return "Manual local triage suggestions"
+	}
+	return "人工确认的本地整理建议"
+}
+
+// LibraryTriageBanner 是 library.triageBanner：仅基于本地证据的整理建议（不自动删改或合并）
+func LibraryTriageBanner() string {
+	if useEn() {
+		return "Suggestions based on local evidence only (never auto-deletes or merges)"
+	}
+	return "仅基于本地证据的整理建议（不自动删改或合并）"
+}
+
+// LibraryTriageApplyAll 是 library.triageApplyAll：确认采纳 {{count}} 条归类建议
+func LibraryTriageApplyAll(count any) string {
+	if useEn() {
+		return "Apply " + fmtArg(count) + " organization suggestions"
+	}
+	return "确认采纳 " + fmtArg(count) + " 条归类建议"
+}
+
+// LibraryTriageCompareTarget 是 library.triageCompareTarget：对比对象：
+func LibraryTriageCompareTarget() string {
+	if useEn() {
+		return "Compare with: "
+	}
+	return "对比对象："
+}
+
+// LibraryTriageApproxBadge 是 library.triageApproxBadge：近似不等于重复
+func LibraryTriageApproxBadge() string {
+	if useEn() {
+		return "Similar, not duplicate"
+	}
+	return "近似不等于重复"
+}
+
+// LibraryTriageCompareTwo 是 library.triageCompareTwo：对比两篇
+func LibraryTriageCompareTwo() string {
+	if useEn() {
+		return "Compare both"
+	}
+	return "对比两篇"
+}
+
+// LibraryTriageDismiss 是 library.triageDismiss：忽略
+func LibraryTriageDismiss() string {
+	if useEn() {
+		return "Dismiss"
+	}
+	return "忽略"
+}
+
+// LibraryTriageSuggestedCollection 是 library.triageSuggestedCollection：建议合集：
+func LibraryTriageSuggestedCollection() string {
+	if useEn() {
+		return "Suggested collection: "
+	}
+	return "建议合集："
+}
+
+// LibraryTriageSuggestedTags 是 library.triageSuggestedTags：建议存量标签：
+func LibraryTriageSuggestedTags() string {
+	if useEn() {
+		return "Suggested existing tags: "
+	}
+	return "建议存量标签："
+}
+
+// LibraryTriageApplyOne 是 library.triageApplyOne：采纳此条
+func LibraryTriageApplyOne() string {
+	if useEn() {
+		return "Apply item"
+	}
+	return "采纳此条"
+}
+
 // MigrationTitle 是 migration.title：发现旧版归知数据
 func MigrationTitle() string {
 	if useEn() {
@@ -11571,12 +13979,12 @@ func WikiLinkNotFound(target any) string {
 	return "页面「" + fmtArg(target) + "」不存在"
 }
 
-// WikiStatusLine 是 wiki.statusLine：{{pages}} 页 · 已编译 {{compiled}}/{{eligible}} 条
+// WikiStatusLine 是 wiki.statusLine：{{pages}} 页 · 全文已编译 {{compiled}}/{{eligible}} 条
 func WikiStatusLine(pages, compiled, eligible any) string {
 	if useEn() {
-		return fmtArg(pages) + " pages · " + fmtArg(compiled) + "/" + fmtArg(eligible) + " items compiled"
+		return fmtArg(pages) + " pages · full text compiled for " + fmtArg(compiled) + "/" + fmtArg(eligible) + " items"
 	}
-	return fmtArg(pages) + " 页 · 已编译 " + fmtArg(compiled) + "/" + fmtArg(eligible) + " 条"
+	return fmtArg(pages) + " 页 · 全文已编译 " + fmtArg(compiled) + "/" + fmtArg(eligible) + " 条"
 }
 
 // WikiViewCatalog 是 wiki.viewCatalog：目录视图
@@ -11641,6 +14049,174 @@ func WikiCompilingShort() string {
 		return "Compiling…"
 	}
 	return "编译中…"
+}
+
+// WikiCheckNotes 是 wiki.checkNotes：核对 Wiki 笔记来源
+func WikiCheckNotes() string {
+	if useEn() {
+		return "Check Wiki note sources"
+	}
+	return "核对 Wiki 笔记来源"
+}
+
+// WikiNoteStale 是 wiki.noteStale：待核对
+func WikiNoteStale() string {
+	if useEn() {
+		return "Check notes"
+	}
+	return "待核对"
+}
+
+// WikiNoteWarning 是 wiki.noteWarning：{{count}} 篇笔记的补充有变化，本页内容可能已过时
+func WikiNoteWarning(count any) string {
+	if useEn() {
+		return "Notes changed (" + fmtArg(count) + "). This page may be outdated."
+	}
+	return fmtArg(count) + " 篇笔记的补充有变化，本页内容可能已过时"
+}
+
+// WikiNotePreview 是 wiki.notePreview：预览更新
+func WikiNotePreview() string {
+	if useEn() {
+		return "Preview update"
+	}
+	return "预览更新"
+}
+
+// WikiNoteBefore 是 wiki.noteBefore：编译时的补充
+func WikiNoteBefore() string {
+	if useEn() {
+		return "At compilation"
+	}
+	return "编译时的补充"
+}
+
+// WikiNoteAfter 是 wiki.noteAfter：现在的补充
+func WikiNoteAfter() string {
+	if useEn() {
+		return "Now"
+	}
+	return "现在的补充"
+}
+
+// WikiNoteBlank 是 wiki.noteBlank：无人工补充
+func WikiNoteBlank() string {
+	if useEn() {
+		return "No correction"
+	}
+	return "无人工补充"
+}
+
+// WikiNoteLocal 是 wiki.noteLocal：此视频仅限本地，无法通过模型更新。
+func WikiNoteLocal() string {
+	if useEn() {
+		return "This video is local only. Model updates are disabled."
+	}
+	return "此视频仅限本地，无法通过模型更新。"
+}
+
+// WikiNoteReview 是 wiki.noteReview：新建议已生成，请在页末核对并决定是否接受。
+func WikiNoteReview() string {
+	if useEn() {
+		return "Review the suggested update at the end of this page before accepting it."
+	}
+	return "新建议已生成，请在页末核对并决定是否接受。"
+}
+
+// WikiNoteUpdateTitle 是 wiki.noteUpdateTitle：预览 Wiki 笔记更新
+func WikiNoteUpdateTitle() string {
+	if useEn() {
+		return "Preview Wiki note updates"
+	}
+	return "预览 Wiki 笔记更新"
+}
+
+// WikiNoteReusable 是 wiki.noteReusable：（复用 {{count}} 篇）
+func WikiNoteReusable(count any) string {
+	if useEn() {
+		return " (reusing " + fmtArg(count) + ")"
+	}
+	return "（复用 " + fmtArg(count) + " 篇）"
+}
+
+// WikiNoteScope 是 wiki.noteScope：仅更新受影响视频的问答笔记，未变化的笔记可复用。
+func WikiNoteScope() string {
+	if useEn() {
+		return "Only notes from affected videos are included. Unchanged notes may be reused."
+	}
+	return "仅更新受影响视频的问答笔记，未变化的笔记可复用。"
+}
+
+// WikiCompileNotes 是 wiki.compileNotes：仅编译视频问答笔记
+func WikiCompileNotes() string {
+	if useEn() {
+		return "Compile video Q&A notes only"
+	}
+	return "仅编译视频问答笔记"
+}
+
+// WikiCompileNotesHint 是 wiki.compileNotesHint：按视频选择，每篇笔记单独编译。将视频标题、问题、人工补充和原回答的文字摘录发给模型，不发送截图、视频或文字稿。生成的内容会进入 Wiki。
+func WikiCompileNotesHint() string {
+	if useEn() {
+		return "Choose videos. Each note is compiled separately. The model receives the video title and excerpts from the question, your notes and the original answer. No images, videos or transcripts are sent. The results become part of your wiki."
+	}
+	return "按视频选择，每篇笔记单独编译。将视频标题、问题、人工补充和原回答的文字摘录发给模型，不发送截图、视频或文字稿。生成的内容会进入 Wiki。"
+}
+
+// WikiCompileNotesEmpty 是 wiki.compileNotesEmpty：没有待编译的笔记。已完成、仅本地和附件已更换的笔记不会列出。
+func WikiCompileNotesEmpty() string {
+	if useEn() {
+		return "No pending notes. Completed notes, local-only items and notes from replaced videos are excluded."
+	}
+	return "没有待编译的笔记。已完成、仅本地和附件已更换的笔记不会列出。"
+}
+
+// WikiCompileNoteCount 是 wiki.compileNoteCount：{{count}} 篇笔记
+func WikiCompileNoteCount(count any) string {
+	if useEn() {
+		return fmtArg(count) + " notes"
+	}
+	return fmtArg(count) + " 篇笔记"
+}
+
+// WikiCompileNoteStart 是 wiki.compileNoteStart：编译所选笔记
+func WikiCompileNoteStart() string {
+	if useEn() {
+		return "Compile selected notes"
+	}
+	return "编译所选笔记"
+}
+
+// WikiCompileNoteJob 是 wiki.compileNoteJob：视频问答笔记
+func WikiCompileNoteJob() string {
+	if useEn() {
+		return "Video Q&A notes"
+	}
+	return "视频问答笔记"
+}
+
+// WikiCompileNoteResume 是 wiki.compileNoteResume：继续编译笔记
+func WikiCompileNoteResume() string {
+	if useEn() {
+		return "Resume note compilation"
+	}
+	return "继续编译笔记"
+}
+
+// WikiCompileNotesEstimate 是 wiki.compileNotesEstimate：{{items}} 个视频 · {{blocks}} 篇笔记 · 预计调用模型 {{min}}–{{max}} 次（每篇最多重试一次）。
+func WikiCompileNotesEstimate(items, blocks, min, max any) string {
+	if useEn() {
+		return fmtArg(items) + " videos · " + fmtArg(blocks) + " notes · " + fmtArg(min) + "–" + fmtArg(max) + " model calls expected (up to one retry per note)."
+	}
+	return fmtArg(items) + " 个视频 · " + fmtArg(blocks) + " 篇笔记 · 预计调用模型 " + fmtArg(min) + "–" + fmtArg(max) + " 次（每篇最多重试一次）。"
+}
+
+// WikiCompileNotesDone 是 wiki.compileNotesDone：笔记编译完成
+func WikiCompileNotesDone() string {
+	if useEn() {
+		return "Notes compiled"
+	}
+	return "笔记编译完成"
 }
 
 // WikiCompileDialog 是 wiki.compileDialog：全文编译与历史升级
@@ -12019,6 +14595,102 @@ func WikiSourcesNeedReview() string {
 	return "此页包含待复核来源，相关结论可能受内容缺失影响。"
 }
 
+// WikiCompileScopeLoadAction 是 wiki.compileScopeLoadAction：读取 Wiki 编译范围
+func WikiCompileScopeLoadAction() string {
+	if useEn() {
+		return "Load Wiki compile scope"
+	}
+	return "读取 Wiki 编译范围"
+}
+
+// WikiCheckNotesAction 是 wiki.checkNotesAction：核对 Wiki 笔记来源
+func WikiCheckNotesAction() string {
+	if useEn() {
+		return "Check Wiki note sources"
+	}
+	return "核对 Wiki 笔记来源"
+}
+
+// WikiClaimReviewRegionLabel 是 wiki.claimReviewRegionLabel：Wiki 结论溯源与冲突复核
+func WikiClaimReviewRegionLabel() string {
+	if useEn() {
+		return "Wiki claim provenance and conflict review"
+	}
+	return "Wiki 结论溯源与冲突复核"
+}
+
+// WikiClaimReviewMixedLocalNotice 是 wiki.claimReviewMixedLocalNotice：包含仅本地来源：此 Wiki 页面已被隔离，不会进入云端问答、追问历史或 MCP，仅限管理员本机查看。
+func WikiClaimReviewMixedLocalNotice() string {
+	if useEn() {
+		return "Contains local-only sources: this Wiki page is isolated from cloud Ask, follow-up history, and MCP, and is visible locally to admins only."
+	}
+	return "包含仅本地来源：此 Wiki 页面已被隔离，不会进入云端问答、追问历史或 MCP，仅限管理员本机查看。"
+}
+
+// WikiClaimReviewNeedsReview 是 wiki.claimReviewNeedsReview：来源已变更，建议重新复核本页结论
+func WikiClaimReviewNeedsReview() string {
+	if useEn() {
+		return "Sources changed; please review this page again"
+	}
+	return "来源已变更，建议重新复核本页结论"
+}
+
+// WikiClaimReviewField 是 wiki.claimReviewField：结论字段：{{field}}
+func WikiClaimReviewField(field any) string {
+	if useEn() {
+		return "Claim field: " + fmtArg(field)
+	}
+	return "结论字段：" + fmtArg(field)
+}
+
+// WikiClaimReviewNoAutoDecide 是 wiki.claimReviewNoAutoDecide：不自动裁决
+func WikiClaimReviewNoAutoDecide() string {
+	if useEn() {
+		return "No auto-resolution"
+	}
+	return "不自动裁决"
+}
+
+// WikiClaimReviewHumanAuthority 是 wiki.claimReviewHumanAuthority：人工校正 · {{tier}}
+func WikiClaimReviewHumanAuthority(tier any) string {
+	if useEn() {
+		return "Manual correction · " + fmtArg(tier)
+	}
+	return "人工校正 · " + fmtArg(tier)
+}
+
+// WikiClaimReviewSourceAuthority 是 wiki.claimReviewSourceAuthority：原资料 · {{tier}}
+func WikiClaimReviewSourceAuthority(tier any) string {
+	if useEn() {
+		return "Original source · " + fmtArg(tier)
+	}
+	return "原资料 · " + fmtArg(tier)
+}
+
+// WikiClaimReviewCondition 是 wiki.claimReviewCondition：适用条件：{{condition}}
+func WikiClaimReviewCondition(condition any) string {
+	if useEn() {
+		return "Condition: " + fmtArg(condition)
+	}
+	return "适用条件：" + fmtArg(condition)
+}
+
+// WikiClaimReviewQuote 是 wiki.claimReviewQuote：原句：{{quote}}
+func WikiClaimReviewQuote(quote any) string {
+	if useEn() {
+		return "Quote: " + fmtArg(quote)
+	}
+	return "原句：" + fmtArg(quote)
+}
+
+// WikiClaimReviewWordingOnly 是 wiki.claimReviewWordingOnly：仅标题或表述不同，不自动裁决
+func WikiClaimReviewWordingOnly() string {
+	if useEn() {
+		return "Only titles or wording differ; not auto-resolved"
+	}
+	return "仅标题或表述不同，不自动裁决"
+}
+
 // AskTitle 是 ask.title：AI 问答
 func AskTitle() string {
 	if useEn() {
@@ -12129,6 +14801,342 @@ func AskCopied() string {
 		return "Copied"
 	}
 	return "已复制"
+}
+
+// AskHistorySkipped 是 ask.historySkipped：本次追问已排除引用过期或不可用的历史问答，原记录仍保留。
+func AskHistorySkipped() string {
+	if useEn() {
+		return "This follow-up excludes past turns with outdated or unavailable citations. Your original conversation is unchanged."
+	}
+	return "本次追问已排除引用过期或不可用的历史问答，原记录仍保留。"
+}
+
+// AskNoteHistorySkipped 是 ask.noteHistorySkipped：已跳过本轮未授权或无法核对的视频笔记问答，原记录仍保留。
+func AskNoteHistorySkipped() string {
+	if useEn() {
+		return "Skipped earlier turns that used video notes without current permission or verifiable citations. Your history is unchanged."
+	}
+	return "已跳过本轮未授权或无法核对的视频笔记问答，原记录仍保留。"
+}
+
+// AskScreenHistorySkipped 是 ask.screenHistorySkipped：已跳过使用画面文字的历史问答，原记录仍保留。
+func AskScreenHistorySkipped() string {
+	if useEn() {
+		return "Skipped earlier turns that used on-screen text. Your original conversation is unchanged."
+	}
+	return "已跳过使用画面文字的历史问答，原记录仍保留。"
+}
+
+// AskHistoryCheckFailed 是 ask.historyCheckFailed：无法核对追问引用，请重试
+func AskHistoryCheckFailed() string {
+	if useEn() {
+		return "Could not verify past citations. Please try again."
+	}
+	return "无法核对追问引用，请重试"
+}
+
+// AskGuardCheckFailed 是 ask.guardCheckFailed：无法核对资料权限
+func AskGuardCheckFailed() string {
+	if useEn() {
+		return "Could not verify access to these sources."
+	}
+	return "无法核对资料权限"
+}
+
+// AskGuardSession 是 ask.guardSession：请先保存问答会话
+func AskGuardSession() string {
+	if useEn() {
+		return "Save the conversation before asking."
+	}
+	return "请先保存问答会话"
+}
+
+// AskGuardNote 是 ask.guardNote：已启用隐私规则，暂不支持单条视频笔记复核。
+func AskGuardNote() string {
+	if useEn() {
+		return "Individual video note reviews are unavailable while privacy rules are active."
+	}
+	return "已启用隐私规则，暂不支持单条视频笔记复核。"
+}
+
+// AskGuardBody 是 ask.guardBody：已启用隐私规则，请切换到正文后提问。
+func AskGuardBody() string {
+	if useEn() {
+		return "Privacy rules are active. Switch to the article body to ask a question."
+	}
+	return "已启用隐私规则，请切换到正文后提问。"
+}
+
+// AskGuardServer 是 ask.guardServer：服务端问答失败
+func AskGuardServer() string {
+	if useEn() {
+		return "The server could not answer this question."
+	}
+	return "服务端问答失败"
+}
+
+// AskGuardEvidence 是 ask.guardEvidence：服务端未返回本文依据
+func AskGuardEvidence() string {
+	if useEn() {
+		return "The server did not return article evidence."
+	}
+	return "服务端未返回本文依据"
+}
+
+// AskGuardOffline 是 ask.guardOffline：已启用隐私规则，本轮仅使用当前正文，未联网搜索。
+func AskGuardOffline() string {
+	if useEn() {
+		return "Privacy rules are active. This answer uses only the article body. Web search was skipped."
+	}
+	return "已启用隐私规则，本轮仅使用当前正文，未联网搜索。"
+}
+
+// AskNoteCheck 是 ask.noteCheck：核对历史回答引用
+func AskNoteCheck() string {
+	if useEn() {
+		return "Check past citations"
+	}
+	return "核对历史回答引用"
+}
+
+// AskNoteStale 是 ask.noteStale：追问时将跳过这条回答，原记录保留。
+func AskNoteStale() string {
+	if useEn() {
+		return "Follow-up questions will skip this answer. It stays in your history."
+	}
+	return "追问时将跳过这条回答，原记录保留。"
+}
+
+// AskNoteThen 是 ask.noteThen：回答时的引用
+func AskNoteThen() string {
+	if useEn() {
+		return "Original citation"
+	}
+	return "回答时的引用"
+}
+
+// AskNoteNow 是 ask.noteNow：现在的补充
+func AskNoteNow() string {
+	if useEn() {
+		return "Current correction"
+	}
+	return "现在的补充"
+}
+
+// AskNoteReasonChanged 是 ask.noteReason.changed：笔记补充已变化
+func AskNoteReasonChanged() string {
+	if useEn() {
+		return "The note’s correction has changed"
+	}
+	return "笔记补充已变化"
+}
+
+// AskNoteReasonUnknown 是 ask.noteReason.unknown：旧摘录不完整，无法核对补充
+func AskNoteReasonUnknown() string {
+	if useEn() {
+		return "The saved excerpt is incomplete, so the correction cannot be verified"
+	}
+	return "旧摘录不完整，无法核对补充"
+}
+
+// AskNoteReasonUnavailable 是 ask.noteReason.unavailable：原笔记或视频已不可用，无法复核
+func AskNoteReasonUnavailable() string {
+	if useEn() {
+		return "The original note or video is unavailable for review"
+	}
+	return "原笔记或视频已不可用，无法复核"
+}
+
+// AskNoteReasonLocal 是 ask.noteReason.local：此笔记仅限本地，无法发送给模型
+func AskNoteReasonLocal() string {
+	if useEn() {
+		return "This note is local only and cannot be sent to a model"
+	}
+	return "此笔记仅限本地，无法发送给模型"
+}
+
+// AskNoteRecheck 是 ask.noteRecheck：用这篇笔记复核
+func AskNoteRecheck() string {
+	if useEn() {
+		return "Recheck with this note"
+	}
+	return "用这篇笔记复核"
+}
+
+// AskNoteConfirmHint 是 ask.noteConfirmHint：将原问题、视频标题和这篇笔记的问题、最新补充及原 AI 回答摘录发给问答模型。不发送历史对话、截图或视频。可能产生模型费用。复核结果会追加到会话末尾，保留原回答
+func AskNoteConfirmHint() string {
+	if useEn() {
+		return "The model will receive the original question, video title and excerpts of the selected note’s question, current correction and original AI answer. Conversation history, images and video are excluded. Model fees may apply. The new answer will be appended to this conversation. The original will be kept."
+	}
+	return "将原问题、视频标题和这篇笔记的问题、最新补充及原 AI 回答摘录发给问答模型。不发送历史对话、截图或视频。可能产生模型费用。复核结果会追加到会话末尾，保留原回答。"
+}
+
+// AskNoteAppend 是 ask.noteAppend：确认并追加回答
+func AskNoteAppend() string {
+	if useEn() {
+		return "Confirm and append answer"
+	}
+	return "确认并追加回答"
+}
+
+// AskDiffTitle 是 ask.diff.title：对比原回答与复核结果
+func AskDiffTitle() string {
+	if useEn() {
+		return "Compare the original and rechecked answers"
+	}
+	return "对比原回答与复核结果"
+}
+
+// AskDiffHint 是 ask.diff.hint：按句对照文字，忽略引用编号。下方列出两次回答各自引用的摘录，文字相同也需核实。
+func AskDiffHint() string {
+	if useEn() {
+		return "Sentences are matched by wording, ignoring citation numbers. Check each answer’s saved excerpts even when the wording matches."
+	}
+	return "按句对照文字，忽略引用编号。下方列出两次回答各自引用的摘录，文字相同也需核实。"
+}
+
+// AskDiffBefore 是 ask.diff.before：仅原回答出现
+func AskDiffBefore() string {
+	if useEn() {
+		return "Only in the original"
+	}
+	return "仅原回答出现"
+}
+
+// AskDiffAfter 是 ask.diff.after：仅复核回答出现
+func AskDiffAfter() string {
+	if useEn() {
+		return "Only in the recheck"
+	}
+	return "仅复核回答出现"
+}
+
+// AskDiffShared 是 ask.diff.shared：两次都有的句子（{{count}}）
+func AskDiffShared(count any) string {
+	if useEn() {
+		return "Sentences in both answers (" + fmtArg(count) + ")"
+	}
+	return "两次都有的句子（" + fmtArg(count) + "）"
+}
+
+// AskDiffNone 是 ask.diff.none：没有独有的句子
+func AskDiffNone() string {
+	if useEn() {
+		return "No unique sentences"
+	}
+	return "没有独有的句子"
+}
+
+// AskDiffMissing 是 ask.diff.missing：原回答已不在此会话中，无法对比。
+func AskDiffMissing() string {
+	if useEn() {
+		return "The original answer is no longer in this conversation."
+	}
+	return "原回答已不在此会话中，无法对比。"
+}
+
+// AskDiffTruncated 是 ask.diff.truncated：有回答被截断，仅对比已保存的部分。
+func AskDiffTruncated() string {
+	if useEn() {
+		return "An answer was cut short. Only saved text is compared."
+	}
+	return "有回答被截断，仅对比已保存的部分。"
+}
+
+// AskDiffNoCitation 是 ask.diff.noCitation：回答中未标明引用。
+func AskDiffNoCitation() string {
+	if useEn() {
+		return "No citations marked in this answer."
+	}
+	return "回答中未标明引用。"
+}
+
+// AskNewerStale 是 ask.newerStale：新版回答也需复核 · 跳转查看
+func AskNewerStale() string {
+	if useEn() {
+		return "View the newer answer that needs rechecking"
+	}
+	return "新版回答也需复核 · 跳转查看"
+}
+
+// AskNewerAnswer 是 ask.newerAnswer：已有新版回答 · 跳转查看
+func AskNewerAnswer() string {
+	if useEn() {
+		return "View the newer answer"
+	}
+	return "已有新版回答 · 跳转查看"
+}
+
+// AskCheckCount 是 ask.checkCount：{{count}} 条历史回答需核对 · 查看
+func AskCheckCount(count any) string {
+	if useEn() {
+		return "Review past answers (" + fmtArg(count) + ")"
+	}
+	return fmtArg(count) + " 条历史回答需核对 · 查看"
+}
+
+// AskCheckReasonChanged 是 ask.checkReason.changed：引用来源已更新，这条回答可能已过时。
+func AskCheckReasonChanged() string {
+	if useEn() {
+		return "The source changed. This answer may be outdated."
+	}
+	return "引用来源已更新，这条回答可能已过时。"
+}
+
+// AskCheckReasonUnknown 是 ask.checkReason.unknown：旧记录没有来源版本，无法确认回答是否仍适用。
+func AskCheckReasonUnknown() string {
+	if useEn() {
+		return "This answer has no recorded source version. Its accuracy is uncertain."
+	}
+	return "旧记录没有来源版本，无法确认回答是否仍适用。"
+}
+
+// AskCheckReasonUnavailable 是 ask.checkReason.unavailable：部分引用已清除或不可用，无法复核这条回答。
+func AskCheckReasonUnavailable() string {
+	if useEn() {
+		return "Some sources were cleared or are unavailable. This answer cannot be rechecked."
+	}
+	return "部分引用已清除或不可用，无法复核这条回答。"
+}
+
+// AskCheckHint 是 ask.checkHint：只用原问题重新检索知识库，新回答会追加到末尾。
+func AskCheckHint() string {
+	if useEn() {
+		return "Search the library using only the original question. A new answer will be appended."
+	}
+	return "只用原问题重新检索知识库，新回答会追加到末尾。"
+}
+
+// AskArticleCheckHint 是 ask.articleCheckHint：只用原问题和当前文章复核，不联网搜索。新回答会追加到末尾。
+func AskArticleCheckHint() string {
+	if useEn() {
+		return "Use the original question and current article without web search. A new answer will be appended."
+	}
+	return "只用原问题和当前文章复核，不联网搜索。新回答会追加到末尾。"
+}
+
+// AskArticleRecheck 是 ask.articleRecheck：用当前文章复核
+func AskArticleRecheck() string {
+	if useEn() {
+		return "Recheck against this article"
+	}
+	return "用当前文章复核"
+}
+
+// AskRecheck 是 ask.recheck：重新检索并复核
+func AskRecheck() string {
+	if useEn() {
+		return "Search again and recheck"
+	}
+	return "重新检索并复核"
+}
+
+// AskNoteReviewResult 是 ask.noteReviewResult：笔记复核 · 仅依据所选笔记
+func AskNoteReviewResult() string {
+	if useEn() {
+		return "Recheck · Selected note only"
+	}
+	return "笔记复核 · 仅依据所选笔记"
 }
 
 // AskRetryTurn 是 ask.retryTurn：重新回答
@@ -12569,6 +15577,22 @@ func AskActionUpdateSession() string {
 		return "Session update"
 	}
 	return "更新会话"
+}
+
+// AskHistoryCheckAction 是 ask.historyCheckAction：核对历史回答引用
+func AskHistoryCheckAction() string {
+	if useEn() {
+		return "Verify answer citation freshness"
+	}
+	return "核对历史回答引用"
+}
+
+// AskArticleReadFailed 是 ask.articleReadFailed：本文读取失败
+func AskArticleReadFailed() string {
+	if useEn() {
+		return "Failed to load article context"
+	}
+	return "本文读取失败"
 }
 
 // CaptureTitle 是 capture.title：快速采集
@@ -15449,6 +18473,38 @@ func InboxDismissWarning() string {
 		return "Don't remind me again"
 	}
 	return "不再提醒"
+}
+
+// InboxWebLocalWorkspaceLabel 是 inbox.webLocalWorkspaceLabel：处理中心本地工作区
+func InboxWebLocalWorkspaceLabel() string {
+	if useEn() {
+		return "Inbox local workspace"
+	}
+	return "处理中心本地工作区"
+}
+
+// InboxWebTabPending 是 inbox.webTabPending：待处理列表
+func InboxWebTabPending() string {
+	if useEn() {
+		return "Pending list"
+	}
+	return "待处理列表"
+}
+
+// InboxWebTabTriage 是 inbox.webTabTriage：本地整理建议
+func InboxWebTabTriage() string {
+	if useEn() {
+		return "Local triage suggestions"
+	}
+	return "本地整理建议"
+}
+
+// InboxWebTabReview 是 inbox.webTabReview：本机回顾队列
+func InboxWebTabReview() string {
+	if useEn() {
+		return "Local review queue"
+	}
+	return "本机回顾队列"
 }
 
 // CommandPaletteSettingsAi 是 commandPalette.settingsAi：AI 模型服务
