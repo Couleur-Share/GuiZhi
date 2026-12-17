@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -28,39 +29,87 @@ const (
 )
 
 type serverAskHistoryTurn struct {
-	Question string `json:"question"`
-	Answer   string `json:"answer"`
+	Citations []askHistoryCitation `json:"citations,omitempty"`
+	Question  string               `json:"question"`
+	Answer    string               `json:"answer"`
+}
+
+func (h serverAskHistoryTurn) usesNotes() bool {
+	return slices.ContainsFunc(h.Citations, func(c askHistoryCitation) bool { return c.NoteScoped || c.NoteID != 0 })
+}
+
+func (h serverAskHistoryTurn) citesNotes() bool {
+	return slices.ContainsFunc(h.Citations, func(c askHistoryCitation) bool { return c.NoteID != 0 })
 }
 
 type serverAskRequest struct {
-	Mode     string                 `json:"mode"` // knowledge | article
-	Question string                 `json:"question"`
-	ItemID   string                 `json:"itemId"`
-	View     string                 `json:"view"`
-	History  []serverAskHistoryTurn `json:"history"`
+	askSources
+	WebTurn       *webAskTurn            `json:"webTurn"`
+	HybridPreview bool                   `json:"hybridPreview"`
+	Mode          string                 `json:"mode"` // knowledge | article
+	Question      string                 `json:"question"`
+	ItemID        string                 `json:"itemId"`
+	View          string                 `json:"view"`
+	History       []serverAskHistoryTurn `json:"history"`
 }
 
 type serverAskCitation struct {
-	Ordinal int    `json:"ordinal"`
-	Kind    string `json:"kind"` // item | wiki | article | web
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Snippet string `json:"snippet,omitempty"`
+	*aiflow.TranscriptPosition
+	ScreenScoped  bool    `json:"screenScoped,omitempty"`
+	NoteScoped    bool    `json:"noteScoped,omitempty"`
+	Ordinal       int     `json:"ordinal"`
+	Kind          string  `json:"kind"` // item | wiki | article | web
+	ID            string  `json:"id"`
+	Title         string  `json:"title"`
+	Snippet       string  `json:"snippet,omitempty"`
+	SourceVersion *string `json:"sourceVersion,omitempty"`
+	FilePage      *int    `json:"filePage,omitempty"`
+	PrintedPage   string  `json:"printedPage,omitempty"`
+	PDFRef        string  `json:"pdfRef,omitempty"`
+	JumpURL       string  `json:"jumpUrl,omitempty"`
 }
 
 type serverAskResponse struct {
-	OK           bool                `json:"ok"`
-	Answer       string              `json:"answer"`
-	Model        string              `json:"model"`
-	UsedFallback bool                `json:"usedFallback"`
-	Truncated    bool                `json:"truncated"`
-	Warnings     []string            `json:"warnings,omitempty"`
-	Citations    []serverAskCitation `json:"citations"`
+	ScreenScoped bool                   `json:"screenScoped,omitempty"`
+	NoteScoped   bool                   `json:"noteScoped,omitempty"`
+	Sources      []aiflow.QASourceRef   `json:"sources,omitempty"`
+	Article      *aiflow.ArticleContext `json:"article,omitempty"`
+	OK           bool                   `json:"ok"`
+	Answer       string                 `json:"answer"`
+	Model        string                 `json:"model"`
+	UsedFallback bool                   `json:"usedFallback"`
+	Truncated    bool                   `json:"truncated"`
+	Warnings     []string               `json:"warnings,omitempty"`
+	Citations    []serverAskCitation    `json:"citations"`
 }
 
-func (s *HTTPServer) handleAsk(w http.ResponseWriter, r *http.Request, _ principal) {
+func (s *HTTPServer) handleAsk(w http.ResponseWriter, r *http.Request, p principal) {
 	var req serverAskRequest
 	if !readJSONBody(w, r, maxAskBodyBytes, &req) {
+		return
+	}
+	if req.WebTurn != nil && (!p.isAdmin() || len(req.History) != 0) {
+		respondError(w, 403, "受保护的 Web 追问仅允许管理员引用已保存的消息")
+		return
+	}
+	if req.IncludeFrameNotes && !p.isAdmin() {
+		respondError(w, 403, "视频问答笔记仅限管理员")
+		return
+	}
+	if !p.isAdmin() {
+		for _, turn := range req.History {
+			if turn.usesNotes() {
+				respondError(w, 403, "视频问答笔记仅限管理员")
+				return
+			}
+		}
+	}
+	if req.IncludeScreen && !p.isAdmin() {
+		respondError(w, 403, "画面问答仅限管理员")
+		return
+	}
+	if req.HybridPreview && !p.isAdmin() {
+		respondError(w, 403, "混合检索预览仅限管理员")
 		return
 	}
 	req.Question = strings.TrimSpace(req.Question)
@@ -91,6 +140,33 @@ func (s *HTTPServer) handleAsk(w http.ResponseWriter, r *http.Request, _ princip
 	ctx, cancel := context.WithTimeout(r.Context(), askRequestTimeout)
 	defer cancel()
 
+	id := ""
+	if mode == "article" {
+		id = strings.TrimSpace(req.ItemID)
+	}
+	ctx, err := s.opts.Lib.aiContext(ctx, id, true)
+	if err != nil {
+		respondError(w, 500, "无法核实资料授权")
+		return
+	}
+	g := ctx.Value(aiGuardKey{}).(aiGuard)
+	if g.local || g.guarded && (len(req.History) > 0 || mode == "article" && req.View != "" && req.View != "body") {
+		respondError(w, 403, "该资料仅限本地或无法验证历史及衍生内容，请使用允许的原文重新提问")
+		return
+	}
+	if req.WebTurn != nil {
+		w.Header().Set("Cache-Control", "no-store")
+		req.Mode, req.ItemID = mode, id
+		if !g.guarded {
+			respondError(w, 409, "隐私规则已变化，请重新提问")
+			return
+		}
+		req.History, err = s.opts.Lib.webAskHistory(ctx, req, g.revision)
+		if err != nil {
+			respondError(w, 409, "无法核对会话，请刷新后重试")
+			return
+		}
+	}
 	runner, keys, err := newServerAIRunner(ctx, s.opts.Bridge)
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, "读取 AI 模型配置失败："+err.Error())
@@ -121,10 +197,11 @@ func (s *HTTPServer) handleAskKnowledge(
 		Source:  serverHybridSource{b: s.opts.Bridge},
 		Vectors: s.askVectors,
 	}
+	store := &serverQAStore{b: s.opts.Bridge, lib: s.opts.Lib, includeFrameNotes: req.IncludeFrameNotes}
 	deps := aiflow.NewQADeps(
 		runner,
 		hybrid,
-		serverQAStore{b: s.opts.Bridge},
+		store,
 		func(msg string) {
 			if msg != "" {
 				warnings = append(warnings, scrubServerKeys(msg, keys))
@@ -132,29 +209,92 @@ func (s *HTTPServer) handleAskKnowledge(
 		},
 		nil,
 	)
-	history := make([]aiflow.QaTurn, len(req.History))
-	for i, h := range req.History {
-		history[i] = aiflow.QaTurn{Question: h.Question, Answer: h.Answer}
+	// 在读取时绑定版本，避免回答生成期间的修改被误记为本轮依据。
+	read := deps.ReadItem
+	deps.ReadItem = func(c context.Context, id string) (*aiflow.QAItemContent, error) {
+		item, err := read(c, id)
+		if err != nil || item == nil {
+			return item, err
+		}
+		var transcript string
+		if item.Transcript != nil {
+			transcript = *item.Transcript
+		}
+		item.BodyVersion = askBodyVersion(item.Title, item.Content, transcript, item.UserNote)
+		if req.HybridPreview {
+			item.UserNote = ""
+		}
+		return item, nil
+	}
+	if req.HybridPreview {
+		// 查询只代表用户当次提问，不能附带回答历史或模型自行拼出的检索词。
+		deps.SearchItems = func(c context.Context, query string, limit int) ([]aiflow.SearchHit, error) {
+			result, err := s.opts.Lib.aiWorker.preview(c, ListQuery{Search: query, IncludeArchived: true, excludeLocal: true, textOnly: query != req.Question}, limit, nil)
+			if err != nil {
+				return nil, err
+			}
+			if result.Notice != "" {
+				warnings = append(warnings, result.Notice)
+			}
+			hits := make([]aiflow.SearchHit, 0, len(result.Entries))
+			for _, e := range result.Entries {
+				hits = append(hits, previewHit(e))
+			}
+			return hits, nil
+		}
+	}
+	store.withAskPassages(&deps, req.askSources)
+	deps.OnNoteLink = func() { store.noteMatched = true }
+	// 先取本轮本来就会使用的窗口，不用更早的对话填补失效轮次。
+	recent := req.History[max(0, len(req.History)-aiflow.QAHistoryTurnLimit):]
+	skip, err := s.opts.Lib.askHistoryExclusions(ctx, recent, req.IncludeFrameNotes)
+	if err != nil {
+		respondError(w, 500, "无法核对追问引用，请重试")
+		return
+	}
+	var history []aiflow.QaTurn
+	for i, h := range recent {
+		if !skip[i] {
+			store.noteMatched = store.noteMatched || h.citesNotes()
+			history = append(history, aiflow.QaTurn{Question: h.Question, Answer: h.Answer})
+		}
+	}
+	if len(history) < len(recent) {
+		warnings = append(warnings, askHistoryWarning)
 	}
 	ans, err := (&aiflow.QAEngine{Deps: deps}).Ask(ctx, req.Question, history, nil, nil)
+	if errors.Is(err, aiflow.ErrQANoSource) && store.skipped {
+		respondError(w, http.StatusNotFound, "没有其他可用资料。"+wikiSkipWarning(req.IncludeFrameNotes))
+		return
+	}
 	if err != nil {
 		writeServerAskError(w, err, keys)
 		return
 	}
+	if store.skipped {
+		warnings = append(warnings, wikiSkipWarning(req.IncludeFrameNotes))
+	}
 	cites := make([]serverAskCitation, 0, len(ans.Sources))
 	for _, src := range ans.Sources {
 		c := serverAskCitation{
-			Ordinal: src.Ordinal,
-			Kind:    string(src.Kind),
-			ID:      src.RefID,
-			Title:   src.Title,
+			// 即使只引用讲解，搜索摘要、阅读片段和历史笔记也可能影响整轮回答。
+			ScreenScoped: store.screenMatched,
+			NoteScoped:   store.noteMatched,
+			Ordinal:      src.Ordinal,
+			Kind:         string(src.Kind),
+			ID:           src.RefID,
+			Title:        src.Title,
 		}
 		if src.Evidence != nil && src.Evidence.Text != "" {
 			c.Snippet = src.Evidence.Text
+			if src.Position == nil || !src.Position.Screen && src.Position.NoteID == 0 {
+				c.SourceVersion = src.Evidence.SourceVersion
+			}
 		}
+		c.TranscriptPosition = src.Position
 		cites = append(cites, c)
 	}
-	respondJSON(w, http.StatusOK, serverAskResponse{
+	result := serverAskResponse{
 		OK:           true,
 		Answer:       ans.Text,
 		Model:        ans.Model,
@@ -162,7 +302,13 @@ func (s *HTTPServer) handleAskKnowledge(
 		Truncated:    ans.Truncated,
 		Warnings:     warnings,
 		Citations:    cites,
-	})
+	}
+	if req.WebTurn != nil {
+		result.Sources = ans.Sources
+		result.ScreenScoped = store.screenMatched
+		result.NoteScoped = store.noteMatched
+	}
+	s.finishAsk(w, ctx, req, result)
 }
 
 func (s *HTTPServer) handleAskArticle(
@@ -176,14 +322,33 @@ func (s *HTTPServer) handleAskArticle(
 	if view == "" {
 		view = "body"
 	}
-	history := make([]aiflow.ArticleMessage, len(req.History))
-	for i, h := range req.History {
-		history[i] = aiflow.ArticleMessage{
-			ID:       fmt.Sprintf("hist-%d", i+1),
-			Question: h.Question,
-			Answer:   h.Answer,
-			Status:   "done",
+	target := aiflow.ArticleTarget{ItemID: strings.TrimSpace(req.ItemID), View: view}
+	if req.WebTurn != nil {
+		target.Selection = req.WebTurn.Selection
+	}
+	store := serverArticleStore{b: s.opts.Bridge, includeScreen: req.IncludeScreen}
+	// 用同一份本文快照核对历史和生成回答，避免两次读取之间正文发生变化。
+	current, err := store.Context(ctx, target, req.Question)
+	if err != nil {
+		writeServerAskError(w, err, keys)
+		return
+	}
+	if !current.Success || current.Context == nil {
+		respondError(w, http.StatusBadGateway, scrubServerKeys(current.Error, keys))
+		return
+	}
+	version := articleHistoryVersion(current.Context)
+	recent := req.History[max(0, len(req.History)-aiflow.QAHistoryTurnLimit):]
+	var history []aiflow.ArticleMessage
+	for i, h := range recent {
+		if len(h.Citations) == 0 || h.usesNotes() || slices.ContainsFunc(h.Citations, func(c askHistoryCitation) bool {
+			return c.Cleared || c.Screen || c.ScreenScoped || c.SourceVersion == "" || c.Kind != "article" || c.ID != target.ItemID || c.SourceVersion != version
+		}) {
+			continue
 		}
+		history = append(history, aiflow.ArticleMessage{
+			ID: fmt.Sprintf("hist-%d", i+1), Question: h.Question, Answer: h.Answer, Status: "done",
+		})
 	}
 	var (
 		answerText string
@@ -192,12 +357,10 @@ func (s *HTTPServer) handleAskArticle(
 		warnings   []string
 		sources    []aiflow.ArticleSource
 	)
-	asker := &aiflow.ArticleAsker{
-		Runner: runner,
-		Store:  serverArticleStore{b: s.opts.Bridge},
-	}
-	err := asker.Ask(ctx, aiflow.AskArticleInput{
-		Target:     aiflow.ArticleTarget{ItemID: strings.TrimSpace(req.ItemID), View: view},
+	asker := &aiflow.ArticleAsker{Runner: runner, Store: store}
+	err = asker.Ask(ctx, aiflow.AskArticleInput{
+		Target:     target,
+		Context:    current.Context,
 		Question:   req.Question,
 		History:    history,
 		WebEnabled: false,
@@ -223,32 +386,60 @@ func (s *HTTPServer) handleAskArticle(
 		writeServerAskError(w, err, keys)
 		return
 	}
+	if len(history) < len(recent) {
+		warnings = append(warnings, askHistoryWarning)
+	}
+	// 画面授权只限当前轮，不能把这轮回答作为后续追问的依据。
+	if slices.ContainsFunc(sources, func(src aiflow.ArticleSource) bool {
+		return src.Position != nil && src.Position.Screen
+	}) {
+		version = ""
+	}
 	cites := make([]serverAskCitation, 0, len(sources))
-	for _, src := range sources {
+	pdfHits, _ := s.opts.Lib.searchPDFPages(ctx, req.Question, target.ItemID, true, 3, true)
+	for i, src := range sources {
 		id := ""
 		if src.Target != nil {
 			id = src.Target.ItemID
 		}
-		cites = append(cites, serverAskCitation{
-			Ordinal: src.Ordinal,
-			Kind:    src.Kind,
-			ID:      id,
-			Title:   src.Title,
-			Snippet: src.Text,
-		})
+		cite := serverAskCitation{
+			TranscriptPosition: src.Position,
+			SourceVersion:      &version,
+			Ordinal:            src.Ordinal,
+			Kind:               src.Kind,
+			ID:                 id,
+			Title:              src.Title,
+			Snippet:            src.Text,
+		}
+		if len(pdfHits) > 0 && id == target.ItemID {
+			hit := pdfHits[min(i, len(pdfHits)-1)]
+			fp := hit.FilePage
+			cite.FilePage = &fp
+			cite.PrintedPage = hit.PrintedPage
+			cite.PDFRef = hit.PDFRef
+			cite.JumpURL = hit.JumpURL
+		}
+		cites = append(cites, cite)
 	}
-	respondJSON(w, http.StatusOK, serverAskResponse{
+	result := serverAskResponse{
 		OK:        true,
 		Answer:    answerText,
 		Model:     modelName,
 		Truncated: truncated,
 		Warnings:  warnings,
 		Citations: cites,
-	})
+	}
+	if req.WebTurn != nil {
+		result.Article = current.Context
+		result.Article.Sources = sources
+	}
+	s.finishAsk(w, ctx, req, result)
 }
 
 func writeServerAskError(w http.ResponseWriter, err error, keys []string) {
 	switch {
+	case errors.Is(err, errAIRestricted) || strings.Contains(err.Error(), errAIRestricted.Error()):
+		respondError(w, http.StatusConflict, errAIRestricted.Error())
 	case aiflow.IsNotConfigured(err):
 		respondError(w, http.StatusServiceUnavailable, "服务端尚未配置问答模型，请先在 Web 端「模型服务」中配置")
 	case errors.Is(err, aiflow.ErrQANoSource):
@@ -365,7 +556,9 @@ func collectServerKeys(s aiflow.AISettings) []string {
 
 func scrubServerKeys(msg string, keys []string) string {
 	for _, k := range keys {
-		msg = strings.ReplaceAll(msg, k, "***")
+		if len(k) >= 6 {
+			msg = strings.ReplaceAll(msg, k, "***")
+		}
 	}
 	return redactError(msg)
 }
@@ -376,6 +569,11 @@ func newServerAIRunner(ctx context.Context, b *Bridge) (*aiflow.Runner, []string
 		return nil, nil, err
 	}
 	cfg := aiflow.NormalizeAISettings(raw)
+	if g, _ := ctx.Value(aiGuardKey{}).(aiGuard); g.guarded {
+		for i := range cfg.Models {
+			cfg.Models[i].Capabilities.Embedding = false
+		}
+	}
 	runner := &aiflow.Runner{
 		Client: &aiflow.Client{Transport: serverBridgeTransport{b: b}},
 		Config: serverStaticAIConfig{settings: cfg},
@@ -396,9 +594,20 @@ type serverAskItem struct {
 	SourceOrigin  string   `json:"sourceOrigin"`
 }
 
-type serverQAStore struct{ b *Bridge }
+type serverQAStore struct {
+	b                 *Bridge
+	lib               *Library
+	skipped           bool
+	screenMatched     bool
+	noteMatched       bool
+	includeFrameNotes bool
+}
 
 func (s serverQAStore) GetItem(ctx context.Context, id string) (*aiflow.QAKnowledgeItem, error) {
+	ok, err := s.lib.aiItemAllowed(ctx, id)
+	if !ok || err != nil {
+		return nil, err
+	}
 	item, err := serverCallAs[*serverAskItem](ctx, s.b, "knowledge:get", id)
 	if err != nil || item == nil {
 		return nil, err
@@ -410,16 +619,70 @@ func (s serverQAStore) GetItem(ctx context.Context, id string) (*aiflow.QAKnowle
 	}, nil
 }
 
-func (s serverQAStore) WikiCatalog(ctx context.Context) ([]aiflow.WikiCatalogEntry, error) {
-	return serverCallAs[[]aiflow.WikiCatalogEntry](ctx, s.b, "wiki:catalog")
+func (s *serverQAStore) WikiCatalog(ctx context.Context) ([]aiflow.WikiCatalogEntry, error) {
+	if g, _ := ctx.Value(aiGuardKey{}).(aiGuard); g.guarded {
+		return []aiflow.WikiCatalogEntry{}, nil
+	}
+	entries, err := serverCallAs[[]aiflow.WikiCatalogEntry](ctx, s.b, "wiki:catalog")
+	if err != nil || len(entries) == 0 {
+		return entries, err
+	}
+	ids := make([]string, len(entries))
+	for i, entry := range entries {
+		ids[i] = entry.ID
+	}
+	pages, err := s.lib.askWikiVersions(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range entries {
+		entries[i].NoteScoped = pages[entries[i].ID].fromNotes
+	}
+	return slices.DeleteFunc(entries, func(e aiflow.WikiCatalogEntry) bool {
+		v := pages[e.ID]
+		return !s.allowWiki(v, true) || v.version != strconv.FormatInt(e.UpdatedAt, 10)
+	}), nil
 }
 
-func (s serverQAStore) WikiSearch(ctx context.Context, query string, limit int) ([]aiflow.WikiSearchHit, error) {
-	return serverCallAs[[]aiflow.WikiSearchHit](ctx, s.b, "wiki:search", query, limit)
+func (s *serverQAStore) WikiSearch(ctx context.Context, query string, limit int) ([]aiflow.WikiSearchHit, error) {
+	if g, _ := ctx.Value(aiGuardKey{}).(aiGuard); g.guarded {
+		return []aiflow.WikiSearchHit{}, nil
+	}
+	hits, err := serverCallAs[[]aiflow.WikiSearchHit](ctx, s.b, "wiki:search", query, limit)
+	if err != nil || len(hits) == 0 {
+		return hits, err
+	}
+	ids := make([]string, len(hits))
+	for i, hit := range hits {
+		ids[i] = hit.ID
+	}
+	pages, err := s.lib.askWikiVersions(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(hits, func(h aiflow.WikiSearchHit) bool {
+		return !s.allowWiki(pages[h.ID], false)
+	}), nil
 }
 
-func (s serverQAStore) WikiPage(ctx context.Context, id string) (*aiflow.WikiPageDetail, error) {
-	return serverCallAs[*aiflow.WikiPageDetail](ctx, s.b, "wiki:getPage", id)
+func (s *serverQAStore) WikiPage(ctx context.Context, id string) (*aiflow.WikiPageDetail, error) {
+	if g, _ := ctx.Value(aiGuardKey{}).(aiGuard); g.guarded {
+		return nil, nil
+	}
+	page, err := serverCallAs[*aiflow.WikiPageDetail](ctx, s.b, "wiki:getPage", id)
+	if err != nil || page == nil {
+		return page, err
+	}
+	// 检索与模型请求阅读之间，用户仍可能纠错。
+	pages, err := s.lib.askWikiVersions(ctx, []string{id})
+	if err != nil {
+		return nil, err
+	}
+	if !s.allowWiki(pages[id], false) || pages[id].version != strconv.FormatInt(page.Page.UpdatedAt, 10) {
+		s.skipped = true
+		return nil, nil
+	}
+	return page, nil
 }
 
 type serverHybridSource struct{ b *Bridge }
@@ -453,6 +716,10 @@ func (s serverHybridSource) SearchRecall(ctx context.Context, query string, limi
 }
 
 func (s serverHybridSource) SemanticSearch(ctx context.Context, model string, vector []float64, limit int) ([]aiflow.SemanticSearchHit, error) {
+	// 旧向量片段没有来源版本，受保护模式只从当前正文重新召回。
+	if g, _ := ctx.Value(aiGuardKey{}).(aiGuard); g.guarded {
+		return nil, nil
+	}
 	hits, err := serverCallAs[[]struct {
 		ItemID        string   `json:"itemId"`
 		Title         string   `json:"title"`
@@ -474,7 +741,10 @@ func (s serverHybridSource) SemanticSearch(ctx context.Context, model string, ve
 	return out, nil
 }
 
-type serverArticleStore struct{ b *Bridge }
+type serverArticleStore struct {
+	b             *Bridge
+	includeScreen bool
+}
 
 func (s serverArticleStore) GetItem(ctx context.Context, itemID string) (*aiflow.ArticleItem, error) {
 	item, err := serverCallAs[*serverAskItem](ctx, s.b, "knowledge:get", itemID)
@@ -491,7 +761,7 @@ func (s serverArticleStore) Context(ctx context.Context, target aiflow.ArticleTa
 		Success bool                   `json:"success"`
 		Context *aiflow.ArticleContext `json:"context"`
 		Error   string                 `json:"error"`
-	}](ctx, s.b, chArticleAskContext, map[string]any{"target": target, "question": question})
+	}](ctx, s.b, chArticleAskContext, map[string]any{"target": target, "question": question, "includeScreen": s.includeScreen})
 	return aiflow.ArticleContextResult{Success: out.Success, Context: out.Context, Error: out.Error}, err
 }
 

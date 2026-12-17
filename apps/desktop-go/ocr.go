@@ -47,23 +47,29 @@ var reDataURLBase64 = regexp.MustCompile(`^data:(.+?);base64,(.+)$`)
 // buildOcrRequestBody 构造 OCR 请求体。Anthropic 的 /v1/messages 不认 image_url，图片要拆成 base64 的 source 块，
 // max_tokens 也是必填顶层字段；Gemini 走 OpenAI 兼容层，与 OpenAI 同构。
 func buildOcrRequestBody(model, imageDataURL, protocol string) (string, error) {
-	var body *omap
-	if protocol == "anthropic" {
-		parts := []any{newOmap().set("type", "text").set("text", ocrPrompt)}
+	return buildVisionRequestBody(model, []string{imageDataURL}, protocol, ocrPrompt, ocrMaxTokens)
+}
+
+func buildVisionRequestBody(model string, images []string, protocol, prompt string, maxTokens int) (string, error) {
+	parts := []any{newOmap().set("type", "text").set("text", prompt)}
+	for _, imageDataURL := range images {
+		if protocol != "anthropic" {
+			parts = append(parts, newOmap().set("type", "image_url").set("image_url", newOmap().set("url", imageDataURL)))
+			continue
+		}
 		if m := reDataURLBase64.FindStringSubmatch(imageDataURL); m != nil {
 			parts = append(parts, newOmap().set("type", "image").set("source",
 				newOmap().set("type", "base64").set("media_type", m[1]).set("data", m[2])))
 		}
-		body = newOmap().set("model", model).set("max_tokens", ocrMaxTokens).
+	}
+	var body *omap
+	if protocol == "anthropic" {
+		body = newOmap().set("model", model).set("max_tokens", maxTokens).
 			set("messages", []any{newOmap().set("role", "user").set("content", parts)}).set("stream", false)
 	} else {
-		parts := []any{
-			newOmap().set("type", "text").set("text", ocrPrompt),
-			newOmap().set("type", "image_url").set("image_url", newOmap().set("url", imageDataURL)),
-		}
 		body = newOmap().set("model", model).
 			set("messages", []any{newOmap().set("role", "user").set("content", parts)}).
-			set("temperature", 0).set("max_tokens", ocrMaxTokens).set("stream", false)
+			set("temperature", 0).set("max_tokens", maxTokens).set("stream", false)
 	}
 	raw, err := body.MarshalJSON()
 	return string(raw), err
@@ -178,7 +184,9 @@ func (l *Library) recognizeImageFile(ctx context.Context, filePath string, c ocr
 	fail := func() { l.recordMainAIUsage(ctx, mainAIUsage{Scenario: "ocr", Model: c.Model, Failed: true}) }
 	resp, err := l.chatHTTP().Do(req)
 	if err != nil {
-		fail()
+		if !errors.Is(err, errAIRestricted) {
+			fail()
+		}
 		if cause := context.Cause(tctx); cause != nil {
 			return "", cause
 		}
@@ -188,7 +196,7 @@ func (l *Library) recognizeImageFile(ctx context.Context, filePath string, c ocr
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		fail()
 		detail, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("OCR 请求失败 (HTTP %d): %s", resp.StatusCode, utf16Slice(string(detail), 300))
+		return "", fmt.Errorf("OCR 请求失败 (HTTP %d): %s", resp.StatusCode, utf16Slice(scrubServerKeys(string(detail), []string{c.APIKey}), 300))
 	}
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {

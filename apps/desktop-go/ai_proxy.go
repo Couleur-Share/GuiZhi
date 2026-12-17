@@ -315,6 +315,9 @@ func (p *aiProxy) classify(call *aiCall, err error, fallback string) error {
 	if cause := context.Cause(call.ctx); cause != nil {
 		return cause // 已取消 / 超时 / 父级关闭，原因即文案
 	}
+	if errors.Is(err, errAIRestricted) {
+		return errAIRestricted
+	}
 	var fd *forbiddenDialError
 	if errors.As(err, &fd) {
 		return fd

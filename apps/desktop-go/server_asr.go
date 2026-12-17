@@ -132,3 +132,11 @@ func (l *Library) probeLocalASR(ctx context.Context) bool {
 	defer resp.Body.Close()
 	return resp.StatusCode >= 200 && resp.StatusCode <= 299
 }
+
+// newLocalASRHTTPClient 返回直连本地转写服务的客户端，不经外部代理并禁止 AI 重定向。
+func newLocalASRHTTPClient() *http.Client {
+	return &http.Client{
+		Transport:     &http.Transport{DisableKeepAlives: true},
+		CheckRedirect: rejectAIRedirect,
+	}
+}

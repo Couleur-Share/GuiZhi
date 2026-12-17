@@ -200,17 +200,22 @@ func (l *Library) transcribeAndSave(ctx context.Context, item map[string]any, so
 	progress := l.startTranscribeProgress(itemID, report)
 	defer progress.close()
 
-	rawText, err := l.transcribeMediaFile(ctx, prepared.FilePath, cfg, diarize)
+	result, err := l.transcribeWithTiming(ctx, prepared.FilePath, cfg, diarize)
 	if err != nil {
 		return nil, err
 	}
 	progress.setStage("formatting")
-	text := l.formatTranscriptSafely(ctx, rawText, item)
+	text := l.formatTranscriptSafely(ctx, result.Text, item)
 	progress.setStage("summarizing")
 	sourceContent := upsertTranscriptionSourceNote(strField(item, "content"), "音频识别（"+cfg.Model+"）")
 	content, title, hasTitle := l.applyMediaSummarySafely(ctx, item, sourceContent, text)
 
 	in := UpdateInput{Transcript: optStr(text)}
+	if l.headlessServer {
+		if asset, ok := extractLocalVideoRef(strField(item, "content")); ok {
+			in.timing = &transcriptTiming{asset: asset, cues: alignTranscript(text, result.Segments)}
+		}
+	}
 	if content != strField(item, "content") {
 		in.Content = optStr(content)
 	}
@@ -256,6 +261,10 @@ func (l *Library) retranscribeOnlineVideo(ctx context.Context, item map[string]a
 }
 
 func (l *Library) mediaTranscribe(ctx context.Context, itemID any, diarize bool) (map[string]any, error) {
+	ctx, guardErr := l.aiContext(ctx, str(itemID), true)
+	if guardErr != nil {
+		return nil, guardErr
+	}
 	item, err := l.itemForMedia(ctx, itemID)
 	if err != nil {
 		return nil, err
@@ -301,6 +310,13 @@ func (l *Library) mediaTranscribe(ctx context.Context, itemID any, diarize bool)
 }
 
 func (l *Library) mediaFormatTranscript(ctx context.Context, itemID any, allowLong bool) (map[string]any, error) {
+	ctx, guardErr := l.aiContext(ctx, str(itemID), true)
+	if guardErr != nil {
+		return nil, guardErr
+	}
+	if err := l.verifyAIContext(ctx); err != nil {
+		return mediaFail(err.Error()), nil
+	}
 	item, err := l.itemForMedia(ctx, itemID)
 	if err != nil {
 		return nil, err
@@ -355,6 +371,13 @@ func (l *Library) mediaFormatTranscript(ctx context.Context, itemID any, allowLo
 }
 
 func (l *Library) mediaSummarize(ctx context.Context, itemID any) (map[string]any, error) {
+	ctx, guardErr := l.aiContext(ctx, str(itemID), true)
+	if guardErr != nil {
+		return nil, guardErr
+	}
+	if err := l.verifyAIContext(ctx); err != nil {
+		return mediaFail(err.Error()), nil
+	}
 	item, err := l.itemForMedia(ctx, itemID)
 	if err != nil {
 		return nil, err

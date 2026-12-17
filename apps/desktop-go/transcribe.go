@@ -79,19 +79,29 @@ func (l *Library) supportsDiarization(apiURL string) bool {
 	return l.funasr().supportsLocalDiarization(apiURL)
 }
 
-// requestTranscription 发起转写请求并返回原始文本（可能为空串——测试静音样本时属正常）。
-func (l *Library) requestTranscription(ctx context.Context, filePath string, c transcriptionModelConfig, diarize bool) (string, error) {
+type transcriptionResult struct {
+	Text     string
+	Segments []transcriptSegment
+}
+
+// 服务端只向已登记的本地转写服务要求句级时间码，其他服务保留原请求格式。
+func (l *Library) requestTranscription(ctx context.Context, filePath string, c transcriptionModelConfig, diarize bool) (transcriptionResult, error) {
 	endpoint := buildTranscriptionsEndpoint(c)
 	if endpoint == "" {
-		return "", errors.New("当前模型的接口协议不支持语音转写：请改用 OpenAI 兼容的转写服务，或在设置里启用内置转写引擎")
+		return transcriptionResult{}, errors.New("当前模型的接口协议不支持语音转写：请改用 OpenAI 兼容的转写服务，或在设置里启用内置转写引擎")
 	}
 	f, err := os.Open(filePath)
 	if err != nil {
-		return "", err
+		return transcriptionResult{}, err
 	}
 	defer f.Close()
 
 	// 流式写 multipart：音频可能很大，不整个读进内存（对应 TS 的 openAsBlob 惰性读取）
+	local := l.headlessServer && l.localASRURL != "" && strings.TrimSuffix(c.APIURL, "/") == l.localASRURL
+	format := "json"
+	if local {
+		format = "verbose_json"
+	}
 	pr, pw := io.Pipe()
 	mw := multipart.NewWriter(pw)
 	go func() {
@@ -104,7 +114,9 @@ func (l *Library) requestTranscription(ctx context.Context, filePath string, c t
 				return err
 			}
 			_ = mw.WriteField("model", c.Model)
-			_ = mw.WriteField("response_format", "json")
+			if err := mw.WriteField("response_format", format); err != nil {
+				return err
+			}
 			if diarize && l.supportsDiarization(c.APIURL) {
 				_ = mw.WriteField("diarize", "true")
 			}
@@ -116,40 +128,49 @@ func (l *Library) requestTranscription(ctx context.Context, filePath string, c t
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, pr)
 	if err != nil {
 		pr.Close()
-		return "", err
+		return transcriptionResult{}, err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.APIKey)
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 	req.Header.Set("User-Agent", "node")
-	resp, err := l.chatHTTP().Do(req)
+	client := l.chatHTTP()
+	if local {
+		// 明确登记的自托管转写服务直连，不经用户配置的外部代理。
+		client = newLocalASRHTTPClient()
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		if cause := context.Cause(ctx); cause != nil {
-			return "", cause
+			return transcriptionResult{}, cause
 		}
-		return "", err
+		return transcriptionResult{}, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		detail := utf16Head(readBodyLossy(resp.Body), 300)
-		return "", fmt.Errorf("转写请求失败 (HTTP %d): %s", resp.StatusCode, detail)
+		detail := utf16Head(scrubServerKeys(readBodyLossy(resp.Body), []string{c.APIKey}), 300)
+		return transcriptionResult{}, fmt.Errorf("转写请求失败 (HTTP %d): %s", resp.StatusCode, detail)
 	}
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
 		if cause := context.Cause(ctx); cause != nil {
-			return "", cause
+			return transcriptionResult{}, cause
 		}
-		return "", err
+		return transcriptionResult{}, err
 	}
 	var payload map[string]any
 	if err := json.Unmarshal(raw, &payload); err != nil {
-		return "", err
+		return transcriptionResult{}, err
 	}
 	text, ok := payload["text"].(string)
 	if !ok {
-		return "", errors.New("转写接口返回格式异常（缺少 text 字段）")
+		return transcriptionResult{}, errors.New("转写接口返回格式异常（缺少 text 字段）")
 	}
-	return text, nil
+	result := transcriptionResult{Text: text}
+	if l.headlessServer {
+		result.Segments = readTranscriptSegments(payload["segments"])
+	}
+	return result, nil
 }
 
 // CJK 文字与全角标点（按 UTF-16 码元的 BMP 区间；JS 里这个正则没有 u 标志，补充平面字符不在其中）。
@@ -205,13 +226,18 @@ func (l *Library) recordTranscriptionUsage(ctx context.Context, c transcriptionM
 }
 
 func (l *Library) transcribeMediaFile(ctx context.Context, filePath string, c transcriptionModelConfig, diarize bool) (string, error) {
+	result, err := l.transcribeWithTiming(ctx, filePath, c, diarize)
+	return result.Text, err
+}
+
+func (l *Library) transcribeWithTiming(ctx context.Context, filePath string, c transcriptionModelConfig, diarize bool) (transcriptionResult, error) {
 	// 超时预算在真正开始发请求时才起算：内置引擎一次只做一条，排队等前一条做完的时间不该记在自己头上
-	send := func() (string, error) {
+	send := func() (transcriptionResult, error) {
 		tctx, cancel := context.WithTimeoutCause(ctx, transcribeTimeout, errors.New("转写请求超时"))
 		defer cancel()
 		return l.requestTranscription(tctx, filePath, c, diarize)
 	}
-	var raw string
+	var raw transcriptionResult
 	var err error
 	if l.isLocalASRURL(c.APIURL) { // 本地引擎（含服务端 Sidecar）FIFO 串行，避免并发导入争抢 CPU 致超时
 		raw, err = runExclusiveLocalTranscription(l.funasr(), send)
@@ -219,15 +245,17 @@ func (l *Library) transcribeMediaFile(ctx context.Context, filePath string, c tr
 		raw, err = send()
 	}
 	if err != nil {
-		l.recordTranscriptionUsage(ctx, c, true)
-		return "", err
+		if !errors.Is(err, errAIRestricted) {
+			l.recordTranscriptionUsage(ctx, c, true)
+		}
+		return transcriptionResult{}, err
 	}
 	l.recordTranscriptionUsage(ctx, c, false) // 转写接口不回报 token，只记调用次数
-	text := cleanTranscriptText(raw)
-	if text == "" {
-		return "", errors.New("转写接口未返回有效文本")
+	raw.Text = cleanTranscriptText(raw.Text)
+	if raw.Text == "" {
+		return transcriptionResult{}, errors.New("转写接口未返回有效文本")
 	}
-	return text, nil
+	return raw, nil
 }
 
 // silentWav 生成指定时长的 16kHz 单声道 16bit 静音 WAV（连通性测试样本）。
