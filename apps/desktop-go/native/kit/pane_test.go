@@ -93,7 +93,8 @@ func TestPaneLoadsAndClampsStoredWidth(t *testing.T) {
 
 func newFastPane(spec PaneSpec, store PrefStore) *Pane {
 	p := NewPane(spec, store)
-	p.save.delay = 20 * time.Millisecond
+	// Windows 定时器粒度约 15.6ms，20ms 去抖在高负载 CI 上容易被单次 Sleep 击穿；120ms 兼顾速度与稳定性。
+	p.save.delay = 120 * time.Millisecond
 	return p
 }
 
@@ -123,7 +124,7 @@ func TestPaneSetClampsAndDebouncesSave(t *testing.T) {
 		t.Fatalf("宽度应夹到上限 720：%v", p.Width())
 	}
 	waitUntil(t, "去抖后保存", func() bool { return s.Writes() > 0 })
-	time.Sleep(60 * time.Millisecond)
+	time.Sleep(160 * time.Millisecond)
 	if s.Writes() != 1 {
 		t.Errorf("拖动过程中不该每帧写：写了 %d 次", s.Writes())
 	}
@@ -134,7 +135,7 @@ func TestPaneSetClampsAndDebouncesSave(t *testing.T) {
 	// 值没变不写
 	p.Set(720)
 	p.Set(99999)
-	time.Sleep(60 * time.Millisecond)
+	time.Sleep(160 * time.Millisecond)
 	if s.Writes() != 1 {
 		t.Errorf("值没变不该再写：%d", s.Writes())
 	}

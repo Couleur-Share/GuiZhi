@@ -378,7 +378,7 @@ jobs:
 
       - name: Go tests
         working-directory: apps/desktop-go
-        run: go test -count=1 ./...
+        run: go test -count=1 -timeout=20m ./...
 
       # Go 壳 UI 烟雾检查：隔离构建 → 离屏启动 → 经 CDP 驱动真实界面（启动、渲染、IPC、SQLite、列表/详情交互、导航）。
       # 构建过程同时检查渲染层包体预算。
