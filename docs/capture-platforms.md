@@ -18,7 +18,7 @@
 | 通用 | <!-- source-platform:web -->网页 | 静态获取 / Electron 隔离渲染 + Readability 正文提取 → Markdown | 无专用连接器的标准 URL；遇验证页可人工验证或选配 FlareSolverr 后备服务 |
 | 通用 | <!-- source-platform:local -->本地文件 | 文本 / 图片 / 音视频拖入即入库 | 媒体资产化，详情页可预览播放 |
 
-网页正文提取、有限范围文档站导入、原文版本比较和指定网页研究的使用方式见 [网页采集](web-capture.md)。
+网页正文提取、有限范围文档站导入与原文版本比较可直接通过快速采集或文档站入口完成。
 
 NodeSeek 的分页与验证边界见 [NodeSeek 采集](nodeseek-capture.md)；网页验证后备服务的配置与网络边界见 [Cloudflare 后备采集](flaresolverr-capture.md)。
 
@@ -60,8 +60,8 @@ node apps/desktop/scripts/probe-platform-parsers.mjs
 
 本地工具（yt-dlp / ffmpeg / FunASR）的安装说明见 [功能说明 · 本地工具链](./features.md#本地工具链--应用内一键安装)。
 
-## 研究精读与完整导入
+## 完整导入边界
 
-上表描述完整导入。研究工作区只读取正文 / 文案、已有字幕；手动开启后读取有限评论，不走资产化、音频下载、转写或 OCR；B 站不读取评论。材料默认留在研究记录中，主动保存摘录或完整导入后才进入知识库。详见 [近期研究](./research.md)。
+上表描述知识库完整导入能力；高风控强登录平台（抖音 / 小红书）在 2.x 架构下推荐使用鸿蒙 / Android 端侧容器抓取后经 `/api/capture/client-payload` 回传服务端。
 
 微信公众号的阅读、补采、离线导出及支持范围见 [微信公众号原文排版](wechat-snapshots.md)。

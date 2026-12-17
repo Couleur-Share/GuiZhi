@@ -17,8 +17,8 @@
 - **混合检索**：FTS 与 embedding 并行召回、RRF 融合；embedding 未配置时静默退化为纯 FTS
 - **摘要与标签**：短文单发、长文 map-reduce；一键生成可点选的标签建议
 - **图片 OCR**：识别结果作为「图中文字」写入正文，进入全文与语义索引
-- **音视频转写**：远程 `/audio/transcriptions`，或安装本地 FunASR（Windows Python /
-  macOS Apple Silicon GGUF）；可选说话人分离（仅 Windows Python 引擎，默认关）
+- **音视频转写**：远程 `/audio/transcriptions`，服务端可选接入独立 `guizhi-asr`（SenseVoiceSmall + fsmn-vad + cam++）CPU Sidecar 容器，Windows 桌面端仍支持本地 FunASR
+- **AI 隐私与项目预算（2.1+ 服务端）**：在内置 Web 端「设置 → AI 隐私与预算」可按条目/合集设置仅本地或允许云端规则，配置微美元级项目日/月预算上限并查看三类计费口径（`budgeted` / `usageOnly` / `localOnly`）；后台索引、后台 Wiki 与混合试搜默认关闭，发前撤权零计费
 - **正文配图**：先策划后逐张生成，风格可编辑；设置页「正文配图」与条目面板共用同一套预设
 
 支持 OpenAI 兼容 / Gemini / Anthropic 三种协议，内置多家服务商预设，也可填自定义端点。

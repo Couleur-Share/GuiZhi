@@ -56,4 +56,4 @@ AI 阅读和原文分别记录滚动位置与目录状态。生成完成不会�
 
 运行 pnpm typecheck、pnpm test:unit、pnpm lint 和 pnpm build。UI 使用最新构建和 pnpm shot 的隔离用户目录。reading-reconstruction-* 测试涵盖旧格式页面的安全解析、分段编辑、备份和离线工具；新版生成、研究失败与检查点见 reading-v3-* 测试。
 
-旧格式的真实文本模型生成与恢复脚本已随生成代码移除；reading-reconstruction-render.ts 仍只重绘保存结果，不调用模型。真实在线验收需要对应服务的有效凭证；原生搜索使用模型服务凭证。`native-search-settings-shots.mjs` 使用真实隔离 Electron 与本机 Responses 测试服务，覆盖成功、失败保留旧配置、重试、持久化与深浅色窄窗口，但不证明真实 CPA 上游可用。详见 [验收记录](./themed-reading-validation.md)。
+旧格式的真实文本模型生成与恢复脚本已随生成代码移除；reading-reconstruction-render.ts 仍只重绘保存结果，不调用模型。真实在线验收需要对应服务的有效凭证；原生搜索使用模型服务凭证。`native-search-settings-shots.mjs` 使用隔离测试服务验证成功、失败保留旧配置、重试、持久化与深浅色窄窗口，但不证明真实外部上游可用。
